@@ -10,7 +10,7 @@
 ## Estado actual
 - **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2 overhaul (combate por turnos + visual + UI de combate legible + eclosión) COMPLETO y jugable.** Hecho: Ops · V-1 (5 piezas/torso) · C2-2 (combate turnos) · V-2 (sprite-atlas) · V-3 (escenas) · BUG-1 (pantalla negra) · U-2a (`step`) · U-2b (combate Layout A + RTL) · U-2c (eclosión cápsula). **275 tests, 3 gates. Último commit 0b26ab9.** Siguiente = **PLAYTEST a fondo** + decisión G-1 → luego V-4 (arte IA) + C2-3 (balance).
 - **Correr:** `cd C:/Users/Emiliano/claude-stuff/nucleo && npm.cmd run dev`.
-- **Siguiente:** U-2a/b/c ✅ — overhaul de UI de combate + eclosión completo. **Esperando del humano:** (1) playtest a fondo (combate legible + feedback real + cápsula); (2) decisión **G-1** (montar verifier Playwright — cierra el gap de gating VISUAL). Luego V-4 (arte IA) + C2-3 (balance/pulido). Menores: T-4, T-5, T-1.
+- **Siguiente:** **U-3 en curso** (claridad de combate del playtest + fix botón taller). Luego **G-1** (Playwright verifier, aprobado — guionará la UI ya mejorada). Después V-4 (arte IA) + C2-3 (balance). Menores: T-4, T-5, T-1.
 - **Decisión de orquestación:** sprints SECUENCIALES (mismo working copy). **Política git:** prototipo solo-local sin push → agentes commitean DIRECTO en `master`, sin ramas de feature (rama de crianza ya reconciliada).
 - **Esperando del humano (no bloqueante):** ubicación del código (claude-stuff vs Documents) · valores canónicos del ROM sí/no. (Repo: ✅ cuenta **whatevaaar** / emilianohidalgo314@gmail.com.)
 - **⚠️ Nota de entorno:** en esta máquina el shim `npm`/`npx` de bash no resuelve — **usar `npm.cmd` / `npx.cmd`**. Node v24.12.0.
@@ -122,7 +122,8 @@ Boundaries de dominio (para no duplicar lógica):
 | U-2a | combate | `step()`: resolver cola SIN cerrar turno + test de equivalencia vs `tick` | ✅ Hecho | dev-opus-20 | commit 7b307cf; 266 tests; RNG byte-idéntico a tick |
 | U-2b | ui/ux | Combate **Layout A** + wiring `step` + HUD diegético + RTL tests | ✅ Hecho | dev-opus-21 | commit 333e296; 270 tests + 3 RTL; run-verify PM: app arranca + RTL cubre interacción; **visual=playtest humano** (sin browser-automation aquí) |
 | U-2c | ui/ux | Eclosión **'Cápsula de incubación'** | ✅ Hecho | dev-opus-22 | commit 0b26ab9; 275 tests; pod sci-fi, color por núcleo, egg-canvas pixelated |
-| G-1  | gating | Verifier Playwright (e2e real: screenshot + click en browser) | Propuesto | — | cierra el gap visual que RTL no cubre; esperando OK del humano |
+| G-1  | gating | Verifier Playwright (e2e real: screenshot + click en browser) | Aprobado, en cola | — | el humano dijo SÍ; va tras U-3 (para guionar la UI ya mejorada) |
+| U-3  | ui/ux | Claridad de combate (pacing turno rival + banners + disabled con razón + log) + fix botón 'Ensamblar bot' | En curso | dev-opus-23 (bg) | del playtest del humano |
 | V-0  | visual | Sesión visual + `docs/VISUAL_HANDOFF.md` | ✅ Hecho | PM | decisiones locked; sub-PM creado |
 | V-1  | shared | Foundational: slot `torso` (5ª pieza) + tinpet en TODO el modelo | ✅ Hecho | dev-opus-14 | commit b7b956c; 207 tests; 15 piezas; armor inerte p/C2-2 |
 | V-2  | render | Pipeline sprite-atlas por capas + poses + placeholder original | ✅ Hecho | dev-opus-17 | commit fe00487; 244 tests; variedad por pieza; V-4-ready |
@@ -167,6 +168,7 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — **Run-verify del PM** (U-2b): corrí `npm.cmd run dev` → app arranca (Vite ready, HTTP 200). Interacción cubierta por RTL (render real + click ⇒ HP baja). **No pude screenshot** (sin browser-automation/Playwright en la máquina) → PASS funcional / BLOQUEADO pixel-visual (lo cierra el humano o G-1). Nota: el humano tenía un dev server viejo en :5173 — debe reiniciarlo.
 - **2026-12-17** — `dev-opus-22` (Opus): U-2c eclosión 'Cápsula de incubación'. Estado: **✅ entregado** (commit 0b26ab9; 275 tests; pod sci-fi por fase egg/hatching/hatched, glow en paleta del núcleo, `.egg-canvas` pixelated; firma de `drawNucleoEgg` sin cambios; +egg.test).
 - **2026-12-17** — 🏁 **Overhaul de Fase 2 COMPLETO** (combate por turnos jugable + UI legible + identidad visual + eclosión sci-fi; 275 tests, commit 0b26ab9). Sin agentes en curso. Esperando playtest del humano + decisión G-1.
+- **2026-12-17** — Playtest del humano: combate "mucho más legible" PERO (a) turno rival ilegible/instantáneo → "picar aleatorio" entre golpe y terminar turno; (b) disabled de botones confusos; (c) botón "Ensamblar bot" inútil tras armar (sin indicador de guardado, siempre disponible). **G-1 aprobado.** Lanzado `dev-opus-23` = U-3 (claridad combate + fix taller); G-1 en cola tras U-3.
 
 ## Riesgos / preguntas abiertas
 - Balance de combate sin posicionamiento (melee vs ranged) necesitará playtesting.
