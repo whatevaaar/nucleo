@@ -23,3 +23,20 @@ export {
   NEW_GAME_HATCH_DELAY_MS,
 } from './gameState';
 export type { GameState, GameAction } from './gameState';
+
+// Combate en vivo (S3-3): helpers puros + controlador de la pantalla de batalla.
+export {
+  makeOpponent,
+  makeOpponentFromPreset,
+  attackInputFor,
+  buildBattleResult,
+  OPPONENT_PRESETS,
+} from './opponents';
+export type { Opponent, OpponentPreset } from './opponents';
+export { useBattleController } from './useBattleController';
+export type {
+  BattleController,
+  BattleView,
+  PartView,
+  UseBattleControllerArgs,
+} from './useBattleController';
