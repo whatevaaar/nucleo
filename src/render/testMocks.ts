@@ -14,31 +14,47 @@ export interface FillRectCall {
 /** CanvasRenderingContext2D mínimo mockeado: cuenta llamadas sin pintar nada. */
 export interface MockCtx {
   ctx: CanvasRenderingContext2D;
-  calls: { fillRect: number; strokeRect: number; drawImage: number };
+  calls: {
+    fillRect: number;
+    strokeRect: number;
+    drawImage: number;
+    fillText: number;
+    strokeText: number;
+  };
   /** Historial de fillRect (coords + estilo) para comparar determinismo. */
   fillRects: FillRectCall[];
+  /** Textos pintados con fillText (para asserts del HUD diegético). */
+  texts: string[];
 }
 
 /**
- * Crea un ctx mock que registra llamadas a fillRect/strokeRect/drawImage y
- * soporta save/restore/translate/scale/clearRect + el acceso a `canvas.width/
- * height` que usa drawBattle. Captura además cada fillRect (coords + estilo)
- * para poder comprobar el DETERMINISMO estructural del compositor.
+ * Crea un ctx mock que registra llamadas a fillRect/strokeRect/drawImage +
+ * fillText/strokeText (HUD diegético del Layout A) y soporta save/restore/
+ * translate/scale/clearRect/setLineDash + el acceso a `canvas.width/height`.
+ * Captura cada fillRect (coords + estilo) para comprobar el DETERMINISMO
+ * estructural y cada texto de fillText para asertar el contenido diegético.
  */
 export function makeMockCtx(width = 400, height = 300): MockCtx {
-  const calls = { fillRect: 0, strokeRect: 0, drawImage: 0 };
+  const calls = { fillRect: 0, strokeRect: 0, drawImage: 0, fillText: 0, strokeText: 0 };
   const fillRects: FillRectCall[] = [];
+  const texts: string[] = [];
   const ctx = {
     canvas: { width, height },
     fillStyle: '',
     strokeStyle: '',
     globalAlpha: 1,
+    lineWidth: 1,
+    lineJoin: 'miter',
+    font: '',
+    textAlign: 'start',
+    textBaseline: 'alphabetic',
     imageSmoothingEnabled: true,
     save() {},
     restore() {},
     translate() {},
     scale() {},
     clearRect() {},
+    setLineDash() {},
     drawImage() {
       calls.drawImage += 1;
     },
@@ -49,8 +65,15 @@ export function makeMockCtx(width = 400, height = 300): MockCtx {
     strokeRect() {
       calls.strokeRect += 1;
     },
+    fillText(text: string) {
+      calls.fillText += 1;
+      texts.push(text);
+    },
+    strokeText() {
+      calls.strokeText += 1;
+    },
   } as unknown as CanvasRenderingContext2D;
-  return { ctx, calls, fillRects };
+  return { ctx, calls, fillRects, texts };
 }
 
 const SKIN = {

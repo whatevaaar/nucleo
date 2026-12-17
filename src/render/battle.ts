@@ -1,216 +1,256 @@
-// render/battle.ts — HUD de combate POR TURNOS (Canvas2D).
-// Dibuja, LEYENDO el estado stateful de combate (combate/ BattleState):
-//   - barras de HP por pieza de ambos bots (5 piezas),
-//   - estado de cada HABILIDAD (lista / en cooldown / rota),
-//   - el medidor de overclock, y un marcador de Guardia/escudo activos.
+// render/battle.ts — HUD de combate DIEGÉTICO para el "Layout A" (Canvas2D).
 //
-// Framework-agnóstico: recibe el ctx, LEE el estado, NO muta ni calcula lógica
-// de juego (toda la sim vive en combate/). La matemática de fracción/layout es
-// pura y vive en layout.ts.
+// Rediseño U-2b (COMBAT_UI §2 "Propuesta A"): mata las 22 barras mudas del HUD
+// anterior y pinta, SOBRE cada bot, información legible con texto y números:
+//   - HP de la CABEZA de cada bot (siempre; define la derrota), con número.
+//   - HP de la PIEZA APUNTADA del enemigo, en grande (la decisión táctica).
+//   - etiquetas de ESTADO (🛡 Guardia / ⚡ stun / ◆ escudo) sobre el bot afectado.
+//   - un contorno de objetivo sobre la pieza enemiga apuntada.
+//
+// La barra superior (ronda/turno/Cycles/Overclock) vive en el DOM (CombatScreen),
+// no aquí: este módulo solo pinta lo diegético sobre el escenario.
+//
+// Framework-agnóstico: recibe el ctx + el BattleState + un layout de escena, LEE
+// el estado, NO muta ni calcula lógica de juego (la sim vive en combate/). La regla
+// "sin fillText en el canvas de combate" queda LEVANTADA para esta pantalla (ver
+// COMBAT_UI §2): aquí SÍ usamos texto diegético.
 
 import type { Slot } from '../shared';
-import type { BattleState, FighterState } from '../combate';
-import { fraction, barFillRect, type Rect } from './layout';
+import type { BattleState, FighterState, Side } from '../combate';
+import type { Rect } from './layout';
+import { computeBotLayout } from './layout';
 
-/** Orden estable de piezas para dibujar sus barras de HP (las 5). */
-const HP_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
-/** Orden estable de slots con habilidad para dibujar su estado (las 5). */
-const ABILITY_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs', 'torso'];
+/** Orden estable de piezas (las 5). */
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
-/** Colores del HUD (constantes de render, independientes de la paleta del bot). */
+/** Etiquetas cortas por pieza para el HP diegético. */
+const SLOT_SHORT: Record<Slot, string> = {
+  head: 'Cabeza',
+  torso: 'Torso',
+  leftArm: 'Brazo izq.',
+  rightArm: 'Brazo der.',
+  legs: 'Piernas',
+};
+
+/** Colores del HUD diegético (independientes de la paleta del bot). */
 export const HUD_COLORS = {
-  trackBg: '#1b1b1b',
-  trackBorder: '#000000',
+  text: '#e6edf3',
+  textDim: '#8b98a5',
   hp: '#4caf50',
   hpLow: '#e53935',
   broken: '#555555',
-  ready: '#ffb300',
-  cooldown: '#5c6bc0',
-  idle: '#37474f',
-  overclock: '#ff4081',
-  overclockReady: '#ffd740',
   guard: '#26c6da',
-  text: '#eeeeee',
+  shield: '#64b5f6',
+  stun: '#ffd740',
+  target: '#ff4081',
+  panelBg: 'rgba(6, 10, 22, 0.72)',
 } as const;
 
-/** Layout del panel de un combatiente (un lado de la pantalla). */
-export interface FighterHudLayout {
-  /** Barras de HP por pieza (una por slot). */
-  hpBars: Record<Slot, Rect>;
-  /** Barras de estado de habilidad por slot (lista/cooldown). */
-  abilities: Record<Slot, Rect>;
-  /** Barra de overclock. */
-  overclock: Rect;
+/** Cajas de la escena donde van anclados los bots (jugador 'a' izq, enemigo 'b' der). */
+export interface BattleSceneLayout {
+  a: Rect;
+  b: Rect;
 }
 
-/** Layout completo del HUD de batalla (ambos lados). */
-export interface BattleHudLayout {
-  a: FighterHudLayout;
-  b: FighterHudLayout;
+/** Opciones de dibujo del HUD diegético. */
+export interface DrawBattleOptions {
+  /** Cajas de los bots (de combatBotBounds). Si se omite, se derivan del canvas. */
+  scene?: BattleSceneLayout;
+  /** Pieza enemiga actualmente apuntada (para el contorno + HP grande). */
+  aimedTarget?: Slot;
 }
 
-/**
- * Calcula un layout de HUD por defecto a partir del tamaño del canvas.
- * Determinista y puro (no toca el canvas): mismo tamaño ⇒ mismo layout.
- * Lado 'a' a la izquierda, lado 'b' a la derecha.
- */
-export function computeBattleHudLayout(
-  canvasWidth: number,
-  canvasHeight: number,
-): BattleHudLayout {
-  const pad = Math.round(canvasWidth * 0.03);
-  const panelW = canvasWidth * 0.42;
-  const barH = Math.max(8, Math.round(canvasHeight * 0.03));
-  const gap = Math.round(barH * 0.5);
-
-  const panel = (originX: number): FighterHudLayout => {
-    let y = pad;
-    const track = (): Rect => {
-      const r: Rect = { x: originX, y, width: panelW, height: barH };
-      y += barH + gap;
-      return r;
-    };
-    const hpBars = {} as Record<Slot, Rect>;
-    for (const slot of HP_SLOTS) hpBars[slot] = track();
-    y += gap; // separador entre HP y habilidades.
-    const abilities = {} as Record<Slot, Rect>;
-    for (const slot of ABILITY_SLOTS) abilities[slot] = track();
-    y += gap;
-    const overclock = track();
-    return { hpBars, abilities, overclock };
-  };
-
+/** Cajas por defecto: dos mitades (izq/der) ocupando casi todo el canvas. */
+function defaultScene(width: number, height: number): BattleSceneLayout {
+  const pad = width * 0.04;
+  const botW = width * 0.44;
+  const top = height * 0.12;
+  const botH = (height - top) * 0.82;
+  const y = top + (height - top - botH) / 2;
   return {
-    a: panel(pad),
-    b: panel(canvasWidth - pad - panelW),
+    a: { x: pad, y, width: botW, height: botH },
+    b: { x: width - pad - botW, y, width: botW, height: botH },
   };
 }
 
-/** Dibuja el fondo + borde de una pista de barra. */
-function drawTrack(ctx: CanvasRenderingContext2D, track: Rect): void {
-  ctx.fillStyle = HUD_COLORS.trackBg;
-  ctx.fillRect(track.x, track.y, track.width, track.height);
-  ctx.strokeStyle = HUD_COLORS.trackBorder;
-  ctx.strokeRect(track.x, track.y, track.width, track.height);
-}
-
-/** Dibuja el relleno de una barra a partir de una fracción 0..1. */
-function drawFill(
+/** Pinta un texto con un halo oscuro detrás para que sea legible sobre cualquier bot. */
+function drawLabel(
   ctx: CanvasRenderingContext2D,
-  track: Rect,
-  frac: number,
-  color: string,
+  text: string,
+  x: number,
+  y: number,
+  opts: {
+    size?: number;
+    color?: string;
+    align?: CanvasTextAlign;
+    weight?: string;
+  } = {},
 ): void {
-  const fill = barFillRect(track, frac);
-  if (fill.width <= 0) return;
-  ctx.fillStyle = color;
-  ctx.fillRect(fill.x, fill.y, fill.width, fill.height);
+  const size = opts.size ?? 12;
+  ctx.save();
+  ctx.font = `${opts.weight ?? '600'} ${size}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+  ctx.textAlign = opts.align ?? 'center';
+  ctx.textBaseline = 'middle';
+  // Halo: trazo oscuro grueso detrás del texto.
+  ctx.lineWidth = Math.max(2, size * 0.3);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+  ctx.lineJoin = 'round';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = opts.color ?? HUD_COLORS.text;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/** Color del HP según fracción (rojo si bajo, verde si no; gris si roto). */
+function hpColor(piece: FighterState['pieces'][Slot]): string {
+  if (piece.broken) return HUD_COLORS.broken;
+  const frac = piece.maxHp > 0 ? piece.hp / piece.maxHp : 0;
+  return frac < 0.3 ? HUD_COLORS.hpLow : HUD_COLORS.hp;
+}
+
+/** Texto de HP de una pieza: "N/M" o "rota". */
+function hpText(piece: FighterState['pieces'][Slot]): string {
+  return piece.broken ? 'rota' : `${piece.hp}/${piece.maxHp}`;
 }
 
 /**
- * Dibuja la barra de HP de UNA pieza, leyendo PieceState (hp/maxHp/broken).
- * Pieza rota ⇒ barra en color "broken"; HP bajo (<30%) ⇒ color de alarma.
+ * Dibuja el HP de la CABEZA de un lado, anclado sobre la caja del bot (define la
+ * derrota ⇒ siempre visible). Formato: "Cabeza N/M".
  */
-export function drawPieceHpBar(
-  ctx: CanvasRenderingContext2D,
-  piece: FighterState['pieces'][Slot],
-  track: Rect,
-): void {
-  drawTrack(ctx, track);
-  if (piece.broken) {
-    drawFill(ctx, track, 1, HUD_COLORS.broken);
-    return;
-  }
-  const frac = fraction(piece.hp, piece.maxHp);
-  const color = frac < 0.3 ? HUD_COLORS.hpLow : HUD_COLORS.hp;
-  drawFill(ctx, track, frac, color);
-}
-
-/**
- * Progreso de cooldown de una habilidad (puro): 0 = lista; 1 = recién usada.
- * `remaining` turnos / `total` turnos del cooldown de la AbilityDef.
- */
-export function cooldownProgress(remaining: number, total: number): number {
-  if (remaining <= 0) return 0;
-  if (total <= 0) return 0;
-  return fraction(remaining, total);
-}
-
-/**
- * Dibuja el estado de UNA habilidad: pista llena (lista) si no está en cooldown
- * ni rota; parcial azul según los turnos de cooldown restantes; "broken" si la
- * pieza está rota o no tiene habilidad.
- */
-export function drawAbility(
+function drawHeadHp(
   ctx: CanvasRenderingContext2D,
   fighter: FighterState,
-  slot: Slot,
-  track: Rect,
+  box: Rect,
 ): void {
-  drawTrack(ctx, track);
-  const ability = fighter.abilities[slot];
-  const piece = fighter.pieces[slot];
-  if (!ability || piece.broken) {
-    drawFill(ctx, track, 1, HUD_COLORS.broken);
-    return;
-  }
-  const remaining = fighter.cooldowns[slot];
-  if (remaining > 0) {
-    drawFill(ctx, track, cooldownProgress(remaining, ability.cooldown), HUD_COLORS.cooldown);
-    return;
-  }
-  drawFill(ctx, track, 1, HUD_COLORS.ready);
+  const head = fighter.pieces.head;
+  const cx = box.x + box.width / 2;
+  const y = box.y - 10;
+  drawLabel(ctx, `Cabeza ${hpText(head)}`, cx, y, {
+    size: 13,
+    color: hpColor(head),
+    weight: '700',
+  });
 }
 
 /**
- * Dibuja la barra de overclock de un combatiente (0..100). Llena ⇒ color "ready".
+ * Dibuja las etiquetas de ESTADO (🛡 Guardia / ◆ escudo / ⚡ stun) apiladas bajo
+ * la caja del bot afectado. Nada si no hay estados activos.
  */
-export function drawOverclock(
+function drawStatusTags(
   ctx: CanvasRenderingContext2D,
   fighter: FighterState,
-  track: Rect,
+  box: Rect,
 ): void {
-  drawTrack(ctx, track);
-  const frac = fraction(fighter.overclock, 100);
-  const color = frac >= 1 ? HUD_COLORS.overclockReady : HUD_COLORS.overclock;
-  drawFill(ctx, track, frac, color);
-  // Marcador de Guardia activa: una franja aguamarina sobre la barra de overclock.
-  if (fighter.status.guardTurns > 0 || fighter.status.shield > 0) {
-    ctx.fillStyle = HUD_COLORS.guard;
-    ctx.fillRect(track.x, track.y, track.width, Math.max(2, track.height * 0.2));
+  const tags: { text: string; color: string }[] = [];
+  if (fighter.status.guardTurns > 0) {
+    tags.push({ text: '🛡 Guardia', color: HUD_COLORS.guard });
   }
-}
-
-/** Dibuja el panel completo de HUD de UN combatiente. */
-export function drawFighterHud(
-  ctx: CanvasRenderingContext2D,
-  fighter: FighterState,
-  layout: FighterHudLayout,
-): void {
-  for (const slot of HP_SLOTS) {
-    drawPieceHpBar(ctx, fighter.pieces[slot], layout.hpBars[slot]);
+  if (fighter.status.shield > 0) {
+    tags.push({ text: `◆ Escudo ${fighter.status.shield}`, color: HUD_COLORS.shield });
   }
-  for (const slot of ABILITY_SLOTS) {
-    drawAbility(ctx, fighter, slot, layout.abilities[slot]);
+  if (fighter.status.stunnedTurns > 0) {
+    tags.push({ text: '⚡ Aturdido', color: HUD_COLORS.stun });
   }
-  drawOverclock(ctx, fighter, layout.overclock);
+  const cx = box.x + box.width / 2;
+  let y = box.y + box.height + 14;
+  for (const tag of tags) {
+    drawLabel(ctx, tag.text, cx, y, { size: 12, color: tag.color, weight: '700' });
+    y += 17;
+  }
 }
 
 /**
- * Dibuja el HUD de combate COMPLETO (ambos lados) a partir del BattleState.
- * Lee: fighters.a/b → pieces[*].{hp,maxHp,broken}, abilities/cooldowns, status,
- * overclock. No muta el estado.
+ * Dibuja, para el ENEMIGO, el HP GRANDE de la pieza apuntada + un contorno sobre
+ * esa pieza (la "decisión que importa"). Si la pieza apuntada es la cabeza, no se
+ * duplica (ya la pinta drawHeadHp); se dibuja igual el contorno.
+ */
+function drawAimedTarget(
+  ctx: CanvasRenderingContext2D,
+  enemy: FighterState,
+  box: Rect,
+  aimed: Slot,
+): void {
+  const piece = enemy.pieces[aimed];
+  if (!piece) return;
+  const partLayout = computeBotLayout(box).slots[aimed];
+
+  // Contorno de objetivo sobre la pieza apuntada.
+  ctx.save();
+  ctx.strokeStyle = HUD_COLORS.target;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 3]);
+  ctx.strokeRect(partLayout.x, partLayout.y, partLayout.width, partLayout.height);
+  ctx.restore();
+
+  // HP grande de la pieza apuntada, bajo la caja del enemigo (sobre los estados).
+  const cx = box.x + box.width / 2;
+  const y = box.y - 28;
+  drawLabel(ctx, `◀ ${SLOT_SHORT[aimed]}`, cx, y, {
+    size: 12,
+    color: HUD_COLORS.target,
+    weight: '700',
+  });
+  drawLabel(ctx, hpText(piece), cx, y - 16, {
+    size: 18,
+    color: hpColor(piece),
+    weight: '800',
+  });
+}
+
+/**
+ * Dibuja el HUD de combate DIEGÉTICO completo (Layout A). Para cada lado:
+ *   - HP de la cabeza sobre el bot,
+ *   - etiquetas de estado bajo el bot,
+ * y para el ENEMIGO, el HP grande + contorno de la pieza apuntada.
  *
- * @param layout Layout opcional; si se omite se calcula del tamaño del canvas.
+ * NO dibuja los bots (eso lo hace drawBot en el controller, antes de esto) ni la
+ * barra superior (DOM). Solo LEE el estado; no muta nada.
+ *
+ * @param state   BattleState de combate/.
+ * @param options Escena (cajas de los bots) + pieza apuntada.
  */
 export function drawBattle(
   ctx: CanvasRenderingContext2D,
   state: BattleState,
-  layout?: BattleHudLayout,
+  options: DrawBattleOptions = {},
 ): void {
-  const resolved =
-    layout ??
-    computeBattleHudLayout(ctx.canvas.width, ctx.canvas.height);
-  drawFighterHud(ctx, state.fighters.a, resolved.a);
-  drawFighterHud(ctx, state.fighters.b, resolved.b);
+  const scene = options.scene ?? defaultScene(ctx.canvas.width, ctx.canvas.height);
+  const sides: { side: Side; box: Rect }[] = [
+    { side: 'a', box: scene.a },
+    { side: 'b', box: scene.b },
+  ];
+  for (const { side, box } of sides) {
+    const fighter = state.fighters[side];
+    drawHeadHp(ctx, fighter, box);
+    drawStatusTags(ctx, fighter, box);
+  }
+  // El objetivo apuntado solo aplica al enemigo (lado 'b').
+  if (options.aimedTarget) {
+    drawAimedTarget(ctx, state.fighters.b, scene.b, options.aimedTarget);
+  }
+}
+
+/**
+ * Hit-test PURO: dada una posición en coordenadas de canvas y la caja del enemigo,
+ * devuelve la pieza enemiga bajo el punto (para "tap en pieza = apuntar"), o
+ * undefined si el punto cae fuera de toda pieza. Determinista y testeable.
+ */
+export function pieceAtPoint(
+  box: Rect,
+  x: number,
+  y: number,
+): Slot | undefined {
+  const layout = computeBotLayout(box);
+  for (const slot of ALL_SLOTS) {
+    const r = layout.slots[slot];
+    if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) {
+      return slot;
+    }
+  }
+  return undefined;
+}
+
+/** Deriva la escena por defecto para un canvas dado (reexport para la UI/controller). */
+export function battleScene(width: number, height: number): BattleSceneLayout {
+  return defaultScene(width, height);
 }

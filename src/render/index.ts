@@ -58,18 +58,14 @@ export type { HatchPhase, HatchVisual, SlotHp, FighterPieces } from './scene';
 export { drawNucleoEgg } from './egg';
 export type { DrawEggOptions } from './egg';
 
-// --- HUD de combate por turnos (lee el BattleState de combate/). ---
+// --- HUD de combate DIEGÉTICO "Layout A" (lee el BattleState de combate/). ---
 export {
   drawBattle,
-  drawFighterHud,
-  drawPieceHpBar,
-  drawAbility,
-  drawOverclock,
-  computeBattleHudLayout,
-  cooldownProgress,
+  pieceAtPoint,
+  battleScene,
   HUD_COLORS,
 } from './battle';
 export type {
-  BattleHudLayout,
-  FighterHudLayout,
+  BattleSceneLayout,
+  DrawBattleOptions,
 } from './battle';

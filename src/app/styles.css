@@ -87,6 +87,198 @@ body {
   border: 1px solid #1c2740;
   border-radius: 8px;
   max-width: 100%;
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+/* ===== Combate — Layout A (escenario + mano) ===== */
+.combat-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* --- Barra superior: ronda / turno / Cycles / Overclock --- */
+.combat-topbar {
+  background: #0f172e;
+  border: 1px solid #1c2740;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.combat-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.combat-round {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.combat-turn {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.combat-turn--you {
+  color: var(--accent);
+}
+
+.combat-cycles {
+  font-weight: 600;
+}
+
+.pips {
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.combat-oc {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.combat-oc--ready {
+  color: #ffd740;
+  font-weight: 700;
+}
+
+/* --- Fila de objetivo apuntado --- */
+.combat-target-row {
+  background: #0f172e;
+  border: 1px solid #1c2740;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.combat-target-label {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.combat-target-chips {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+}
+
+.combat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  flex: 0 0 auto;
+  background: #0b1020;
+  color: var(--fg);
+  border: 1px solid #1c2740;
+  border-radius: 8px;
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+  font-size: 0.72rem;
+}
+
+.combat-chip--active {
+  border-color: #ff4081;
+  box-shadow: 0 0 0 1px #ff4081 inset;
+}
+
+.combat-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.combat-chip-hp {
+  color: var(--muted);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/* --- Mano de cartas (horizontal, scrollable) --- */
+.combat-hand {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.1rem 0.5rem;
+  scroll-snap-type: x proximity;
+}
+
+.combat-card {
+  flex: 0 0 8.5rem;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  background: #0f172e;
+  color: var(--fg);
+  border: 1px solid #27406a;
+  border-radius: 10px;
+  padding: 0.6rem 0.65rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.combat-card:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.combat-card-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.combat-card-cost {
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.combat-card-effect {
+  font-size: 0.72rem;
+  color: var(--muted);
+  min-height: 1.6em;
+}
+
+.combat-card-state {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.combat-card-state--ready {
+  color: #4caf50;
+}
+
+.combat-card-state--cd {
+  color: #5c6bc0;
+}
+
+.combat-card-state--broken {
+  color: #e53935;
+}
+
+/* --- Acciones --- */
+.combat-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.combat-actions .btn {
+  margin-top: 0;
 }
 
 /* --- Pantallas del slice (mobile-first) --- */

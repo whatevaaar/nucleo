@@ -1,12 +1,13 @@
 // useBattleController.ts — controlador React de la pantalla de Combate POR TURNOS.
 //
-// Orquesta la batalla por turnos sobre el motor determinista de combate/:
+// Orquesta la batalla por turnos sobre el motor determinista de combate/ con
+// FEEDBACK REAL POR ACCIÓN (Opción B del rebote, COMBAT_UI §3):
 //   - crea la batalla (createBattle) con el bot del jugador (lado 'a') y el
 //     enemigo (lado 'b', IA),
-//   - en el turno del jugador: encola habilidades (gastan Cycles) / Overclock y,
-//     al pulsar "Terminar turno", avanza UN turno (tick) y resuelve la jugada,
-//   - cuando le toca a la IA, avanza su turno automáticamente (tick),
-//   - redibuja el HUD con drawBattle tras cada cambio,
+//   - al tocar una CARTA: enqueueInput + step + sync ⇒ la resolución (daño, HP,
+//     Cycles, overclock, estados) ocurre YA, con el turno aún ABIERTO,
+//   - al pulsar "Terminar turno": endTurn + tick cierran el turno y la IA actúa,
+//   - redibuja la escena (bots grandes + HUD diegético) tras cada cambio,
 //   - al terminar, entrega el BattleState al store (buildBattleResult).
 //
 // Capa app/UI: la sim sigue siendo determinista por inputs+seed. No hay reloj en
@@ -17,17 +18,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Bot, Nucleo, Slot } from '../shared';
 import type { BattleState, Side } from '../combate';
 import {
+  BASE_CYCLES,
   createBattle,
   currentTurn,
   enqueueInput,
   getState,
+  step,
   tick,
 } from '../combate';
 import {
   attackingSlots,
-  combatBotBounds,
+  battleScene,
   drawBattle,
   drawBot,
+  pieceAtPoint,
   withBattleHp,
 } from '../render';
 import { attackInputFor, buildBattleResult } from './opponents';
@@ -42,7 +46,7 @@ const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'leg
 /** Overclock máxima (el motor la topa a 100). */
 const OVERCLOCK_MAX = 100;
 
-/** Vista por habilidad del jugador, lista para pintar botones. */
+/** Vista por habilidad del jugador, lista para pintar una CARTA. */
 export interface AbilityView {
   slot: Slot;
   /** Nombre legible de la habilidad (de la AbilityDef). */
@@ -57,6 +61,16 @@ export interface AbilityView {
   needsTarget: boolean;
   /** true si puede usarse YA (no rota, sin cooldown, con Cycles suficientes). */
   usable: boolean;
+  /** Texto corto del efecto de la carta (p.ej. "daño alto", "-50% daño"). */
+  effect: string;
+}
+
+/** HP de una pieza enemiga, para el selector de objetivo del DOM. */
+export interface EnemyPieceView {
+  slot: Slot;
+  hp: number;
+  maxHp: number;
+  broken: boolean;
 }
 
 /** Vista completa que la pantalla consume para renderizar la UI (no el canvas). */
@@ -67,10 +81,16 @@ export interface BattleView {
   playerTurn: boolean;
   /** Cycles disponibles del jugador en su turno. */
   cycles: number;
-  /** Habilidades del jugador con su estado. */
+  /** Cycles base del turno (para pintar los pips: llenos vs gastados). */
+  cyclesMax: number;
+  /** Habilidades del jugador con su estado (cartas). */
   abilities: AbilityView[];
   /** Piezas enemigas vivas (objetivos válidos para apuntar). */
   enemyTargets: Slot[];
+  /** HP por pieza enemiga (las 5), para el selector de objetivo. */
+  enemyPieces: EnemyPieceView[];
+  /** Pieza enemiga actualmente apuntada. */
+  target: Slot;
   /** Overclock del jugador 0..100. */
   overclock: number;
   /** true cuando la overclock está llena y puede liberarse. */
@@ -92,22 +112,51 @@ export interface UseBattleControllerArgs {
 }
 
 export interface BattleController {
-  /** Ref a conectar al <canvas> donde se dibuja el HUD. */
+  /** Ref a conectar al <canvas> donde se dibuja la escena + HUD diegético. */
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   /** Vista reactiva para la UI. */
   view: BattleView;
-  /** Encola una habilidad del jugador: pieza propia → pieza objetivo del enemigo. */
-  useAbility: (slot: Slot, target: Slot) => void;
-  /** Encola la liberación de Overclock del jugador (si está llena). */
+  /**
+   * Juega una habilidad del jugador AL INSTANTE (feedback real): encola el input,
+   * resuelve con step (daño/HP/Cycles ocurren YA) y redibuja. El turno sigue
+   * ABIERTO. El objetivo se toma del apuntado actual (o el pasado si se da).
+   */
+  useAbility: (slot: Slot, target?: Slot) => void;
+  /** Libera la Overclock del jugador AL INSTANTE (si está llena): step + redraw. */
   releaseOverclock: () => void;
-  /** Termina el turno del jugador: resuelve su jugada y deja actuar a la IA. */
+  /** Termina el turno del jugador: cierra (endTurn+tick) y deja actuar a la IA. */
   endTurn: () => void;
   /** Rinde la batalla: la marca terminada con la IA como ganadora y finaliza. */
   surrender: () => void;
+  /** Fija la pieza enemiga apuntada (selector de objetivo). */
+  setTarget: (slot: Slot) => void;
+  /** Apunta a la pieza enemiga bajo un punto del canvas (tap en el escenario). */
+  aimAtPoint: (canvasX: number, canvasY: number) => void;
 }
 
-/** Deriva la vista de UI a partir del BattleState (solo lectura). */
-function deriveView(battle: BattleState): BattleView {
+/** Texto corto de efecto por slot, para la cara de la carta. */
+function effectTextFor(slot: Slot): string {
+  switch (slot) {
+    case 'head':
+      return 'daño alto · preciso';
+    case 'leftArm':
+      return 'daño · esquivable';
+    case 'rightArm':
+      return 'daño pesado';
+    case 'torso':
+      return '-50% daño recibido';
+    case 'legs':
+      return 'evade + 1 Cycle';
+    default:
+      return '';
+  }
+}
+
+/**
+ * Deriva la vista de UI a partir del BattleState (solo lectura).
+ * @param aimed Pieza enemiga apuntada actualmente (se mantiene en el controller).
+ */
+function deriveView(battle: BattleState, aimed: Slot): BattleView {
   const player = battle.fighters[PLAYER_SIDE];
   const enemy = battle.fighters[ENEMY_SIDE];
   const turn = currentTurn(battle);
@@ -130,19 +179,31 @@ function deriveView(battle: BattleState): BattleView {
         broken: piece.broken,
         needsTarget: ability.needsTarget,
         usable,
+        effect: effectTextFor(slot),
       },
     ];
   });
 
   const enemyTargets = ALL_SLOTS.filter((s) => !enemy.pieces[s].broken);
+  const enemyPieces: EnemyPieceView[] = ALL_SLOTS.map((slot) => {
+    const piece = enemy.pieces[slot];
+    return { slot, hp: piece.hp, maxHp: piece.maxHp, broken: piece.broken };
+  });
+  // El apuntado efectivo cae al primer objetivo vivo si el guardado ya murió.
+  const target = enemyTargets.includes(aimed)
+    ? aimed
+    : (enemyTargets[0] ?? aimed);
   const overclockReady = playerTurn && player.overclock >= OVERCLOCK_MAX;
 
   return {
     round: turn.round,
     playerTurn,
     cycles,
+    cyclesMax: BASE_CYCLES,
     abilities,
     enemyTargets,
+    enemyPieces,
+    target,
     overclock: player.overclock,
     overclockReady,
     over: battle.over,
@@ -172,13 +233,16 @@ export function useBattleController(
   enemyBotRef.current = enemyBot;
 
   const [view, setView] = useState<BattleView>(() => emptyView());
+  // Pieza enemiga apuntada. Vive en un ref (lo lee redraw sin re-crear callbacks)
+  // y se refleja en la vista (deriveView) para la UI. Por defecto, la cabeza.
+  const targetRef = useRef<Slot>('head');
 
   /**
-   * Redibuja el campo: PRIMERO los dos bots prominentes (jugador a la izquierda,
-   * enemigo a la derecha con flip) sobre el campo, DESPUÉS el HUD de turnos encima.
-   * Las poses salen del HP vivo de cada pieza (withBattleHp ⇒ damaged/broken) y la
-   * pose `attack` del último evento del log (el bot que acaba de accionar). No
-   * altera el flujo por turnos: solo LEE el BattleState y dibuja.
+   * Redibuja la ESCENA (Layout A): PRIMERO los dos bots GRANDES (jugador izq,
+   * enemigo der con flip), DESPUÉS el HUD DIEGÉTICO encima (HP de cabeza + pieza
+   * apuntada + estados sobre cada bot). Las poses salen del HP vivo (withBattleHp
+   * ⇒ damaged/broken) y de la pose `attack` del último evento del log. Solo LEE el
+   * BattleState: no altera el flujo por turnos.
    */
   const redraw = useCallback(() => {
     const battle = battleRef.current;
@@ -188,33 +252,33 @@ export function useBattleController(
     const state = getState(battle);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
-    // Bots sobre el campo (mitad inferior; el HUD vive en la mitad superior).
-    const bounds = combatBotBounds(ctx.canvas.width, ctx.canvas.height, 0.5);
+    // Escena: los bots ocupan casi todo el canvas (son el protagonista, §2).
+    const scene = battleScene(ctx.canvas.width, ctx.canvas.height);
     const playerAttacking = attackingSlots(state.log, PLAYER_SIDE);
     const enemyAttacking = attackingSlots(state.log, ENEMY_SIDE);
     drawBot(ctx, withBattleHp(playerBotRef.current, state.fighters[PLAYER_SIDE].pieces), {
-      bounds: bounds.a,
+      bounds: scene.a,
       attacking: playerAttacking,
     });
     drawBot(ctx, withBattleHp(enemyBotRef.current, state.fighters[ENEMY_SIDE].pieces), {
-      bounds: bounds.b,
+      bounds: scene.b,
       flip: true, // el enemigo mira hacia el jugador.
       attacking: enemyAttacking,
     });
 
     // Flash de golpe: el lado que ataca este turno tiñe brevemente su zona.
-    drawHitFlash(ctx, bounds.a, playerAttacking.length > 0);
-    drawHitFlash(ctx, bounds.b, enemyAttacking.length > 0);
+    drawHitFlash(ctx, scene.a, playerAttacking.length > 0);
+    drawHitFlash(ctx, scene.b, enemyAttacking.length > 0);
 
-    // HUD de turnos (barras de HP/habilidades/overclock) por encima de los bots.
-    drawBattle(ctx, state);
+    // HUD diegético (HP de cabeza + pieza apuntada + estados) sobre los bots.
+    drawBattle(ctx, state, { scene, aimedTarget: targetRef.current });
   }, []);
 
   /** Publica la vista + redibuja + entrega el resultado si terminó. */
   const sync = useCallback(() => {
     const battle = battleRef.current;
     if (!battle) return;
-    setView(deriveView(battle));
+    setView(deriveView(battle, targetRef.current));
     redraw();
     if (battle.over && !deliveredRef.current) {
       deliveredRef.current = true;
@@ -251,12 +315,41 @@ export function useBattleController(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerBot, playerNucleo, enemyBot, enemyNucleo, seed]);
 
-  // --- Inputs del jugador ----------------------------------------------------
+  // --- Selección de objetivo -------------------------------------------------
+  const setTarget = useCallback(
+    (slot: Slot) => {
+      const battle = battleRef.current;
+      // Solo apunta a piezas enemigas vivas; ignora las rotas.
+      if (battle && battle.fighters[ENEMY_SIDE].pieces[slot].broken) return;
+      targetRef.current = slot;
+      sync();
+    },
+    [sync],
+  );
+
+  const aimAtPoint = useCallback(
+    (canvasX: number, canvasY: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const scene = battleScene(canvas.width, canvas.height);
+      const slot = pieceAtPoint(scene.b, canvasX, canvasY);
+      if (slot) setTarget(slot);
+    },
+    [setTarget],
+  );
+
+  // --- Inputs del jugador (FEEDBACK REAL vía step) ---------------------------
   const useAbility = useCallback(
-    (slot: Slot, target: Slot) => {
+    (slot: Slot, target?: Slot) => {
       const battle = battleRef.current;
       if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
-      enqueueInput(battle, attackInputFor(slot, target, PLAYER_SIDE));
+      // El objetivo efectivo: el pasado, o el apuntado actual. El motor cae al
+      // primer enemigo vivo si la pieza está rota/ausente (habilidades de ataque),
+      // y lo ignora en las de utilidad (Guardia/Reposición).
+      const aimed = target ?? targetRef.current;
+      enqueueInput(battle, attackInputFor(slot, aimed, PLAYER_SIDE));
+      // step: RESUELVE la acción YA (daño/HP/Cycles/overclock), turno ABIERTO.
+      step(battle);
       sync();
     },
     [sync],
@@ -266,13 +359,15 @@ export function useBattleController(
     const battle = battleRef.current;
     if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
     enqueueInput(battle, { kind: 'overclock', side: PLAYER_SIDE });
+    // step: aplica el stun+escudo al instante, sin cerrar el turno.
+    step(battle);
     sync();
   }, [sync]);
 
   const endTurn = useCallback(() => {
     const battle = battleRef.current;
     if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
-    // Cierra el turno del jugador (resuelve su cola) y deja jugar a la IA.
+    // Cierra el turno del jugador (endTurn + tick) y deja jugar a la IA.
     enqueueInput(battle, { kind: 'endTurn', side: PLAYER_SIDE });
     tick(battle);
     advanceAiTurns(battle);
@@ -288,7 +383,16 @@ export function useBattleController(
     sync();
   }, [sync]);
 
-  return { canvasRef, view, useAbility, releaseOverclock, endTurn, surrender };
+  return {
+    canvasRef,
+    view,
+    useAbility,
+    releaseOverclock,
+    endTurn,
+    surrender,
+    setTarget,
+    aimAtPoint,
+  };
 }
 
 /**
@@ -315,8 +419,11 @@ function emptyView(): BattleView {
     round: 1,
     playerTurn: false,
     cycles: 0,
+    cyclesMax: BASE_CYCLES,
     abilities: [],
     enemyTargets: [...ALL_SLOTS],
+    enemyPieces: ALL_SLOTS.map((slot) => ({ slot, hp: 0, maxHp: 0, broken: false })),
+    target: 'head',
     overclock: 0,
     overclockReady: false,
     over: false,

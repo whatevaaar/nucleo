@@ -1,19 +1,22 @@
-// CombatScreen — pantalla de Combate JUGABLE en tiempo real (S3-3).
+// CombatScreen — pantalla de Combate JUGABLE por turnos, "Layout A" (U-2b).
 //
 // Flujo:
 //   1. Gatea: sin bot armado ⇒ manda al Taller.
 //   2. El jugador elige un rival del catálogo determinista de ejemplo.
 //   3. Arranca la batalla (useBattleController): su bot (lado 'a', manual) vs el
-//      rival (lado 'b', IA). El loop en vivo avanza el motor y dibuja el HUD.
-//   4. Inputs: toca una parte IDLE → elige la pieza objetivo del enemigo → ataca.
-//      Botón de Overclock habilitado solo cuando el medidor está lleno.
+//      rival (lado 'b', IA). La escena (canvas) muestra los bots GRANDES con HP y
+//      estados DIEGÉTICOS; la UI (DOM) es la barra superior + mano de cartas.
+//   4. Interacción B (feedback REAL): tocar una CARTA resuelve la acción al
+//      instante (el rival pierde HP ya, los Cycles bajan ya, el bot se anima); tap
+//      en una pieza enemiga = apuntar ahí; "Terminar turno" cierra y deja a la IA.
 //   5. Fin: al destruirse una cabeza (o rendirse), ensambla el BattleResult y lo
 //      entrega al store con 'applyBattleResult' (+ recompensa) y navega a Resultado.
 //
-// Reutiliza el patrón exacto que el botón de ejemplo de S3-2 dejó montado:
-// dispatch('applyBattleResult', { result, reward, now }) → navigate('resultado').
+// Layout A (COMBAT_UI §2): barra superior (ronda/turno/Cycles en pips/Overclock
+// etiquetado) + escenario (canvas con bots y HP/estados diegéticos) + mano de
+// cartas horizontal scrollable + acciones (Overclock / Terminar / Rendirse).
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { BattleState, Side } from '../../combate';
 import type { Bot, Nucleo, Slot } from '../../shared';
 import { useGameActions, useGameStore } from '../GameStore';
@@ -26,7 +29,7 @@ import {
 import { ghostAsOpponent, SAMPLE_GHOSTS } from '../ghosts';
 import { buildBattleResult, useBattleController } from '../useBattleController';
 
-/** Etiquetas legibles por slot para los botones. */
+/** Etiquetas legibles por slot para los botones/cartas. */
 const SLOT_LABEL: Record<Slot, string> = {
   head: 'Cabeza',
   torso: 'Torso',
@@ -34,9 +37,6 @@ const SLOT_LABEL: Record<Slot, string> = {
   rightArm: 'Brazo der.',
   legs: 'Piernas',
 };
-
-/** Las 5 piezas del enemigo como objetivos posibles, en orden estable. */
-const TARGET_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /**
  * Rival ya resuelto para pelear: su etiqueta, el Opponent (bot + núcleo IA) y la
@@ -167,6 +167,13 @@ interface ActiveBattleProps {
   onExit: () => void;
 }
 
+/** Pips de un recurso 0..max: ◉ lleno (gastado=false) / ○ gastado. */
+function Pips({ filled, total }: { filled: number; total: number }) {
+  const pips: string[] = [];
+  for (let i = 0; i < total; i += 1) pips.push(i < filled ? '◉' : '○');
+  return <span className="pips" aria-hidden>{pips.join('')}</span>;
+}
+
 function ActiveBattle({
   playerBot,
   playerNucleo,
@@ -176,9 +183,6 @@ function ActiveBattle({
   const actions = useGameActions();
   // El oponente (preset IA o fantasma) y su seed ya vienen resueltos.
   const { opponent, seed } = chosen;
-
-  // Pieza objetivo seleccionada (para el próximo ataque). Por defecto, cabeza.
-  const [target, setTarget] = useState<Slot>('head');
 
   // Al terminar la batalla: ensambla el BattleResult y entrégalo al store con la
   // acción EXISTENTE (igual que el sample de S3-2), luego navega a Resultado.
@@ -197,136 +201,181 @@ function ActiveBattle({
     [actions],
   );
 
-  const { canvasRef, view, useAbility, releaseOverclock, endTurn, surrender } =
-    useBattleController({
-      playerBot,
-      playerNucleo,
-      enemyBot: opponent.bot,
-      enemyNucleo: opponent.nucleo,
-      seed,
-      onFinished,
-    });
+  const {
+    canvasRef,
+    view,
+    useAbility,
+    releaseOverclock,
+    endTurn,
+    surrender,
+    setTarget,
+    aimAtPoint,
+  } = useBattleController({
+    playerBot,
+    playerNucleo,
+    enemyBot: opponent.bot,
+    enemyNucleo: opponent.nucleo,
+    seed,
+    onFinished,
+  });
 
-  // Si el objetivo elegido ya murió, cae al primer objetivo vivo disponible.
-  const effectiveTarget: Slot | undefined = view.enemyTargets.includes(target)
-    ? target
-    : view.enemyTargets[0];
+  const canvasRefLocal = useRef<HTMLCanvasElement | null>(null);
 
-  const statusText = view.over
+  // Tap en el escenario → apunta a la pieza enemiga bajo el dedo (coords de canvas).
+  const onCanvasClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const canvas = canvasRefLocal.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      // Mapea del espacio CSS al espacio interno del canvas (por si está escalado).
+      const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      aimAtPoint(x, y);
+    },
+    [aimAtPoint],
+  );
+
+  const turnText = view.over
     ? resultText(view.winner)
     : view.playerTurn
-      ? `Tu turno (ronda ${view.round}): tienes ${view.cycles} Cycles.`
-      : 'Turno del rival…';
+      ? 'Tu turno'
+      : 'Turno del rival';
 
   return (
-    <section className="screen screen--left">
+    <section className="screen screen--left combat-screen">
       <h2 className="screen-title">Combate</h2>
-      <p className="screen-note">
-        {playerBot.name} vs {chosen.label}
-      </p>
 
-      <canvas
-        ref={canvasRef}
-        className="combat-canvas"
-        width={360}
-        height={480}
-        aria-label="Campo de combate"
-      />
-
-      <div className="card">
-        <div className="card-row">
-          <span className="label">Estado</span>
-          <span className="value">{statusText}</span>
+      {/* --- Barra superior: ronda + turno + Cycles (pips) + Overclock --- */}
+      <div className="combat-topbar">
+        <div className="combat-topbar-row">
+          <span className="combat-round">Ronda {view.round}</span>
+          <span
+            className={
+              view.playerTurn ? 'combat-turn combat-turn--you' : 'combat-turn'
+            }
+          >
+            ● {turnText}
+          </span>
         </div>
-        <div className="card-row">
-          <span className="label">Cycles</span>
-          <span className="value value--mono">{view.cycles}</span>
+        <div className="combat-topbar-row">
+          <span className="combat-cycles">
+            <Pips filled={view.cycles} total={view.cyclesMax} /> Cycles
+          </span>
+          <span
+            className={
+              view.overclockReady
+                ? 'combat-oc combat-oc--ready'
+                : 'combat-oc'
+            }
+            title="Overclock: aturde + escudo"
+          >
+            Overclock {Math.round(view.overclock)} · aturde + escudo
+          </span>
         </div>
       </div>
 
+      {/* --- Escenario: bots grandes + HP/estados diegéticos (canvas) --- */}
+      <canvas
+        ref={(el) => {
+          canvasRef.current = el;
+          canvasRefLocal.current = el;
+        }}
+        className="combat-canvas"
+        width={360}
+        height={420}
+        aria-label="Campo de combate"
+        onClick={onCanvasClick}
+      />
+
       {!view.over && (
         <>
-          {/* Selector de pieza objetivo del enemigo. */}
-          <div className="card">
-            <h3 className="card-title">Apuntar a</h3>
-            <div className="action-grid">
-              {TARGET_SLOTS.map((slot) => {
-                const alive = view.enemyTargets.includes(slot);
-                const selected = effectiveTarget === slot;
-                return (
-                  <button
-                    key={slot}
-                    type="button"
-                    className={selected ? 'btn btn--primary' : 'btn'}
-                    disabled={!alive}
-                    onClick={() => setTarget(slot)}
-                  >
-                    {SLOT_LABEL[slot]}
-                    {!alive ? ' (rota)' : ''}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Habilidades del jugador: costo en Cycles + cooldown. */}
-          <div className="card">
-            <h3 className="card-title">Habilidades</h3>
-            <div className="part-options">
-              {view.abilities.map((ab) => (
+          {/* Fila de objetivo: la pieza apuntada + cambiar. */}
+          <div className="combat-target-row">
+            <span className="combat-target-label">
+              OBJETIVO: {SLOT_LABEL[view.target]} rival
+            </span>
+            <div className="combat-target-chips">
+              {view.enemyPieces.map((p) => (
                 <button
-                  key={ab.slot}
+                  key={p.slot}
                   type="button"
-                  className="part-btn"
-                  disabled={!ab.usable || (ab.needsTarget && !effectiveTarget)}
-                  onClick={() => {
-                    if (ab.needsTarget) {
-                      if (effectiveTarget) useAbility(ab.slot, effectiveTarget);
-                    } else {
-                      // Las habilidades de utilidad (Guardia/Reposición) no apuntan;
-                      // el objetivo se ignora en el motor.
-                      useAbility(ab.slot, effectiveTarget ?? ab.slot);
-                    }
-                  }}
+                  className={
+                    view.target === p.slot
+                      ? 'combat-chip combat-chip--active'
+                      : 'combat-chip'
+                  }
+                  disabled={p.broken}
+                  aria-label={`Apuntar a ${SLOT_LABEL[p.slot]} (${
+                    p.broken ? 'rota' : `${p.hp}/${p.maxHp}`
+                  })`}
+                  aria-pressed={view.target === p.slot}
+                  onClick={() => setTarget(p.slot)}
                 >
-                  <span className="part-name">{ab.name}</span>
-                  <span className="part-meta">
-                    {ab.broken
-                      ? 'rota'
-                      : ab.cooldown > 0
-                        ? `cooldown ${ab.cooldown}`
-                        : `${ab.cost} Cycles`}
+                  {SLOT_LABEL[p.slot]}
+                  <span className="combat-chip-hp">
+                    {p.broken ? 'rota' : `${p.hp}/${p.maxHp}`}
                   </span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Overclock: efecto de control, habilitado solo con el medidor lleno. */}
-          <div className="card">
+          {/* --- Mano de cartas (DOM), scrollable horizontal --- */}
+          <div className="combat-hand" aria-label="Tu mano">
+            {view.abilities.map((ab) => {
+              const stateText = ab.broken
+                ? 'rota'
+                : ab.cooldown > 0
+                  ? `CD ${ab.cooldown}`
+                  : 'listo';
+              return (
+                <button
+                  key={ab.slot}
+                  type="button"
+                  className="combat-card"
+                  disabled={!ab.usable}
+                  aria-label={`${ab.name}, ${ab.cost} Cycles, ${stateText}`}
+                  onClick={() => useAbility(ab.slot)}
+                >
+                  <span className="combat-card-name">{ab.name}</span>
+                  <span className="combat-card-cost">
+                    <Pips filled={ab.cost} total={ab.cost} /> {ab.cost}cy
+                  </span>
+                  <span className="combat-card-effect">{ab.effect}</span>
+                  <span
+                    className={
+                      ab.broken
+                        ? 'combat-card-state combat-card-state--broken'
+                        : ab.cooldown > 0
+                          ? 'combat-card-state combat-card-state--cd'
+                          : 'combat-card-state combat-card-state--ready'
+                    }
+                  >
+                    [{stateText}]
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* --- Acciones --- */}
+          <div className="combat-actions">
             <button
               type="button"
               className="btn btn--primary"
               disabled={!view.overclockReady}
               onClick={releaseOverclock}
             >
-              Overclock {Math.round(view.overclock)}/100
+              ⚡ OVERCLOCK: aturde + escudo
             </button>
-          </div>
-
-          {/* Terminar turno: resuelve la jugada y deja actuar a la IA. */}
-          <div className="card">
             <button
               type="button"
               className="btn btn--primary"
               disabled={!view.playerTurn}
               onClick={endTurn}
             >
-              Terminar turno
+              Terminar turno ▶
             </button>
-          </div>
-
-          <div className="card">
             <button type="button" className="btn" onClick={surrender}>
               Rendirse
             </button>
