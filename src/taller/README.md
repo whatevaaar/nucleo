@@ -1,1 +1,10 @@
-Inventario de piezas, ensamblado del bot (build-a-bot) y skin procedural. Stub en Sprint 0.
+Inventario de piezas, fábrica determinista de piezas, skin procedural y build-a-bot (S2-2).
+
+API pública en `index.ts`:
+- Catálogo de arquetipos diseñados a mano (`catalog.ts`): 12 piezas (3 por slot).
+- `generateSkin(seed)` + `PALETTES` (skin procedural determinista, `skin.ts`).
+- `createPart(seed, slot)` / `createPartFromArchetype(id, seed)` (`part.ts`).
+- Inventario con helpers puros + `seedStarterInventory(seed)` (`inventory.ts`).
+- `buildBot(nucleo, parts, name?)` con validación (`build.ts`).
+
+Sin UI, sin render: solo lógica/datos. El `Bot` resultante es consumible por `combate/`.
