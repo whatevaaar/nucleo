@@ -10,7 +10,7 @@
 ## Estado actual
 - **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2: overhaul de combate + visual COMPLETO y jugable.** Ops ✅ · V-1 ✅ · C2-2 ✅ (combate turnos) · V-2 ✅ (sprite-atlas) · **V-3 ✅** (bot grande taller/combate + eclosión visual; commit 687ea66, 259 tests) · **BUG-1 ✅** (pantalla negra por save v1 viejo; 97693b4, 264 tests). **Siguiente = PLAYTEST del humano (recargar y listo) → decidir V-4/C2-3.**
 - **Correr:** `cd C:/Users/Emiliano/claude-stuff/nucleo && npm.cmd run dev`.
-- **Siguiente:** U-2a ✅ + U-2b ✅. **PM haciendo run-verify** (corre la app, verifica combate legible + habilidades con feedback) antes de declarar jugable. Luego **U-2c (eclosión cápsula)**. Después V-4 (arte IA) + C2-3 (balance). Menores: T-4, T-5, T-1.
+- **Siguiente:** U-2a/b ✅ (combate Layout A jugable, interacción con feedback real). Run-verify PM: PASS funcional, pixel-visual lo cierra el humano (playtest) o **G-1** (Playwright, propuesto). **U-2c (eclosión cápsula) en curso.** Después: playtest humano del combate+eclosión → V-4 (arte IA) + C2-3 (balance). Menores: T-4, T-5, T-1.
 - **Decisión de orquestación:** sprints SECUENCIALES (mismo working copy). **Política git:** prototipo solo-local sin push → agentes commitean DIRECTO en `master`, sin ramas de feature (rama de crianza ya reconciliada).
 - **Esperando del humano (no bloqueante):** ubicación del código (claude-stuff vs Documents) · valores canónicos del ROM sí/no. (Repo: ✅ cuenta **whatevaaar** / emilianohidalgo314@gmail.com.)
 - **⚠️ Nota de entorno:** en esta máquina el shim `npm`/`npx` de bash no resuelve — **usar `npm.cmd` / `npx.cmd`**. Node v24.12.0.
@@ -120,8 +120,9 @@ Boundaries de dominio (para no duplicar lógica):
 | BUG-1 | fix | Pantalla negra en combate (save v1 sin torso bajo modelo 5 piezas) | ✅ Hecho | dev-opus-19 | commit 97693b4; 264 tests; schemaVersion 2 + descarta saves incompatibles + render robusto |
 | U-1 | ui/ux | Doc de diseño combate + eclosión (`COMBAT_UI.md`) | ✅ Hecho | ux-opus-1 | 3 layouts + interacción + 3 looks de huevo + recomendación |
 | U-2a | combate | `step()`: resolver cola SIN cerrar turno + test de equivalencia vs `tick` | ✅ Hecho | dev-opus-20 | commit 7b307cf; 266 tests; RNG byte-idéntico a tick |
-| U-2b | ui/ux | Combate **Layout A** + wiring `step` + HUD diegético + RTL tests | ✅ Hecho (pend. run-verify) | dev-opus-21 | commit 333e296; 270 tests; 3 RTL de interacción; HUD diegético mató 22 barras; +@testing-library |
-| U-2c | ui/ux | Eclosión **'Cápsula de incubación'** (`render/egg` + IncubatorScreen + `.egg-canvas` pixelated) | Pendiente | — | independiente del combate |
+| U-2b | ui/ux | Combate **Layout A** + wiring `step` + HUD diegético + RTL tests | ✅ Hecho | dev-opus-21 | commit 333e296; 270 tests + 3 RTL; run-verify PM: app arranca + RTL cubre interacción; **visual=playtest humano** (sin browser-automation aquí) |
+| U-2c | ui/ux | Eclosión **'Cápsula de incubación'** | En curso | dev-opus-22 (bg) | independiente del combate |
+| G-1  | gating | Verifier Playwright (e2e real: screenshot + click en browser) | Propuesto | — | cierra el gap visual que RTL no cubre; esperando OK del humano |
 | V-0  | visual | Sesión visual + `docs/VISUAL_HANDOFF.md` | ✅ Hecho | PM | decisiones locked; sub-PM creado |
 | V-1  | shared | Foundational: slot `torso` (5ª pieza) + tinpet en TODO el modelo | ✅ Hecho | dev-opus-14 | commit b7b956c; 207 tests; 15 piezas; armor inerte p/C2-2 |
 | V-2  | render | Pipeline sprite-atlas por capas + poses + placeholder original | ✅ Hecho | dev-opus-17 | commit fe00487; 244 tests; variedad por pieza; V-4-ready |
@@ -162,7 +163,9 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — `ux-opus-1` (Opus, diseño): propuestas UI/UX combate + eclosión. Estado: **✅ entregado** (`docs/COMBAT_UI.md`: 3 layouts, modelo de interacción, 3 looks de huevo; recomienda Layout A + Interacción B `step()` + Cápsula). Diagnosticó el bug de habilidades (`useAbility` encola sin `tick`) y el HUD ilegible por construcción (22 barras sin texto).
 - **2026-12-17** — Rebote UI/UX zanjado por el humano: **Layout A + Interacción B (`step`) + Eclosión Cápsula.** U-2 partido en U-2a/U-2b/U-2c. Lanzado `dev-opus-20` = U-2a (`step()` en el motor).
 - **2026-12-17** — `dev-opus-20` (Opus): U-2a `step()`. Estado: **✅ entregado** (commit 7b307cf; 266 tests; `drainPending` compartido con `tick` ⇒ RNG byte-idéntico; test de equivalencia + "no cierra turno"). Uso para U-2b: `enqueue→step→leer` (feedback real), cerrar con `endTurn`+`tick`.
-- **2026-12-17** — `dev-opus-21` (Opus): U-2b combate Layout A. Estado: **✅ entregado** (commit 333e296; 270 tests; Layout A: barra superior Cycles-pips+Overclock, escenario con bots grandes + HP/estados diegéticos fillText, mano de cartas DOM; `step` cableado = feedback real; **3 tests RTL de interacción** [click carta ⇒ HP baja]; +@testing-library/react+user-event). Falta **run-verify del PM** (correr la app).
+- **2026-12-17** — `dev-opus-21` (Opus): U-2b combate Layout A. Estado: **✅ entregado** (commit 333e296; 270 tests; Layout A; `step` cableado = feedback real; **3 tests RTL de interacción** [click carta ⇒ HP baja]; +@testing-library).
+- **2026-12-17** — **Run-verify del PM** (U-2b): corrí `npm.cmd run dev` → app arranca (Vite ready, HTTP 200). Interacción cubierta por RTL (render real + click ⇒ HP baja). **No pude screenshot** (sin browser-automation/Playwright en la máquina) → PASS funcional / BLOQUEADO pixel-visual (lo cierra el humano o G-1). Nota: el humano tenía un dev server viejo en :5173 — debe reiniciarlo.
+- **2026-12-17** — `dev-opus-22` (background, Opus): U-2c eclosión 'Cápsula de incubación' (`render/egg` + IncubatorScreen). Estado: **en curso**.
 
 ## Riesgos / preguntas abiertas
 - Balance de combate sin posicionamiento (melee vs ranged) necesitará playtesting.
