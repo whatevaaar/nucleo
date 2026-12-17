@@ -13,7 +13,7 @@
 // Reutiliza el patrón exacto que el botón de ejemplo de S3-2 dejó montado:
 // dispatch('applyBattleResult', { result, reward, now }) → navigate('resultado').
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { BattleState, Side } from '../../combate';
 import type { Bot, Nucleo, Slot } from '../../shared';
 import { useGameActions, useGameStore } from '../GameStore';
@@ -21,8 +21,9 @@ import { currentBot, primaryNucleo, rewardPartFromResult } from '../gameState';
 import {
   makeOpponentFromPreset,
   OPPONENT_PRESETS,
-  type OpponentPreset,
+  type Opponent,
 } from '../opponents';
+import { ghostAsOpponent, SAMPLE_GHOSTS } from '../ghosts';
 import { buildBattleResult, useBattleController } from '../useBattleController';
 
 /** Etiquetas legibles por slot para los botones. */
@@ -39,6 +40,18 @@ const PHASE_LABEL: Record<string, string> = {
   cooldown: 'enfriando',
 };
 
+/**
+ * Rival ya resuelto para pelear: su etiqueta, el Opponent (bot + núcleo IA) y la
+ * seed del combate. Unifica el camino de presets de IA (S3-3) y de fantasmas
+ * (S4-1): ambos terminan aquí y el resto del flujo de batalla no cambia.
+ */
+interface ChosenOpponent {
+  label: string;
+  opponent: Opponent;
+  /** Seed del combate. Preset: derivada del reloj. Fantasma: la del snapshot. */
+  seed: number;
+}
+
 export function CombatScreen() {
   const { state } = useGameStore();
   const actions = useGameActions();
@@ -46,9 +59,8 @@ export function CombatScreen() {
   const bot = save ? currentBot(save) : undefined;
   const nucleo = save ? primaryNucleo(save) : undefined;
 
-  // Rival + seed de combate elegidos. null ⇒ aún en la pantalla de selección.
-  const [preset, setPreset] = useState<OpponentPreset | null>(null);
-  const [battleSeed, setBattleSeed] = useState<number>(0);
+  // Rival elegido (preset IA o fantasma). null ⇒ aún en la pantalla de selección.
+  const [chosen, setChosen] = useState<ChosenOpponent | null>(null);
 
   // --- Gate: sin bot armado, al Taller --------------------------------------
   if (!bot || !nucleo) {
@@ -72,12 +84,14 @@ export function CombatScreen() {
   }
 
   // --- Selección de rival ---------------------------------------------------
-  if (!preset) {
+  if (!chosen) {
     return (
       <section className="screen screen--left">
         <h2 className="screen-title">Combate</h2>
+
+        {/* Rivales de IA del catálogo (S3-3). Seed del combate desde el reloj. */}
         <div className="card">
-          <h3 className="card-title">Elige rival</h3>
+          <h3 className="card-title">Elige rival (IA)</h3>
           <p className="screen-note">
             Cada rival es determinista: misma seed ⇒ mismo bot (rejugable).
           </p>
@@ -87,14 +101,48 @@ export function CombatScreen() {
                 key={p.id}
                 type="button"
                 className="part-btn"
-                onClick={() => {
-                  // Seed del combate derivada del reloj (capa app, permitido).
-                  setBattleSeed(Date.now() >>> 0);
-                  setPreset(p);
-                }}
+                onClick={() =>
+                  setChosen({
+                    label: p.label,
+                    opponent: makeOpponentFromPreset(p),
+                    // Seed del combate derivada del reloj (capa app, permitido).
+                    seed: Date.now() >>> 0,
+                  })
+                }
               >
                 <span className="part-name">{p.label}</span>
                 <span className="part-meta">seed {p.seed.toString(16)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Fantasmas (S4-1): snapshots con su PROPIA seed ⇒ pelea replayable. */}
+        <div className="card">
+          <h3 className="card-title">Fantasmas</h3>
+          <p className="screen-note">
+            Un fantasma es un bot congelado; pelea con su seed ⇒ idéntica al
+            re-pelearla.
+          </p>
+          <div className="part-options">
+            {SAMPLE_GHOSTS.map((ghost) => (
+              <button
+                key={ghost.id}
+                type="button"
+                className="part-btn"
+                onClick={() =>
+                  setChosen({
+                    label: ghost.label,
+                    opponent: ghostAsOpponent(ghost),
+                    // Un fantasma usa SU seed: la pelea es determinista/replayable.
+                    seed: ghost.seed >>> 0,
+                  })
+                }
+              >
+                <span className="part-name">{ghost.label}</span>
+                <span className="part-meta">
+                  fantasma · seed {ghost.seed.toString(16)}
+                </span>
               </button>
             ))}
           </div>
@@ -108,9 +156,8 @@ export function CombatScreen() {
     <ActiveBattle
       playerBot={bot}
       playerNucleo={nucleo}
-      preset={preset}
-      seed={battleSeed}
-      onExit={() => setPreset(null)}
+      chosen={chosen}
+      onExit={() => setChosen(null)}
     />
   );
 }
@@ -118,21 +165,19 @@ export function CombatScreen() {
 interface ActiveBattleProps {
   playerBot: Bot;
   playerNucleo: Nucleo;
-  preset: OpponentPreset;
-  seed: number;
+  chosen: ChosenOpponent;
   onExit: () => void;
 }
 
 function ActiveBattle({
   playerBot,
   playerNucleo,
-  preset,
-  seed,
+  chosen,
   onExit,
 }: ActiveBattleProps) {
   const actions = useGameActions();
-  // El oponente se genera una sola vez por preset (determinista).
-  const opponent = useMemo(() => makeOpponentFromPreset(preset), [preset]);
+  // El oponente (preset IA o fantasma) y su seed ya vienen resueltos.
+  const { opponent, seed } = chosen;
 
   // Pieza objetivo seleccionada (para el próximo ataque). Por defecto, cabeza.
   const [target, setTarget] = useState<Slot>('head');
@@ -179,7 +224,7 @@ function ActiveBattle({
     <section className="screen screen--left">
       <h2 className="screen-title">Combate</h2>
       <p className="screen-note">
-        {playerBot.name} vs {preset.label}
+        {playerBot.name} vs {chosen.label}
       </p>
 
       <canvas

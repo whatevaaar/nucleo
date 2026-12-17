@@ -40,3 +40,18 @@ export type {
   PartView,
   UseBattleControllerArgs,
 } from './useBattleController';
+
+// Sistema de fantasmas (S4-1): snapshots serializables + replay determinista.
+export {
+  makeGhost,
+  sampleGhosts,
+  SAMPLE_GHOSTS,
+  toGhostSnapshot,
+  fromGhostSnapshot,
+  isGhostSnapshot,
+  ghostAsOpponent,
+  replayGhostBattle,
+  verifyGhostReplay,
+  battleResultsEqual,
+} from './ghosts';
+export type { GhostSnapshot } from './ghosts';
