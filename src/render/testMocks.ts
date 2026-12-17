@@ -2,33 +2,55 @@
 
 import type { Bot, Nucleo, Part, PartAction, PartMobility, Slot } from '../shared';
 
+/** Una llamada a fillRect capturada (para asserts de determinismo estructural). */
+export interface FillRectCall {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fillStyle: string;
+}
+
 /** CanvasRenderingContext2D mínimo mockeado: cuenta llamadas sin pintar nada. */
 export interface MockCtx {
   ctx: CanvasRenderingContext2D;
-  calls: { fillRect: number; strokeRect: number };
+  calls: { fillRect: number; strokeRect: number; drawImage: number };
+  /** Historial de fillRect (coords + estilo) para comparar determinismo. */
+  fillRects: FillRectCall[];
 }
 
 /**
- * Crea un ctx mock que registra llamadas a fillRect/strokeRect y soporta
- * save/restore y el acceso a `canvas.width/height` que usa drawBattle.
+ * Crea un ctx mock que registra llamadas a fillRect/strokeRect/drawImage y
+ * soporta save/restore/translate/scale/clearRect + el acceso a `canvas.width/
+ * height` que usa drawBattle. Captura además cada fillRect (coords + estilo)
+ * para poder comprobar el DETERMINISMO estructural del compositor.
  */
 export function makeMockCtx(width = 400, height = 300): MockCtx {
-  const calls = { fillRect: 0, strokeRect: 0 };
+  const calls = { fillRect: 0, strokeRect: 0, drawImage: 0 };
+  const fillRects: FillRectCall[] = [];
   const ctx = {
     canvas: { width, height },
     fillStyle: '',
     strokeStyle: '',
     globalAlpha: 1,
+    imageSmoothingEnabled: true,
     save() {},
     restore() {},
-    fillRect() {
+    translate() {},
+    scale() {},
+    clearRect() {},
+    drawImage() {
+      calls.drawImage += 1;
+    },
+    fillRect(x: number, y: number, w: number, h: number) {
       calls.fillRect += 1;
+      fillRects.push({ x, y, w, h, fillStyle: (this as { fillStyle: string }).fillStyle });
     },
     strokeRect() {
       calls.strokeRect += 1;
     },
   } as unknown as CanvasRenderingContext2D;
-  return { ctx, calls };
+  return { ctx, calls, fillRects };
 }
 
 const SKIN = {

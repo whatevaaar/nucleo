@@ -23,9 +23,27 @@ export {
 } from './layout';
 export type { Rect, BotLayout } from './layout';
 
-// --- Compositor de bot (placeholder pixel-art determinista). ---
+// --- Compositor de bot por capas (sprite-atlas, placeholders originales). ---
 export { drawBot } from './bot';
 export type { DrawBotOptions } from './bot';
+
+// --- Poses por estado + keying del atlas (helpers puros, testeables). ---
+export {
+  selectPose,
+  atlasKey,
+  POSES,
+  LAYER_ORDER,
+  DAMAGED_HP_FRACTION,
+} from './pose';
+export type { Pose, Layer, AtlasKeyParts } from './pose';
+
+// --- Generador de sprites placeholder ORIGINALES (desacoplado para V-4). ---
+export { generateSprite, gridSizeFor, defaultArmKind } from './sprites';
+export type { SpriteProgram, Tone, ArmKind } from './sprites';
+
+// --- Atlas de sprites (caché offscreen perezosa) + composición de una pieza. ---
+export { drawSprite, clearAtlasCache, atlasCacheSize, ATLAS_CELL } from './atlas';
+export type { DrawSpriteOptions } from './atlas';
 
 // --- HUD de combate por turnos (lee el BattleState de combate/). ---
 export {

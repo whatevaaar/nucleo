@@ -1,14 +1,22 @@
-// render/bot.ts — compositor de bot (placeholder pixel-art DETERMINISTA).
-// Dibuja las 5 piezas de un Bot a partir de su skin (índices por parte + paleta),
-// componiendo formas pixeladas simples con fillRect. Mismo bot ⇒ mismo dibujo.
+// render/bot.ts — COMPOSITOR de bot por capas (sprite-atlas) + poses por estado.
+// Apila las capas en orden `tinpet → piernas → torso → brazos → cabeza`, buscando
+// cada pieza en el atlas por { slot/layer, variant, pose } (ver pose.ts). Los
+// sprites son placeholders ORIGINALES generados por código (sprites.ts) y
+// cacheados offscreen (atlas.ts). Mismo bot+pose ⇒ mismo dibujo (determinista).
 //
-// Este módulo SÍ toca el canvas (recibe un CanvasRenderingContext2D), pero NO
-// contiene lógica de juego ni muta el estado: solo LEE el Bot y dibuja.
-// Toda la matemática de posiciones vive en layout.ts (pura, testeable).
+// Este módulo SÍ toca el canvas (recibe un CanvasRenderingContext2D) pero NO
+// contiene lógica de juego ni muta estado: solo LEE el Bot y compone. Toda la
+// matemática de posiciones vive en layout.ts; el keying/pose en pose.ts.
+//
+// V-4: reemplazará la GENERACIÓN de sprites por imágenes cargadas con la misma
+// clave de atlas; este compositor NO cambia.
 
-import type { Bot, PartSkin, Slot } from '../shared';
-import { resolvePalette, type PaletteColors } from './palette';
+import type { Bot, Part, PartSkin, Slot } from '../shared';
+import { resolvePalette } from './palette';
 import { computeBotLayout, type BotLayout, type Rect } from './layout';
+import { LAYER_ORDER, selectPose, type Pose } from './pose';
+import { drawSprite } from './atlas';
+import { defaultArmKind, type ArmKind } from './sprites';
 
 /** Opciones de dibujo del bot. */
 export interface DrawBotOptions {
@@ -16,121 +24,24 @@ export interface DrawBotOptions {
   bounds: Rect;
   /** Espeja el bot horizontalmente (útil para el lado 'b' encarado). */
   flip?: boolean;
+  /**
+   * Pose FORZADA para TODO el bot (idle/attack/damaged/broken). Opcional: si se
+   * omite, cada pieza deriva su pose de su hp (pieza con hp=0 ⇒ broken). Mantiene
+   * la firma retrocompatible: los llamadores actuales (taller) no la pasan.
+   */
+  pose?: Pose;
+  /**
+   * Slots que están atacando ahora mismo (para pose `attack` por pieza). Opcional;
+   * se ignora si `pose` fuerza una pose global.
+   */
+  attacking?: readonly Slot[];
 }
 
-/**
- * Patrón pixelado de una pieza: una grilla pequeña de celdas con un "tono" por
- * celda. El tono selecciona color de la paleta. 0 = vacío (transparente).
- */
-type Tone = 0 | 1 | 2 | 3 | 4;
-// 1=dark, 2=base, 3=light, 4=accent. 0 = sin pintar.
+/** Atenuación de una pieza rota, para que se distinga de las vivas. */
+const BROKEN_ALPHA = 0.4;
 
-/** Selecciona el color concreto de un tono dentro de una paleta. */
-function toneColor(tone: Tone, palette: PaletteColors): string | null {
-  switch (tone) {
-    case 1:
-      return palette.dark;
-    case 2:
-      return palette.base;
-    case 3:
-      return palette.light;
-    case 4:
-      return palette.accent;
-    default:
-      return null;
-  }
-}
-
-/**
- * Genera un patrón pixelado determinista para una pieza a partir de su índice.
- * No usa RNG: el índice indexa variaciones estructuradas, así que el MISMO
- * índice produce SIEMPRE el mismo patrón (requisito de determinismo visual).
- *
- * El patrón es un `rows×cols` de tonos; el dibujo lo escala a la caja del slot.
- *
- * @param idx   Índice de variante de la pieza (p.ej. skin.headIdx).
- * @param rows  Alto de la grilla del patrón.
- * @param cols  Ancho de la grilla del patrón.
- */
-function buildPattern(idx: number, rows: number, cols: number): Tone[][] {
-  const grid: Tone[][] = [];
-  // Parámetros derivados del índice (deterministas, sin RNG):
-  const fillTone: Tone = ((idx % 3) + 2) as Tone; // 2,3,4 alternando por índice.
-  const edgeTone: Tone = 1; // contorno siempre oscuro para legibilidad.
-  const accentEvery = 2 + (idx % 3); // frecuencia del acento por índice.
-  const notch = idx % cols; // "muesca" asimétrica que varía la silueta.
-
-  for (let r = 0; r < rows; r++) {
-    const row: Tone[] = [];
-    for (let c = 0; c < cols; c++) {
-      const isBorder = r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
-      // Recorte de esquina para que no sean todos rectángulos idénticos.
-      const cornerCut = (r + c) % (3 + (idx % 2)) === 0 && (r < 1 || c < 1);
-      if (cornerCut) {
-        row.push(0);
-      } else if (isBorder) {
-        row.push(edgeTone);
-      } else if ((r * cols + c + notch) % (accentEvery * 2) === 0) {
-        row.push(4); // detalle de acento disperso pero determinista.
-      } else {
-        row.push(fillTone);
-      }
-    }
-    grid.push(row);
-  }
-  return grid;
-}
-
-/** Dibuja un patrón de tonos escalándolo para llenar un rectángulo. */
-function drawPattern(
-  ctx: CanvasRenderingContext2D,
-  pattern: Tone[][],
-  rect: Rect,
-  palette: PaletteColors,
-  dim: boolean,
-  flip: boolean,
-): void {
-  const rows = pattern.length;
-  const cols = rows > 0 ? pattern[0].length : 0;
-  if (rows === 0 || cols === 0) return;
-  const cw = rect.width / cols;
-  const ch = rect.height / rows;
-
-  ctx.save();
-  // Las piezas rotas (hp=0) se atenúan para diferenciarlas de las vivas.
-  ctx.globalAlpha = dim ? 0.35 : 1;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const color = toneColor(pattern[r][c], palette);
-      if (!color) continue;
-      const col = flip ? cols - 1 - c : c;
-      // +1px de solape evita costuras por redondeo del subpíxel.
-      ctx.fillStyle = color;
-      ctx.fillRect(rect.x + col * cw, rect.y + r * ch, cw + 1, ch + 1);
-    }
-  }
-  ctx.restore();
-}
-
-/** Grilla del patrón por slot (más ancha en piernas, más alta en brazos). */
-function patternSizeFor(slot: Slot): { rows: number; cols: number } {
-  switch (slot) {
-    case 'head':
-      return { rows: 4, cols: 6 };
-    case 'torso':
-      return { rows: 6, cols: 6 };
-    case 'leftArm':
-    case 'rightArm':
-      return { rows: 7, cols: 3 };
-    case 'legs':
-      return { rows: 4, cols: 8 };
-    default:
-      return { rows: 4, cols: 4 };
-  }
-}
-
-/** Índice de la skin correspondiente a cada slot. */
-function skinIndexFor(slot: Slot, skin: PartSkin): number {
+/** Índice de variante visual (skinIdx) de cada slot. */
+function variantFor(slot: Slot, skin: PartSkin): number {
   switch (slot) {
     case 'head':
       return skin.headIdx;
@@ -146,17 +57,38 @@ function skinIndexFor(slot: Slot, skin: PartSkin): number {
   }
 }
 
-// Orden de dibujo (capas): piernas → torso → brazos → cabeza (ver VISUAL_HANDOFF).
-const SLOTS: readonly Slot[] = ['legs', 'torso', 'leftArm', 'rightArm', 'head'];
+/** Variante del tinpet (chasis) por su tipo: male=0, female=1. */
+function tinpetVariant(bot: Bot): number {
+  return bot.tinpet === 'female' ? 1 : 0;
+}
 
 /**
- * Dibuja un bot completo (placeholder pixel-art) dentro de `opts.bounds`.
- * - Resuelve la paleta a partir de la skin de la cabeza (todas comparten paleta
- *   por construcción del taller; se usa head como referencia estable).
- * - Compone cada pieza con su índice de skin ⇒ variedad determinista.
- * - Piezas con hp<=0 se dibujan atenuadas.
+ * Perfil visual del brazo según su acción (cañón/garra/emisor). Si la pieza no
+ * tiene acción, cae al perfil canónico por slot (shoot izq / melee der).
+ */
+function armKindFor(slot: Extract<Slot, 'leftArm' | 'rightArm'>, part: Part): ArmKind {
+  return part.action?.type ?? defaultArmKind(slot);
+}
+
+/** Resuelve la pose de UNA pieza: global forzada, o derivada de su hp/ataque. */
+function poseForPart(
+  part: Part,
+  forced: Pose | undefined,
+  attacking: boolean,
+): Pose {
+  if (part.hp <= 0) return 'broken'; // hp=0 SIEMPRE rompe, aun con pose forzada.
+  if (forced) return forced;
+  return selectPose(part.hp, part.maxHp, attacking);
+}
+
+/**
+ * Dibuja un bot completo (placeholder pixel-art por capas) dentro de `opts.bounds`.
+ * - Resuelve la paleta por-bot (skin de la cabeza, estable; todas coinciden).
+ * - Apila capas en orden tinpet → legs → torso → arms → head.
+ * - Cada capa se compone desde el atlas por { layer, variant, pose }.
+ * - Pieza con hp=0 ⇒ pose broken + atenuada.
  *
- * Framework-agnóstico: recibe el ctx, LEE el bot, no muta nada.
+ * Framework-agnóstico: recibe el ctx, LEE el bot, no muta nada. DETERMINISTA.
  */
 export function drawBot(
   ctx: CanvasRenderingContext2D,
@@ -165,16 +97,61 @@ export function drawBot(
 ): void {
   const layout: BotLayout = computeBotLayout(opts.bounds);
   const flip = opts.flip ?? false;
+  const forced = opts.pose;
+  const attackingSet = new Set(opts.attacking ?? []);
   // La paleta es por-bot; la skin de la cabeza la define (todas coinciden).
-  const palette = resolvePalette(bot.parts.head.skin.palette);
+  const paletteName = bot.parts.head.skin.palette;
+  const palette = resolvePalette(paletteName);
 
-  for (const slot of SLOTS) {
+  for (const layer of LAYER_ORDER) {
+    if (layer === 'tinpet') {
+      // Capa 0: chasis base. Deriva su pose del estado global forzado (o idle).
+      drawSprite(ctx, {
+        layer,
+        variant: tinpetVariant(bot),
+        pose: forced && forced !== 'broken' ? forced : 'idle',
+        palette,
+        paletteName,
+        rect: tinpetRect(layout, opts.bounds),
+        flip,
+        alpha: 1,
+      });
+      continue;
+    }
+
+    const slot: Slot = layer;
     const part = bot.parts[slot];
     const rect = layout.slots[slot];
-    const idx = skinIndexFor(slot, part.skin);
-    const size = patternSizeFor(slot);
-    const pattern = buildPattern(idx, size.rows, size.cols);
-    const dim = part.hp <= 0; // pieza rota ⇒ atenuada.
-    drawPattern(ctx, pattern, rect, palette, dim, flip);
+    const pose = poseForPart(part, forced, attackingSet.has(slot));
+    const armKind =
+      slot === 'leftArm' || slot === 'rightArm' ? armKindFor(slot, part) : undefined;
+
+    drawSprite(ctx, {
+      layer,
+      variant: variantFor(slot, part.skin),
+      pose,
+      palette,
+      paletteName,
+      rect,
+      flip,
+      alpha: pose === 'broken' ? BROKEN_ALPHA : 1,
+      armKind,
+    });
   }
+}
+
+/**
+ * Rectángulo del tinpet: una franja baja bajo las piernas, dentro de la caja.
+ * No está en el layout de slots (el tinpet no es una Part); se deriva aquí de
+ * la caja de piernas para anclar el chasis bajo el bot.
+ */
+function tinpetRect(layout: BotLayout, bounds: Rect): Rect {
+  const legs = layout.slots.legs;
+  const h = layout.cell * 3;
+  return {
+    x: bounds.x + bounds.width * 0.1,
+    y: legs.y + legs.height - layout.cell,
+    width: bounds.width * 0.8,
+    height: h,
+  };
 }
