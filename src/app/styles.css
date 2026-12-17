@@ -1,0 +1,90 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --fg: #e6edf3;
+  --accent: #4fd1c5;
+  --muted: #8b98a5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.app-header {
+  padding: 1rem;
+  border-bottom: 1px solid #1c2740;
+}
+
+.app-title {
+  margin: 0 0 0.75rem;
+  letter-spacing: 0.3em;
+  font-size: 1.25rem;
+}
+
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nav-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid #1c2740;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.nav-btn--active {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.screen {
+  text-align: center;
+}
+
+.screen-title {
+  margin: 0 0 0.25rem;
+}
+
+.screen-note {
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+
+.combat-canvas {
+  background: #060a16;
+  border: 1px solid #1c2740;
+  border-radius: 8px;
+  max-width: 100%;
+}

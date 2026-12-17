@@ -1,0 +1,83 @@
+// Tipos core de NÚCLEO (fuente de verdad del dominio).
+// Copiados fielmente del BUILD_SPEC (docs/BUILD_SPEC.md). No añadir features aquí.
+
+export type AttackType = 'shoot' | 'aim' | 'melee';
+export type Slot = 'head' | 'leftArm' | 'rightArm' | 'legs';
+
+export type Temperament = 'aggressive' | 'defensive' | 'balanced' | 'erratic';
+export type NucleoStage = 'egg' | 'hatching' | 'hatched';
+
+/** Afinidades: una por tipo de ataque + defensa. Rango 0–100. */
+export type Affinities = Record<AttackType | 'defense', number>;
+
+/** El "medal": la IA que da identidad y comportamiento al bot. */
+export interface Nucleo {
+  id: string;
+  name: string;
+  seed: number;
+  temperament: Temperament;
+  affinities: Affinities; // 0–100, suben con entrenamiento
+  bond: number; // 0–100, de "jugar"; modula el comportamiento de IA
+  energy: number; // 0–100, decae con el tiempo; bajo ⇒ penalización suave
+  stage: NucleoStage;
+  hatchAt: number; // timestamp (ms)
+}
+
+/** Datos de piel procedural: índices de pieza + paleta temática. */
+export interface PartSkin {
+  headIdx: number;
+  bodyIdx: number;
+  armsIdx: number;
+  legsIdx: number;
+  palette: string;
+}
+
+/** Acción de una parte accionable (cabeza + brazos). Tiempos en ms. */
+export interface PartAction {
+  type: AttackType;
+  power: number;
+  success: number;
+  charge: number;
+  cooldown: number;
+}
+
+/** Movilidad: exclusiva de las piernas. */
+export interface PartMobility {
+  evasion: number;
+  chargeMod: number;
+  cooldownMod: number;
+}
+
+export interface Part {
+  id: string;
+  slot: Slot;
+  name: string;
+  skin: PartSkin;
+  maxHp: number;
+  hp: number;
+  action?: PartAction; // head + brazos
+  mobility?: PartMobility; // solo piernas
+}
+
+/** Robot ensamblado: núcleo + 4 piezas. */
+export interface Bot {
+  id: string;
+  nucleoId: string;
+  name: string;
+  parts: Record<Slot, Part>;
+}
+
+/**
+ * Contenedor raíz de persistencia local-first.
+ * Es lo único que serializa/deserializa la capa de persistencia.
+ * `version` permite migraciones; `schemaVersion` refleja el formato del save.
+ */
+export interface SaveState {
+  schemaVersion: number;
+  savedAt: number; // timestamp del último guardado
+  lastSeenAt: number; // para calcular decaimiento de energía al cargar
+  nucleos: Nucleo[];
+  bots: Bot[];
+  inventory: Part[]; // piezas disponibles en el taller
+  ghostSeeds: number[]; // seeds de los fantasmas sembrados localmente
+}
