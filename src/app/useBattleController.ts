@@ -6,7 +6,7 @@
 //   - conduce la sim con requestAnimationFrame + createFixedLoop: cada frame del
 //     reloj real avanza TANTOS ticks fijos como quepan en el tiempo transcurrido,
 //   - dibuja cada frame con drawBattle sobre un <canvas>,
-//   - expone la vista para la UI (medidores propios, medaforce, fin de batalla),
+//   - expone la vista para la UI (medidores propios, overclock, fin de batalla),
 //   - al terminar, ensambla el BattleResult y lo entrega al store existente.
 //
 // Capa app/UI: AQUÍ SÍ se permite Date.now()/performance.now() y rAF (reloj real).
@@ -41,8 +41,8 @@ const ACTIONABLE_SLOTS: readonly ActionableSlot[] = [
 /** Las 4 piezas en orden estable (objetivos posibles). */
 const ALL_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
 
-/** Medaforce máxima (el motor la topa a 100). */
-const MEDAFORCE_MAX = 100;
+/** Overclock máxima (el motor la topa a 100). */
+const OVERCLOCK_MAX = 100;
 
 /** Vista por parte accionable del jugador, lista para pintar botones. */
 export interface PartView {
@@ -60,10 +60,10 @@ export interface BattleView {
   parts: PartView[];
   /** Piezas enemigas vivas (objetivos válidos para apuntar). */
   enemyTargets: Slot[];
-  /** Medaforce del jugador 0..100. */
-  medaforce: number;
-  /** true cuando la medaforce está llena y puede liberarse. */
-  medaforceReady: boolean;
+  /** Overclock del jugador 0..100. */
+  overclock: number;
+  /** true cuando la overclock está llena y puede liberarse. */
+  overclockReady: boolean;
   /** true si el jugador tiene al menos una parte lista (es "su turno" de actuar). */
   canAct: boolean;
   /** true cuando la batalla terminó (victoria/derrota/abandono). */
@@ -89,8 +89,8 @@ export interface BattleController {
   view: BattleView;
   /** Encola una acción del jugador: parte propia → pieza objetivo del enemigo. */
   attack: (part: ActionableSlot, target: Slot) => void;
-  /** Libera la medaforce del jugador (si está llena). */
-  releaseMedaforce: () => void;
+  /** Libera la overclock del jugador (si está llena). */
+  releaseOverclock: () => void;
   /** Rinde la batalla: la marca terminada con la IA como ganadora y finaliza. */
   surrender: () => void;
 }
@@ -109,13 +109,13 @@ function deriveView(battle: BattleState): BattleView {
   });
 
   const enemyTargets = ALL_SLOTS.filter((s) => !enemy.pieces[s].broken);
-  const medaforceReady = player.medaforce >= MEDAFORCE_MAX;
+  const overclockReady = player.overclock >= OVERCLOCK_MAX;
 
   return {
     parts,
     enemyTargets,
-    medaforce: player.medaforce,
-    medaforceReady,
+    overclock: player.overclock,
+    overclockReady,
     canAct: parts.some((p) => p.ready),
     over: battle.over,
     winner: battle.winner,
@@ -229,10 +229,10 @@ export function useBattleController(
     queueRef.current.push(attackInputFor(part, target, PLAYER_SIDE));
   }, []);
 
-  const releaseMedaforce = useCallback(() => {
+  const releaseOverclock = useCallback(() => {
     const battle = battleRef.current;
     if (!battle || battle.over) return;
-    queueRef.current.push({ kind: 'medaforce', side: PLAYER_SIDE });
+    queueRef.current.push({ kind: 'overclock', side: PLAYER_SIDE });
   }, []);
 
   // --- Rendición: fuerza fin con la IA como ganadora y entrega el resultado -
@@ -250,7 +250,7 @@ export function useBattleController(
     }
   }, []);
 
-  return { canvasRef, view, attack, releaseMedaforce, surrender };
+  return { canvasRef, view, attack, releaseOverclock, surrender };
 }
 
 /** Vista inicial vacía (antes de que el primer frame derive la real). */
@@ -263,8 +263,8 @@ function emptyView(): BattleView {
       ready: false,
     })),
     enemyTargets: [...ALL_SLOTS],
-    medaforce: 0,
-    medaforceReady: false,
+    overclock: 0,
+    overclockReady: false,
     canAct: false,
     over: false,
     winner: null,

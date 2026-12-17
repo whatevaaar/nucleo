@@ -53,7 +53,7 @@ describe('drawBattle (smoke)', () => {
     const { ctx, calls } = makeMockCtx(800, 480);
     const state = createBattle(makeConfig());
     expect(() => drawBattle(ctx, state)).not.toThrow();
-    // Al menos las pistas de HP/medidores/medaforce de ambos lados se dibujan.
+    // Al menos las pistas de HP/medidores/overclock de ambos lados se dibujan.
     expect(calls.fillRect).toBeGreaterThan(0);
     expect(calls.strokeRect).toBeGreaterThan(0);
   });

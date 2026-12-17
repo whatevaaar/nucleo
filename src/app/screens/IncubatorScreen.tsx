@@ -106,6 +106,23 @@ export function IncubatorScreen() {
           </>
         )}
       </div>
+
+      {/*
+        Panel de debug SOLO en dev: reinicia la eclosión para volver a verla.
+        `import.meta.env.DEV` es false en build de producción ⇒ Vite elimina
+        este bloque del bundle (tree-shaking), no aparece en prod.
+      */}
+      {import.meta.env.DEV && (
+        <div className="card">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => actions.resetHatch()}
+          >
+            🐛 Reiniciar eclosión (debug)
+          </button>
+        </div>
+      )}
     </section>
   );
 }

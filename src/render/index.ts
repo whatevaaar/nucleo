@@ -33,7 +33,7 @@ export {
   drawFighterHud,
   drawPieceHpBar,
   drawMeter,
-  drawMedaforce,
+  drawOverclock,
   computeBattleHudLayout,
   meterProgress,
   HUD_COLORS,

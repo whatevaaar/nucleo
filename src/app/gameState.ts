@@ -23,6 +23,7 @@ import {
   createNucleo,
   HATCH_DURATION_MS,
   skipHatch,
+  withStage,
 } from '../nucleo';
 import {
   addPart,
@@ -72,6 +73,7 @@ export type GameAction =
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
   | { type: 'navigate'; screen: ScreenId }
   | { type: 'skipHatch'; now: number }
+  | { type: 'resetHatch'; now: number } // debug (dev-only): reinicia la eclosión
   | { type: 'advanceHatching'; now: number }
   | { type: 'buildBot'; parts: Record<Slot, Part>; now: number }
   | { type: 'feed'; now: number }
@@ -139,6 +141,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'skipHatch': {
       if (!nucleo) return state;
       return { ...state, save: withPrimaryNucleo(save, skipHatch(nucleo), action.now) };
+    }
+
+    case 'resetHatch': {
+      // Debug (dev-only): devuelve el núcleo a 'egg' con el temporizador reiniciado
+      // (hatchAt = now + HATCH_DURATION_MS) para volver a observar la eclosión.
+      // Puro/determinista: el `now` entra como dato; reutiliza el mutador withStage.
+      if (!nucleo) return state;
+      const reset: Nucleo = {
+        ...withStage(nucleo, 'egg'),
+        hatchAt: action.now + HATCH_DURATION_MS,
+      };
+      return { ...state, save: withPrimaryNucleo(save, reset, action.now) };
     }
 
     case 'advanceHatching': {

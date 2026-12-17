@@ -73,8 +73,8 @@ export interface FighterState {
   pieces: Record<Slot, PieceState>;
   /** Medidores de las partes accionables. */
   meters: Record<ActionableSlot, MeterState>;
-  /** Medidor meta de medaforce (0–100). Al 100 se puede liberar. */
-  medaforce: number;
+  /** Medidor meta de overclock (0–100). Al 100 se puede liberar. */
+  overclock: number;
   /** true cuando la cabeza está destruida (función cesa). */
   defeated: boolean;
 }
@@ -91,13 +91,13 @@ export interface AttackInput {
   target: Slot;
 }
 
-/** Liberación de la medaforce: ataque fuerte multi-pieza. */
-export interface MedaforceInput {
-  kind: 'medaforce';
+/** Liberación de la overclock: ataque fuerte multi-pieza. */
+export interface OverclockInput {
+  kind: 'overclock';
   side: Side;
 }
 
-export type CombatInput = AttackInput | MedaforceInput;
+export type CombatInput = AttackInput | OverclockInput;
 
 /**
  * Un input de guion (headless): el mismo CombatInput pero fechado al tick
@@ -116,8 +116,8 @@ export type BattleEventType =
   | 'hit'
   | 'miss'
   | 'piece_broken'
-  | 'medaforce_ready'
-  | 'medaforce_release'
+  | 'overclock_ready'
+  | 'overclock_release'
   | 'defeat';
 
 /**

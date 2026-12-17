@@ -6,7 +6,7 @@
 //   3. Arranca la batalla (useBattleController): su bot (lado 'a', manual) vs el
 //      rival (lado 'b', IA). El loop en vivo avanza el motor y dibuja el HUD.
 //   4. Inputs: toca una parte IDLE → elige la pieza objetivo del enemigo → ataca.
-//      Botón de Medaforce habilitado solo cuando el medidor está lleno.
+//      Botón de Overclock habilitado solo cuando el medidor está lleno.
 //   5. Fin: al destruirse una cabeza (o rendirse), ensambla el BattleResult y lo
 //      entrega al store con 'applyBattleResult' (+ recompensa) y navega a Resultado.
 //
@@ -199,7 +199,7 @@ function ActiveBattle({
     [actions],
   );
 
-  const { canvasRef, view, attack, releaseMedaforce, surrender } =
+  const { canvasRef, view, attack, releaseOverclock, surrender } =
     useBattleController({
       playerBot,
       playerNucleo,
@@ -290,15 +290,15 @@ function ActiveBattle({
             </div>
           </div>
 
-          {/* Medaforce: habilitada solo con el medidor lleno. */}
+          {/* Overclock: habilitada solo con el medidor lleno. */}
           <div className="card">
             <button
               type="button"
               className="btn btn--primary"
-              disabled={!view.medaforceReady}
-              onClick={releaseMedaforce}
+              disabled={!view.overclockReady}
+              onClick={releaseOverclock}
             >
-              Medaforce {Math.round(view.medaforce)}/100
+              Overclock {Math.round(view.overclock)}/100
             </button>
           </div>
 

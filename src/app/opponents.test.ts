@@ -117,7 +117,7 @@ describe('buildBattleResult — ensamblado desde un BattleState', () => {
           legs: piece('legs', 10),
         },
         meters: {} as FighterState['meters'],
-        medaforce: 0,
+        overclock: 0,
         defeated: headHp <= 0,
       }) as FighterState;
 

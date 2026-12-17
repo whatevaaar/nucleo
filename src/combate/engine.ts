@@ -5,7 +5,7 @@
 // Reglas (ver docs/BUILD_SPEC.md "Combate"):
 //   cada parte accionable tiene un medidor IDLE -> CHARGE -> COOLDOWN -> IDLE.
 //   al soltar la carga se resuelve el impacto con el RNG seedeado.
-//   cabeza destruida = derrota. pieza rota no acciona. medaforce al dar/recibir daño.
+//   cabeza destruida = derrota. pieza rota no acciona. overclock al dar/recibir daño.
 //
 // Determinismo: un único RNG seedeado, consumido en orden fijo por tick:
 //   1) resolución de ataques pendientes (orden lado a, luego lado b; por slot estable),
@@ -31,14 +31,14 @@ import type {
   Side,
 } from './types';
 
-/** Medaforce que se gana por punto de daño dado. */
-const MEDAFORCE_GAIN_DEALT = 0.6;
-/** Medaforce que se gana por punto de daño recibido. */
-const MEDAFORCE_GAIN_TAKEN = 1.0;
-/** Tope de la medaforce. */
-const MEDAFORCE_MAX = 100;
-/** Multiplicador de daño del golpe de medaforce (ataque fuerte). */
-const MEDAFORCE_DAMAGE_MULT = 1.6;
+/** Overclock que se gana por punto de daño dado. */
+const OVERCLOCK_GAIN_DEALT = 0.6;
+/** Overclock que se gana por punto de daño recibido. */
+const OVERCLOCK_GAIN_TAKEN = 1.0;
+/** Tope de la overclock. */
+const OVERCLOCK_MAX = 100;
+/** Multiplicador de daño del golpe de overclock (ataque fuerte). */
+const OVERCLOCK_DAMAGE_MULT = 1.6;
 /** Tope de ticks de una batalla headless antes de declarar timeout. */
 const DEFAULT_MAX_TICKS = 60 * 120; // 120 s simulados a 60 tps.
 
@@ -91,7 +91,7 @@ function makeFighter(side: Side, bot: Bot, nucleo: Nucleo): FighterState {
     stats: deriveEffectiveStats(bot, nucleo),
     pieces,
     meters,
-    medaforce: 0,
+    overclock: 0,
     defeated: false,
   };
 }
@@ -179,11 +179,11 @@ function applyDamage(
 }
 
 /**
- * Suma medaforce con tope. No emite eventos: el evento `medaforce_ready` lo
- * emite `maybeMedaforceReady` cuando el medidor cruza el tope en juego normal.
+ * Suma overclock con tope. No emite eventos: el evento `overclock_ready` lo
+ * emite `maybeOverclockReady` cuando el medidor cruza el tope en juego normal.
  */
-function gainMedaforce(fighter: FighterState, amount: number): void {
-  fighter.medaforce = Math.min(MEDAFORCE_MAX, fighter.medaforce + amount);
+function gainOverclock(fighter: FighterState, amount: number): void {
+  fighter.overclock = Math.min(OVERCLOCK_MAX, fighter.overclock + amount);
 }
 
 /**
@@ -218,14 +218,14 @@ function startCharge(
   });
 }
 
-/** Libera la medaforce: golpe fuerte a TODAS las piezas vivas del enemigo. */
-function releaseMedaforce(state: BattleState, side: Side): void {
+/** Libera la overclock: golpe fuerte a TODAS las piezas vivas del enemigo. */
+function releaseOverclock(state: BattleState, side: Side): void {
   const fighter = state.fighters[side];
-  if (fighter.defeated || fighter.medaforce < MEDAFORCE_MAX) return;
+  if (fighter.defeated || fighter.overclock < OVERCLOCK_MAX) return;
   const enemy = state.fighters[otherSide(side)];
 
-  state.log.push({ tick: state.tick, type: 'medaforce_release', side });
-  fighter.medaforce = 0;
+  state.log.push({ tick: state.tick, type: 'overclock_release', side });
+  fighter.overclock = 0;
 
   // Usa la mejor acción accionable viva como base del golpe multi-pieza.
   const base = pickStrongest(fighter);
@@ -236,11 +236,11 @@ function releaseMedaforce(state: BattleState, side: Side): void {
     // Tirada por pieza: consume RNG en orden estable de slots.
     const result = resolveAttack(
       state.rng,
-      { ...base, power: base.power * MEDAFORCE_DAMAGE_MULT },
+      { ...base, power: base.power * OVERCLOCK_DAMAGE_MULT },
       fighter.stats.affinities,
-      0, // la medaforce ignora evasión (golpe garantizado de precisión).
+      0, // la overclock ignora evasión (golpe garantizado de precisión).
     );
-    // La medaforce siempre golpea: forzamos hit, pero respetamos el crit roll.
+    // La overclock siempre golpea: forzamos hit, pero respetamos el crit roll.
     const damage = result.damage > 0 ? result.damage : Math.round(base.power);
     applyDamage(state, enemy.side, slot, damage);
     state.log.push({
@@ -252,8 +252,8 @@ function releaseMedaforce(state: BattleState, side: Side): void {
       damage,
       crit: result.crit,
     });
-    gainMedaforce(fighter, damage * MEDAFORCE_GAIN_DEALT);
-    gainMedaforce(enemy, damage * MEDAFORCE_GAIN_TAKEN);
+    gainOverclock(fighter, damage * OVERCLOCK_GAIN_DEALT);
+    gainOverclock(enemy, damage * OVERCLOCK_GAIN_TAKEN);
     if (enemy.defeated) break;
   }
 }
@@ -277,7 +277,7 @@ function consumeInputs(state: BattleState, inputs: CombatInput[]): void {
     if (input.kind === 'attack') {
       startCharge(state, input);
     } else {
-      releaseMedaforce(state, input.side);
+      releaseOverclock(state, input.side);
     }
   }
 }
@@ -342,8 +342,8 @@ function advanceMeters(state: BattleState): void {
               damage: result.damage,
               crit: result.crit,
             });
-            maybeMedaforceReady(state, fighter, result.damage * MEDAFORCE_GAIN_DEALT);
-            maybeMedaforceReady(state, enemy, result.damage * MEDAFORCE_GAIN_TAKEN);
+            maybeOverclockReady(state, fighter, result.damage * OVERCLOCK_GAIN_DEALT);
+            maybeOverclockReady(state, enemy, result.damage * OVERCLOCK_GAIN_TAKEN);
           } else {
             state.log.push({
               tick: state.tick,
@@ -367,18 +367,18 @@ function advanceMeters(state: BattleState): void {
   }
 }
 
-/** Suma medaforce y emite el evento ready si cruza el tope en este tick. */
-function maybeMedaforceReady(
+/** Suma overclock y emite el evento ready si cruza el tope en este tick. */
+function maybeOverclockReady(
   state: BattleState,
   fighter: FighterState,
   amount: number,
 ): void {
-  const before = fighter.medaforce;
-  gainMedaforce(fighter, amount);
-  if (before < MEDAFORCE_MAX && fighter.medaforce >= MEDAFORCE_MAX) {
+  const before = fighter.overclock;
+  gainOverclock(fighter, amount);
+  if (before < OVERCLOCK_MAX && fighter.overclock >= OVERCLOCK_MAX) {
     state.log.push({
       tick: state.tick,
-      type: 'medaforce_ready',
+      type: 'overclock_ready',
       side: fighter.side,
     });
   }
@@ -413,7 +413,7 @@ function checkOver(state: BattleState): void {
     state.winner = 'a';
     state.loser = 'b';
   } else {
-    // Ambas cabezas caen en el mismo tick (medaforce): gana quien conserve HP.
+    // Ambas cabezas caen en el mismo tick (overclock): gana quien conserve HP.
     const aHp = totalHp(state.fighters.a);
     const bHp = totalHp(state.fighters.b);
     if (aHp === bHp) {

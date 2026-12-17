@@ -146,6 +146,7 @@ export function useGameActions() {
       navigate: (screen: GameState['screen']) =>
         dispatch({ type: 'navigate', screen }),
       skipHatch: () => dispatch({ type: 'skipHatch', now: now() }),
+      resetHatch: () => dispatch({ type: 'resetHatch', now: now() }),
       advanceHatching: () => dispatch({ type: 'advanceHatching', now: now() }),
       feed: () => dispatch({ type: 'feed', now: now() }),
       train: (attack: AttackType) =>

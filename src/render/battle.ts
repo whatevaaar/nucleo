@@ -2,7 +2,7 @@
 // Dibuja, LEYENDO el estado stateful de combate (combate/ BattleState):
 //   - barras de HP por pieza de ambos bots,
 //   - medidores de carga/enfriamiento por parte accionable,
-//   - el medidor de medaforce.
+//   - el medidor de overclock.
 //
 // Framework-agnóstico: recibe el ctx, LEE el estado, NO muta ni calcula lógica
 // de juego (toda la sim vive en combate/). La matemática de fracción/layout es
@@ -32,8 +32,8 @@ export const HUD_COLORS = {
   charge: '#ffb300',
   cooldown: '#5c6bc0',
   idle: '#37474f',
-  medaforce: '#ff4081',
-  medaforceReady: '#ffd740',
+  overclock: '#ff4081',
+  overclockReady: '#ffd740',
   text: '#eeeeee',
 } as const;
 
@@ -43,8 +43,8 @@ export interface FighterHudLayout {
   hpBars: Record<Slot, Rect>;
   /** Medidores por parte accionable. */
   meters: Record<ActionableSlot, Rect>;
-  /** Barra de medaforce. */
-  medaforce: Rect;
+  /** Barra de overclock. */
+  overclock: Rect;
 }
 
 /** Layout completo del HUD de batalla (ambos lados). */
@@ -80,8 +80,8 @@ export function computeBattleHudLayout(
     const meters = {} as Record<ActionableSlot, Rect>;
     for (const slot of METER_SLOTS) meters[slot] = track();
     y += gap;
-    const medaforce = track();
-    return { hpBars, meters, medaforce };
+    const overclock = track();
+    return { hpBars, meters, overclock };
   };
 
   return {
@@ -173,17 +173,17 @@ export function drawMeter(
 }
 
 /**
- * Dibuja la barra de medaforce de un combatiente (0..100). Al estar llena
+ * Dibuja la barra de overclock de un combatiente (0..100). Al estar llena
  * usa el color "ready" para señalar que se puede liberar.
  */
-export function drawMedaforce(
+export function drawOverclock(
   ctx: CanvasRenderingContext2D,
   fighter: FighterState,
   track: Rect,
 ): void {
   drawTrack(ctx, track);
-  const frac = fraction(fighter.medaforce, 100);
-  const color = frac >= 1 ? HUD_COLORS.medaforceReady : HUD_COLORS.medaforce;
+  const frac = fraction(fighter.overclock, 100);
+  const color = frac >= 1 ? HUD_COLORS.overclockReady : HUD_COLORS.overclock;
   drawFill(ctx, track, frac, color);
 }
 
@@ -199,13 +199,13 @@ export function drawFighterHud(
   for (const slot of METER_SLOTS) {
     drawMeter(ctx, fighter, slot, layout.meters[slot]);
   }
-  drawMedaforce(ctx, fighter, layout.medaforce);
+  drawOverclock(ctx, fighter, layout.overclock);
 }
 
 /**
  * Dibuja el HUD de combate COMPLETO (ambos lados) a partir del BattleState.
  * Lee: fighters.a/b → pieces[*].{hp,maxHp,broken}, meters[*].{phase,elapsedMs},
- * stats.actions[*].{charge,cooldown}, medaforce. No muta el estado.
+ * stats.actions[*].{charge,cooldown}, overclock. No muta el estado.
  *
  * @param layout Layout opcional; si se omite se calcula del tamaño del canvas.
  */

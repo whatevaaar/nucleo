@@ -3,7 +3,7 @@
 // Vitest globals habilitados (describe/it/expect) por vite.config.ts.
 
 import type { Part, SaveState, Slot } from '../shared';
-import { getStage } from '../nucleo';
+import { getStage, HATCH_DURATION_MS } from '../nucleo';
 import { partsForSlot, seedStarterInventory } from '../taller';
 import type { BattleResult } from '../combate';
 import {
@@ -103,6 +103,34 @@ describe('gameReducer — navegación e hidratación', () => {
   it('acciones de juego sin save hidratado son no-op seguras', () => {
     const next = gameReducer(INITIAL_STATE, { type: 'feed', now: T0 });
     expect(next).toBe(INITIAL_STATE);
+  });
+});
+
+describe('gameReducer — resetHatch (debug)', () => {
+  it('devuelve el núcleo a egg con el temporizador reiniciado (now + duración)', () => {
+    // Partimos de un núcleo ya eclosionado para probar que de verdad reinicia.
+    const state = hydratedState();
+    const hatched = gameReducer(state, { type: 'skipHatch', now: T0 });
+    expect(primaryNucleo(hatched.save!)!.stage).toBe('hatched');
+
+    const resetAt = T0 + 5_000;
+    const after = gameReducer(hatched, { type: 'resetHatch', now: resetAt });
+    const nucleo = primaryNucleo(after.save!)!;
+    expect(nucleo.stage).toBe('egg');
+    expect(nucleo.hatchAt).toBe(resetAt + HATCH_DURATION_MS);
+    // En `resetAt` el stage temporal también es 'egg' (now < hatchAt).
+    expect(getStage(nucleo, resetAt)).toBe('egg');
+    // Tras hatchAt + duración vuelve a estar hatched: la eclosión es re-observable.
+    expect(getStage(nucleo, resetAt + 2 * HATCH_DURATION_MS)).toBe('hatched');
+  });
+
+  it('refresca lastSeenAt y es no-op seguro sin save', () => {
+    const state = hydratedState();
+    const after = gameReducer(state, { type: 'resetHatch', now: T0 + 42 });
+    expect(after.save!.lastSeenAt).toBe(T0 + 42);
+    expect(gameReducer(INITIAL_STATE, { type: 'resetHatch', now: T0 })).toBe(
+      INITIAL_STATE,
+    );
   });
 });
 

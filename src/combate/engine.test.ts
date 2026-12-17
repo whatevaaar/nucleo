@@ -149,9 +149,9 @@ describe('modo stateful por ticks', () => {
     expect(state.log.some((e) => e.type === 'charge_start')).toBe(true);
   });
 
-  it('la medaforce sube al dar/recibir daño y puede liberarse al llenarse', () => {
+  it('la overclock sube al dar/recibir daño y puede liberarse al llenarse', () => {
     // Dos bots muy resistentes (no mueren) para dejar que el medidor se llene:
-    // A gana medaforce al dar daño y B (IA) al golpear a A. Escenario estable.
+    // A gana overclock al dar daño y B (IA) al golpear a A. Escenario estable.
     const tanky = { headHp: 9999, leftArmHp: 9999, rightArmHp: 9999, legsHp: 9999, evasion: 0 };
     const state = createBattle(
       {
@@ -175,14 +175,14 @@ describe('modo stateful por ticks', () => {
           });
         }
       }
-      if (state.fighters.a.medaforce >= 100 && !releasedOnce) {
-        enqueueInput(state, { kind: 'medaforce', side: 'a' });
+      if (state.fighters.a.overclock >= 100 && !releasedOnce) {
+        enqueueInput(state, { kind: 'overclock', side: 'a' });
         releasedOnce = true;
       }
       tick(state);
     }
-    const released = state.log.some((e) => e.type === 'medaforce_release');
-    const ready = state.log.some((e) => e.type === 'medaforce_ready');
+    const released = state.log.some((e) => e.type === 'overclock_release');
+    const ready = state.log.some((e) => e.type === 'overclock_ready');
     expect(ready).toBe(true);
     expect(released).toBe(true);
   });

@@ -57,7 +57,7 @@ export type {
   MeterState,
   FighterState,
   AttackInput,
-  MedaforceInput,
+  OverclockInput,
   CombatInput,
   ScriptedInput,
   BattleEventType,
