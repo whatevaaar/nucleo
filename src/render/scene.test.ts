@@ -75,6 +75,23 @@ describe('withBattleHp (superpone HP vivo sobre el Bot)', () => {
     expect(out.parts.leftArm.action).toEqual(bot.parts.leftArm.action);
     expect(out.tinpet).toBe(bot.tinpet);
   });
+
+  it('bot malformado (le falta una pieza) ⇒ no lanza y NO fabrica un part sin skin', () => {
+    // Regresión BUG-1: un save viejo tenía bots sin `torso`. withBattleHp hacía
+    // `{ ...undefined, hp }` ⇒ part `{ hp }` SIN skin ⇒ crash en drawBot/variantFor.
+    const bot = makeTestBot();
+    // Simulamos la pieza ausente (como venía de un save v1 de 4 piezas).
+    delete (bot.parts as Partial<typeof bot.parts>).torso;
+
+    const out = withBattleHp(bot, pieces);
+    // El slot ausente se OMITE: no existe un part malformado.
+    expect(out.parts.torso).toBeUndefined();
+    // Las piezas presentes sí llevan su HP vivo y conservan su skin.
+    expect(out.parts.head.hp).toBe(10);
+    expect(out.parts.head.skin).toBeDefined();
+    // Y nunca lanza.
+    expect(() => withBattleHp(bot, pieces)).not.toThrow();
+  });
 });
 
 describe('combatBotBounds (cajas izquierda/derecha sobre el campo)', () => {

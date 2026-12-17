@@ -30,6 +30,25 @@ describe('drawBot', () => {
     expect(calls.fillRect).toBeGreaterThan(0);
   });
 
+  it('bot malformado (le falta una pieza) ⇒ degrada sin lanzar (no pantalla negra)', () => {
+    // Regresión BUG-1: defensa en profundidad del compositor. Un bot sin `torso`
+    // (o sin skin en un slot) NO debe reventar la escena: salta esa capa.
+    const { ctx, calls } = makeMockCtx();
+    const bot = makeTestBot();
+    delete (bot.parts as Partial<typeof bot.parts>).torso;
+    expect(() => drawBot(ctx, bot, { bounds })).not.toThrow();
+    // Sigue dibujando el resto de capas (no se queda negra).
+    expect(calls.fillRect).toBeGreaterThan(0);
+  });
+
+  it('bot sin cabeza (paleta por defecto) ⇒ no lanza', () => {
+    // La paleta la define la cabeza; sin cabeza, cae al fallback en vez de crashear.
+    const { ctx } = makeMockCtx();
+    const bot = makeTestBot();
+    delete (bot.parts as Partial<typeof bot.parts>).head;
+    expect(() => drawBot(ctx, bot, { bounds })).not.toThrow();
+  });
+
   it('firma retrocompatible: funciona SIN pose (como la llama el taller)', () => {
     const { ctx, calls } = makeMockCtx();
     expect(() => drawBot(ctx, makeTestBot(), { bounds })).not.toThrow();

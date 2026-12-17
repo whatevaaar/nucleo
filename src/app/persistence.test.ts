@@ -7,6 +7,7 @@ import type { SaveRepository } from '../persistence';
 import type { SaveState } from '../shared';
 import { primaryNucleo } from './gameState';
 import {
+  APP_SCHEMA_VERSION,
   bootstrapNewGame,
   resolveInitialSave,
 } from './gameState';
@@ -64,6 +65,43 @@ describe('resolveInitialSave (decisión bootstrap vs carga)', () => {
     // Decay ~20pt en 20h.
     expect(primaryNucleo(save)!.energy).toBeCloseTo(80, 5);
     // lastSeenAt se consumió hasta "ahora".
+    expect(save.lastSeenAt).toBe(twentyHoursLater);
+  });
+
+  it('save con schemaVersion incompatible (< actual) ⇒ DESCARTA y bootea nuevo', () => {
+    // Save de v1: esquema viejo + un bot de 4 piezas (sin `torso`), que es el que
+    // reventaba el combate. resolveInitialSave debe descartarlo por completo.
+    const legacy: SaveState = {
+      ...bootstrapNewGame(SEED, T0),
+      schemaVersion: APP_SCHEMA_VERSION - 1,
+      bots: [
+        // Bot malformado "de v1" (sin torso); si se cargara, crashearía el render.
+        { id: 'old-bot', nucleoId: 'old', name: 'Legacy', tinpet: 'male', parts: {} as never },
+      ],
+    };
+
+    const save = resolveInitialSave(legacy, SEED, T0);
+
+    // Es un bootstrap nuevo: esquema actual, núcleo nuevo y SIN el bot viejo.
+    expect(save.schemaVersion).toBe(APP_SCHEMA_VERSION);
+    expect(save.bots).toEqual([]);
+    expect(save.nucleos).toHaveLength(1);
+    expect(save.nucleos[0].id).not.toBe('old');
+    expect(primaryNucleo(save)!.energy).toBe(100);
+  });
+
+  it('save de la versión ACTUAL ⇒ carga normal (con decay/hatching)', () => {
+    // Save compatible (bootstrapNewGame ya escribe schemaVersion actual).
+    const current = bootstrapNewGame(SEED, T0);
+    expect(current.schemaVersion).toBe(APP_SCHEMA_VERSION);
+
+    const twentyHoursLater = T0 + 20 * 3_600_000;
+    const save = resolveInitialSave(current, SEED, twentyHoursLater);
+
+    // Se cargó (no se booteó de cero): mismo núcleo, con decay aplicado.
+    expect(save.schemaVersion).toBe(APP_SCHEMA_VERSION);
+    expect(save.nucleos[0].id).toBe(current.nucleos[0].id);
+    expect(primaryNucleo(save)!.energy).toBeCloseTo(80, 5);
     expect(save.lastSeenAt).toBe(twentyHoursLater);
   });
 

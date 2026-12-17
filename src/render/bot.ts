@@ -100,7 +100,10 @@ export function drawBot(
   const forced = opts.pose;
   const attackingSet = new Set(opts.attacking ?? []);
   // La paleta es por-bot; la skin de la cabeza la define (todas coinciden).
-  const paletteName = bot.parts.head.skin.palette;
+  // Defensa en profundidad: un bot malformado (sin cabeza o sin skin) NO debe
+  // dejar la pantalla negra; caemos a una paleta por defecto resuelta por nombre
+  // undefined (resolvePalette ya devuelve un fallback estable).
+  const paletteName = bot.parts.head?.skin?.palette;
   const palette = resolvePalette(paletteName);
 
   for (const layer of LAYER_ORDER) {
@@ -121,6 +124,10 @@ export function drawBot(
 
     const slot: Slot = layer;
     const part = bot.parts[slot];
+    // Defensa en profundidad: si la pieza no existe o no tiene skin (bot
+    // malformado, p.ej. save viejo sin `torso`), SALTAMOS esa capa en vez de
+    // crashear toda la escena. El bot degrada (le falta una capa) pero se dibuja.
+    if (!part || !part.skin) continue;
     const rect = layout.slots[slot];
     const pose = poseForPart(part, forced, attackingSet.has(slot));
     const armKind =

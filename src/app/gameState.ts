@@ -35,8 +35,15 @@ import {
 import { applyEnergyDecay, feed, play, repairBot, train } from '../crianza';
 import type { ScreenId } from './screens';
 
-/** Versión de esquema que escribe esta capa de app. */
-export const APP_SCHEMA_VERSION = 1;
+/**
+ * Versión de esquema que escribe esta capa de app.
+ *
+ * v2: el modelo de bot pasó de 4 a 5 slots (se añadió `torso`) + `tinpet`.
+ * Saves de v1 (bots de 4 piezas, sin `torso`) son INCOMPATIBLES: `resolveInitialSave`
+ * los descarta y bootea partida nueva (ver más abajo). Subir esta constante es lo
+ * que invalida los saves viejos.
+ */
+export const APP_SCHEMA_VERSION = 2;
 
 /**
  * Cuánto se adelanta `hatchAt` al crear una partida nueva para que la cuenta
@@ -249,19 +256,31 @@ export function bootstrapNewGame(seed: number, now: number): SaveState {
  *   - actualiza `lastSeenAt` a `now` (consumimos el tiempo transcurrido).
  *
  * Puro: devuelve un SaveState nuevo. El `now` entra por parámetro (capa app).
+ * Normaliza `schemaVersion` al actual (el caller ya garantizó compatibilidad).
  */
 export function loadWithDecayAndHatching(save: SaveState, now: number): SaveState {
   const nucleos = save.nucleos.map((n) => {
     const decayed = applyEnergyDecay(n, save.lastSeenAt, now);
     return advanceHatching(decayed, now);
   });
-  return { ...save, nucleos, lastSeenAt: now, savedAt: now };
+  return {
+    ...save,
+    schemaVersion: APP_SCHEMA_VERSION,
+    nucleos,
+    lastSeenAt: now,
+    savedAt: now,
+  };
 }
 
 /**
  * Decide el SaveState inicial dado lo que haya en persistencia:
- *   - si hay save existente ⇒ normalizar con decaimiento + hatching al `now`,
- *   - si no hay ⇒ bootstrap de partida nueva con `seed` en `now`.
+ *   - si NO hay save ⇒ bootstrap de partida nueva con `seed` en `now`.
+ *   - si hay save pero su `schemaVersion` NO coincide con el actual ⇒ se DESCARTA
+ *     y se bootea partida nueva. En este prototipo NO migramos saves viejos
+ *     (p.ej. bots de 4→5 piezas de v1): no vale la pena. Esto implica que al subir
+ *     `APP_SCHEMA_VERSION` se pierden los saves de versiones previas (aceptable en
+ *     prototipo). Defensa #1 contra el crash de `torso` undefined en combate.
+ *   - si hay save compatible ⇒ normalizar con decaimiento + hatching al `now`.
  * Pura: el provider le pasa el save cargado, el seed y el `now` reales. Separar
  * esta decisión la hace testeable sin montar React ni IndexedDB.
  */
@@ -270,9 +289,11 @@ export function resolveInitialSave(
   seed: number,
   now: number,
 ): SaveState {
-  return existing
-    ? loadWithDecayAndHatching(existing, now)
-    : bootstrapNewGame(seed, now);
+  if (!existing || existing.schemaVersion !== APP_SCHEMA_VERSION) {
+    // Sin save, o save de un esquema incompatible: partida nueva (descarta el viejo).
+    return bootstrapNewGame(seed, now);
+  }
+  return loadWithDecayAndHatching(existing, now);
 }
 
 /**

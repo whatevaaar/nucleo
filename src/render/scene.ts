@@ -81,6 +81,10 @@ const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'leg
  * con `parts[slot].hp` = hp vivo, para que drawBot muestre damaged/broken reales
  * sin que haya que cambiar su firma. Puro: no muta el Bot original.
  *
+ * Robusto ante bots malformados (p.ej. save viejo sin `torso`): si una pieza no
+ * existe en `bot.parts`, se OMITE el slot en vez de spreadear `undefined` (lo que
+ * producía un part `{ hp }` SIN skin → crash en drawBot). Defensa #2 del hotfix.
+ *
  * @param bot    Bot ensamblado (identidad/variantes/paleta).
  * @param pieces HP vivo por pieza (del fighter del BattleState).
  */
@@ -88,6 +92,8 @@ export function withBattleHp(bot: Bot, pieces: FighterPieces): Bot {
   const parts = {} as Bot['parts'];
   for (const slot of ALL_SLOTS) {
     const part = bot.parts[slot];
+    // Nunca spreadear un part inexistente: eso fabricaba un part sin `skin`.
+    if (!part) continue;
     const live = pieces[slot];
     parts[slot] = live ? { ...part, hp: live.hp } : part;
   }

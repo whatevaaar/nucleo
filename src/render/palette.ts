@@ -53,10 +53,13 @@ export const FALLBACK_PALETTE: PaletteColors = {
 /**
  * Resuelve un NOMBRE de paleta a sus colores concretos.
  * - Nombre conocido ⇒ sus colores.
- * - Nombre desconocido / vacío ⇒ FALLBACK_PALETTE (seguro, nunca lanza).
+ * - Nombre desconocido / vacío / undefined ⇒ FALLBACK_PALETTE (seguro, nunca lanza).
+ *
+ * Acepta `undefined` para tolerar bots malformados (p.ej. sin cabeza/skin) sin
+ * romper la escena: en ese caso cae al fallback. Defensa en profundidad.
  *
  * @param name Nombre de paleta tal cual lo guarda `skin.palette`.
  */
-export function resolvePalette(name: string): PaletteColors {
-  return PALETTE_COLORS[name] ?? FALLBACK_PALETTE;
+export function resolvePalette(name: string | undefined): PaletteColors {
+  return (name !== undefined ? PALETTE_COLORS[name] : undefined) ?? FALLBACK_PALETTE;
 }
