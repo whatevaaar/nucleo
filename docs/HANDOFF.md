@@ -10,7 +10,7 @@
 ## Estado actual
 - **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2: overhaul de combate + visual COMPLETO y jugable.** Ops ✅ · V-1 ✅ · C2-2 ✅ (combate turnos) · V-2 ✅ (sprite-atlas) · **V-3 ✅** (bot grande taller/combate + eclosión visual; commit 687ea66, 259 tests) · **BUG-1 ✅** (pantalla negra por save v1 viejo; 97693b4, 264 tests). **Siguiente = PLAYTEST del humano (recargar y listo) → decidir V-4/C2-3.**
 - **Correr:** `cd C:/Users/Emiliano/claude-stuff/nucleo && npm.cmd run dev`.
-- **Siguiente:** **PLAYTEST del humano** (`npm.cmd run dev`) → feedback de sensación/balance. Según eso: **V-4** (spike de arte IA sobre el pipeline ya listo) y/o **C2-3** (pulido UI combate + balance costos/cooldowns). Pendientes menores: T-4 (borrar `CombatCanvas.tsx` huérfano), T-5 (limpiar 'medal' en comentarios), T-1 (vuln dev vitest).
+- **Siguiente:** Playtest reveló bugs/UX → **rebote UI/UX** (`COMBAT_UI.md`) EN CURSO con el humano (Layout / Interacción / Eclosión). Al zanjar → **U-2**: implementar la nueva pantalla de combate + fix de interacción de habilidades + nueva eclosión, CON tests de interacción (RTL) + run-verify (cierra el gating gap). Luego V-4 (arte IA) + C2-3 (balance). Menores: T-4, T-5, T-1.
 - **Decisión de orquestación:** sprints SECUENCIALES (mismo working copy). **Política git:** prototipo solo-local sin push → agentes commitean DIRECTO en `master`, sin ramas de feature (rama de crianza ya reconciliada).
 - **Esperando del humano (no bloqueante):** ubicación del código (claude-stuff vs Documents) · valores canónicos del ROM sí/no. (Repo: ✅ cuenta **whatevaaar** / emilianohidalgo314@gmail.com.)
 - **⚠️ Nota de entorno:** en esta máquina el shim `npm`/`npx` de bash no resuelve — **usar `npm.cmd` / `npx.cmd`**. Node v24.12.0.
@@ -40,6 +40,7 @@ Tras el v1 jugable, el humano abrió 3 frentes EN PARALELO ("todo a la vez").
 - Cada agente recibe: (1) leer `BUILD_SPEC.md`, (2) alcance acotado del sprint, (3) "no hagas" explícito, (4) reporte final conciso.
 - **Regla de datos:** cualquier cambio al modelo / `SaveState` DEBE subir `APP_SCHEMA_VERSION`; el loader descarta (bootstrapea) saves de versiones previas. (V-1 añadió el torso sin esto → BUG-1 pantalla negra.)
 - **Gate de verificación estándar por tarea:** `npm.cmd run typecheck` + `npm.cmd test` + **`npm.cmd run build`**. El `build` (tsc -b + vite build) es OBLIGATORIO — atrapa errores cross-project que `tsc --noEmit` no veía (ver T-3).
+- **Gate de UI (NUEVO, tras bugs de interacción colados — pantalla negra, habilidades sin feedback):** una feature de UI NO está "hecha" solo con los 3 gates. Requiere (a) **tests de interacción** (React Testing Library: render + click + asserts de estado) y (b) **run-verify**: un agente CORRE la app y ejercita el flujo. El smoke con ctx mockeado NO cuenta como "jugable".
 
 ## North star
 Prototipo jugable (slice vertical) que prueba la fusión de 4 sistemas: crianza del núcleo,
@@ -117,6 +118,8 @@ Boundaries de dominio (para no duplicar lógica):
 | C2-2 | combate | Motor v2 por turnos + consumidores (vertical jugable) | ✅ Hecho | dev-opus-16 | commit 0f39794; 211 tests; abilities data-driven; Overclock=control |
 | C2-3 | combate | Pulido UI combate por turnos + balance fino (costos/cooldowns) | Pendiente | — | el core ya es jugable; tras V-2/V-3 |
 | BUG-1 | fix | Pantalla negra en combate (save v1 sin torso bajo modelo 5 piezas) | ✅ Hecho | dev-opus-19 | commit 97693b4; 264 tests; schemaVersion 2 + descarta saves incompatibles + render robusto |
+| U-1 | ui/ux | Doc de diseño combate + eclosión (`COMBAT_UI.md`) | ✅ Hecho | ux-opus-1 | 3 layouts + interacción + 3 looks de huevo + recomendación |
+| U-2 | ui/ux | Implementar combate UI elegido + fix interacción habilidades + eclosión + **RTL tests + run-verify** | Pendiente | — | tras rebote humano; cierra el gating gap |
 | V-0  | visual | Sesión visual + `docs/VISUAL_HANDOFF.md` | ✅ Hecho | PM | decisiones locked; sub-PM creado |
 | V-1  | shared | Foundational: slot `torso` (5ª pieza) + tinpet en TODO el modelo | ✅ Hecho | dev-opus-14 | commit b7b956c; 207 tests; 15 piezas; armor inerte p/C2-2 |
 | V-2  | render | Pipeline sprite-atlas por capas + poses + placeholder original | ✅ Hecho | dev-opus-17 | commit fe00487; 244 tests; variedad por pieza; V-4-ready |
@@ -154,6 +157,7 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — `dev-opus-18` (Opus): V-3 escenas visuales. Estado: **✅ entregado** (commit 687ea66; 259 tests; taller bot grande+live; combate ambos bots con poses por estado + hit flash; incubadora eclosión animada huevo→grietas→núcleo; `render/egg.ts`+`scene.ts`; flujo de turnos intacto).
 - **2026-12-17** — 🐛 BUG reportado por el humano: pantalla negra en combate (`skin undefined` en `variantFor`/torso). Root cause: save v1 (4 piezas, sin torso) en IndexedDB cargado bajo modelo 5 piezas; `resolveInitialSave` no valida `schemaVersion`. Lanzado `dev-opus-19` (BUG-1 hotfix).
 - **2026-12-17** — `dev-opus-19` (Opus): BUG-1 hotfix. Estado: **✅ entregado** (commit 97693b4; 264 tests; `APP_SCHEMA_VERSION`→2 + descarta saves incompatibles al cargar; `withBattleHp`/`drawBot`/`resolvePalette` robustos a bot incompleto; el motor ya toleraba bots incompletos, solo el render crasheaba).
+- **2026-12-17** — `ux-opus-1` (Opus, diseño): propuestas UI/UX combate + eclosión. Estado: **✅ entregado** (`docs/COMBAT_UI.md`: 3 layouts, modelo de interacción, 3 looks de huevo; recomienda Layout A + Interacción B `step()` + Cápsula). Diagnosticó el bug de habilidades (`useAbility` encola sin `tick`) y el HUD ilegible por construcción (22 barras sin texto).
 
 ## Riesgos / preguntas abiertas
 - Balance de combate sin posicionamiento (melee vs ranged) necesitará playtesting.
