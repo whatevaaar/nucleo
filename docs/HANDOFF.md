@@ -8,7 +8,7 @@
 ---
 
 ## Estado actual
-- **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2 EN CURSO.** Ops ✅. V-1 ✅. C2-2 ✅ (combate por turnos). **V-2 ✅ sprite-atlas + poses** (commit fe00487, 244 tests). **V-3 (escenas: bot grande + eclosión visual) en curso.**
+- **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2: overhaul de combate + visual COMPLETO y jugable.** Ops ✅ · V-1 ✅ · C2-2 ✅ (combate turnos) · V-2 ✅ (sprite-atlas) · **V-3 ✅** (bot grande taller/combate + eclosión visual; commit 687ea66, 259 tests). **Siguiente = PLAYTEST del humano → decidir V-4/C2-3.**
 - **Correr:** `cd C:/Users/Emiliano/claude-stuff/nucleo && npm.cmd run dev`.
 - **Siguiente:** **PLAYTEST del humano** (`npm.cmd run dev`) → feedback de sensación/balance. Según eso: **V-4** (spike de arte IA sobre el pipeline ya listo) y/o **C2-3** (pulido UI combate + balance costos/cooldowns). Pendientes menores: T-4 (borrar `CombatCanvas.tsx` huérfano), T-5 (limpiar 'medal' en comentarios), T-1 (vuln dev vitest).
 - **Decisión de orquestación:** sprints SECUENCIALES (mismo working copy). **Política git:** prototipo solo-local sin push → agentes commitean DIRECTO en `master`, sin ramas de feature (rama de crianza ya reconciliada).
