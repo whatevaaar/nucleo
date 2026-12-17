@@ -8,9 +8,9 @@
 ---
 
 ## Estado actual
-- **Estado:** 🏁 **SLICE v1 COMPLETO** (S0→S4). Sin agentes en curso. **204 tests, 3 gates verdes, `dist` generado, 6/6 criterios de aceptación PASS** (commit 5cb737b). 11 commits en master.
+- **Estado:** v1 ✅ + pusheado a **https://github.com/whatevaaar/nucleo**. **Fase 2 EN CURSO.** Ops casi cerrado (Sonar auto ✅, overclock ✅, debug reset ✅). Sin agentes de código corriendo. 206 tests, 3 gates verdes.
 - **Correr:** `cd C:/Users/Emiliano/claude-stuff/nucleo && npm.cmd run dev`.
-- **Siguiente (decisión del humano):** (a) playtest → sprint de pulido UX/balance; (b) housekeeping T-1/T-2/T-4; (c) push a `whatevaaar/nucleo` (hacer T-2 reescritura de autoría ANTES); (d) nuevas features (persistir fantasmas, cimientos de MP).
+- **Siguiente:** (combate) **PM redacta `docs/COMBAT_V2.md`** (motor por turnos + rol del torso) → rebote → orquestar. (visual) sub-PM creado (`VISUAL_HANDOFF.md`); **V-1 (modelo 5 piezas/torso) es foundational y espera la spec de combate** (el combate v2 define el torso que ambos tracks necesitan). Nada de código en vuelo a propósito.
 - **Decisión de orquestación:** sprints SECUENCIALES (mismo working copy). **Política git:** prototipo solo-local sin push → agentes commitean DIRECTO en `master`, sin ramas de feature (rama de crianza ya reconciliada).
 - **Esperando del humano (no bloqueante):** ubicación del código (claude-stuff vs Documents) · valores canónicos del ROM sí/no. (Repo: ✅ cuenta **whatevaaar** / emilianohidalgo314@gmail.com.)
 - **⚠️ Nota de entorno:** en esta máquina el shim `npm`/`npx` de bash no resuelve — **usar `npm.cmd` / `npx.cmd`**. Node v24.12.0.
@@ -20,9 +20,10 @@ Tras el v1 jugable, el humano abrió 3 frentes EN PARALELO ("todo a la vez").
 
 **Decisiones Fase 2 (bloqueadas):**
 10. **Combate v2 = por TURNOS, no ticks.** Modelo: **turnos alternos + partes-como-habilidades** (activas habilidades gastando un recurso/tempo por turno; cooldowns). Lento y pensado. Alcance: **core limpio + hooks** — determinista, arquitectado para expandir a cartas/combos, SIN complejidad MTG completa aún. Conserva: HP por pieza, cabeza=derrota, afinidades, y TODA la base de determinismo/fantasmas/replay (las acciones de turno = input-script).
-11. **Naming:** eliminar el prefijo "meda". `medaforce` → **Overdrive** (pendiente confirmar). Auditar otros términos prestados.
+11. **Naming:** eliminar el prefijo "meda". `medaforce` → **Overclock** (✅ confirmado). Auditar otros términos prestados.
 12. **Repo:** público en `whatevaaar/nucleo` + **SonarCloud**. T-2 (reescritura de autoría) se hace ANTES del 1er push.
-13. **Torso:** pasa a ser 5ª pieza/presencia visual (porta core/defensa; hogar visual del núcleo) — rol exacto se decide junto al combate v2 y la sesión visual.
+13. **Torso:** ✅ 5ª pieza seleccionable (porta core/defensa; hogar visual del núcleo) sobre un **tinpet** base. Cambio de modelo COMPARTIDO combate↔visual; rol en combate se fija en `COMBAT_V2.md`.
+14. **Visual (ver `docs/VISUAL_HANDOFF.md`):** arte ORIGINAL desde cero (CERO assets Medabots, ni placeholder) · pipeline **sprite-atlas por capas** (tinpet→piernas→torso→brazos→cabeza) · producción **IA-generada+curada** (desacoplada: placeholder original primero) · animación = **poses por estado**.
 
 **3 tracks (sub-PMs que mantiene el PM-programa):**
 - **Ops lane** — git push + SonarCloud + rename Overdrive + debug reset-eclosión.
@@ -62,9 +63,10 @@ Spec completo → `./BUILD_SPEC.md`.
 - *Opción abierta:* reubicar el código a `Documents\` si se prefiere la convención de web-games del usuario.
 
 ### Git / propiedad (whatevaaar)
-- Identidad local del repo ya seteada: `whatevaaar <emilianohidalgo314@gmail.com>` (todos los commits futuros la usan).
-- ⚠️ Commits previos (2e65490, e30d639, 6a32245, 056fe7b) tienen email `@creai.mx` → **tarea T-2**: reescribir autoría antes del primer push (hacer con agentes idle).
-- Al pushear: `gh auth switch --user whatevaaar` → `gh repo create whatevaaar/nucleo --public` → en Windows forzar credential helper de gh en el repo (comandos exactos en memoria `whatevaaar-account`). Push = acción externa: solo cuando el humano lo pida.
+- Repo PÚBLICO vivo: **https://github.com/whatevaaar/nucleo** (pusheado 2026-12-17).
+- ✅ T-2 hecho: los 12 commits son `whatevaaar <emilianohidalgo314@gmail.com>` (`filter-branch`). Identidad local + credential helper de gh ya configurados en el repo.
+- ⚠️ Los hashes CAMBIARON por la reescritura; los hashes citados arriba en dispatch log/backlog son PRE-reescritura (históricos). Para hashes vivos: `git log`.
+- Futuro: los agentes commitean en master y el PM pushea incrementalmente.
 
 ## Roadmap / Sprints
 ### Sprint 0 — Foundation  `[EN CURSO]`
@@ -105,7 +107,16 @@ Boundaries de dominio (para no duplicar lógica):
 | S4-1 | 4 | Fantasmas (snapshots + replay + selección oponente) | ✅ Hecho | dev-opus-10 | commit ad12254; 187 tests; replay verificable |
 | S4-2 | 4 | Tests de criterios de aceptación (6 del spec) | ✅ Hecho | dev-opus-11 | commit 5cb737b; 6/6 PASS; 204 tests |
 | T-1  | tooling | Vuln dev de Vitest (bump mayor, breaking) + `.gitattributes` eol | Pendiente | — | no-bloqueante; deps solo-dev |
-| T-2  | git | Reescribir autoría de commits previos a `whatevaaar <...gmail>` | Pendiente | — | hacer con agentes idle, antes del 1er push |
+| T-2  | git | Reescribir autoría a `whatevaaar <...gmail>` | ✅ Hecho | PM | 12 commits; repo pusheado a whatevaaar/nucleo |
+| OP-1 | ops | SonarCloud: Automatic Analysis | ✅ Hecho (humano) | — | auto-analysis activo; coverage necesitaría CI (opcional) |
+| OP-2 | ops | Rename medaforce→**Overclock** + debug reset-eclosión | ✅ Hecho | dev-opus-12 | commit f83c67d; 89 renames; 206 tests |
+| T-5  | naming | Limpiar "medal" (metáfora) en 4 comentarios/docs → "núcleo/core" | Pendiente | — | glosas, no identificadores |
+| C2-1 | combate | Redactar `docs/COMBAT_V2.md` (spec motor por turnos + torso) | En curso | PM | gatea V-1 y el rewrite |
+| V-0  | visual | Sesión visual + `docs/VISUAL_HANDOFF.md` | ✅ Hecho | PM | decisiones locked; sub-PM creado |
+| V-1  | shared | Añadir slot `torso` (5ª pieza) + tinpet al modelo | C2-1 | foundational; ripplea todo; define rol en combate primero |
+| V-2  | render | Pipeline sprite-atlas por capas + poses por estado | V-1 | reemplaza fillRect procedural |
+| V-3  | app | Bot grande en taller + enemigos en combate + eclosión visual | V-2 + combate v2 | pantalla combate depende del rediseño |
+| V-4  | art | Sprites originales (IA + curado) + spike viabilidad | V-2 | decoupled; placeholder original hasta entonces |
 | T-3  | fix | Build: dead code eliminado + typecheck→`tsc -b` | ✅ Hecho | dev-opus-8 | commit ae205b9; 3 gates verdes |
 | T-4  | cleanup | Borrar `src/app/CombatCanvas.tsx` huérfano (quedó sin uso tras S3-3) | Pendiente | — | trivial; no rompe nada |
 
@@ -128,7 +139,8 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — `dev-opus-8` (Opus): FIX build (T-3). Estado: **✅ entregado** (commit ae205b9; 2 símbolos muertos eliminados, sin hueco lógico; typecheck→tsc -b; typecheck+test(160)+build verdes).
 - **2026-12-17** — `dev-opus-9` (Opus): Sprint 3 S3-3 pantalla de combate. Estado: **✅ entregado** (commit 9665c29, 171 tests; loop rAF+fixed-step, inputs parte→objetivo + medaforce, fin→Resultado; `BattleResult` armado en app/ sin tocar combate/). Dejó `CombatCanvas.tsx` huérfano → T-4.
 - **2026-12-17** — `dev-opus-10` (Opus): Sprint 4 S4-1 fantasmas. Estado: **✅ entregado** (commit ad12254, 187 tests; GhostSnapshot serializable, `verifyGhostReplay` idéntico por seed+inputs; 4 fantasmas ejemplo; sin tocar combate/).
-- **2026-12-17** — `dev-opus-11` (Opus): Sprint 4 S4-2 aceptación. Estado: **✅ entregado** (commit 5cb737b; 6/6 criterios PASS; 204 tests; 0 bugs de dominio — un falso-rojo fue artefacto de test, corregido en el test no en el código).
+- **2026-12-17** — `dev-opus-11` (Opus): Sprint 4 S4-2 aceptación. Estado: **✅ entregado** (6/6 criterios PASS; 204 tests; 0 bugs de dominio — un falso-rojo fue artefacto de test, corregido en el test no en el código).
+- **2026-12-17** — `dev-opus-12` (Opus): OP-2 rename + debug reset. Estado: **✅ entregado** (commit f83c67d; 89 renames/15 archivos; `OverclockInput`/`drawOverclock`/botón "Overclock"; reset-hatch dev-only verificado fuera de prod; 206 tests). Reportó "medal" metáfora en 4 comentarios → T-5.
 
 ## Riesgos / preguntas abiertas
 - Balance de combate sin posicionamiento (melee vs ranged) necesitará playtesting.
@@ -156,4 +168,7 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — T-3 ✅ build verde (commit ae205b9): dead code eliminado, `typecheck` endurecido a `tsc -b`. Lanzado S3-3 (pantalla de combate) — última pieza del bucle jugable.
 - **2026-12-17** — 🎉 **S3-3 ✅ = MILESTONE bucle jugable** (commit 9665c29, 171 tests, 3 gates verdes, dist). Sprint 3 cerrado. Lanzado Sprint 4 S4-1 (fantasmas) en background.
 - **2026-12-17** — S4-1 fantasmas ✅ (187 tests, commit ad12254). Lanzado S4-2 (tests de aceptación) — última tarea del slice v1.
-- **2026-12-17** — 🏁 **SLICE v1 COMPLETO.** S4-2 aceptación ✅ 6/6 PASS (commit 5cb737b, 204 tests, 3 gates verdes). 11 commits en master. Sin agentes en curso. Pendientes solo opcionales (T-1/T-2/T-4) + push gated por el humano.
+- **2026-12-17** — 🏁 **SLICE v1 COMPLETO.** S4-2 aceptación ✅ 6/6 PASS (204 tests, 3 gates verdes). 11 commits en master. Sin agentes en curso. Pendientes solo opcionales (T-1/T-2/T-4) + push gated por el humano.
+- **2026-12-17** — **Fase 2 abierta** (combate v2 por turnos + visual overhaul + ops, "todo a la vez"). ✅ T-2 (autoría→whatevaaar, 12 commits) + **repo PÚBLICO pusheado: github.com/whatevaaar/nucleo**. SonarCloud pendiente de OAuth del humano. Decisiones #10–#13 bloqueadas (ver Fase 2).
+- **2026-12-17** — Ops: SonarCloud Automatic Analysis ✅ activado por el humano. Naming ✅ `medaforce`→**Overclock**. Lanzado `dev-opus-12` (rename + debug reset-eclosión). Refs visuales recibidas (hoja de partes Medabots GBA + pantalla de build) = norte de look-feel; **decisión de IP pendiente** (original vs placeholder local vs uso directo). Sesión de rebote visual en curso.
+- **2026-12-17** — OP-2 ✅ (commit f83c67d, overclock + reset-hatch dev-only, 206 tests). **Sesión visual cerrada**: #13-#14 locked (arte ORIGINAL desde cero, sin assets Medabots ni placeholder; tinpet+5 piezas incl torso; IA+curado; poses por estado). Creado sub-PM `docs/VISUAL_HANDOFF.md`. Pushback: arte IA coherente = eslabón débil → plan decoupled. Próximo: PM redacta `COMBAT_V2.md` (define torso, gatea V-1 + rewrite).
