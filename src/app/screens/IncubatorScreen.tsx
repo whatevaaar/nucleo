@@ -100,20 +100,20 @@ export function IncubatorScreen() {
     <section className="screen screen--left">
       <h2 className="screen-title">Incubadora</h2>
 
-      {/* Eclosión visual: el huevo progresa con el stage + cuenta regresiva. */}
+      {/* Eclosión visual: la cápsula de incubación progresa con el stage + cuenta. */}
       <div className="preview-stage">
         <canvas
           ref={canvasRef}
           className="egg-canvas"
           width={240}
           height={300}
-          aria-label={`Eclosión del núcleo (${stage})`}
+          aria-label={`Cápsula de incubación del núcleo (${stage})`}
         />
         <p className="preview-caption">
           {stage === 'egg'
-            ? 'Huevo incubando…'
+            ? 'Cápsula incubando…'
             : stage === 'hatching'
-              ? '¡Está eclosionando!'
+              ? '¡La cápsula se abre!'
               : 'Núcleo revelado'}
         </p>
       </div>

@@ -467,9 +467,11 @@ body {
   image-rendering: pixelated;
 }
 
-.egg-canvas {
-  image-rendering: auto; /* el huevo usa curvas suaves, no pixel-art. */
-}
+/*
+  La eclosión es ahora una CÁPSULA DE INCUBACIÓN pixel-art (U-2c): hereda
+  image-rendering: pixelated del selector de arriba para alinearse con el resto
+  del juego (antes `.egg-canvas` forzaba `auto` para el huevo de curvas suaves).
+*/
 
 .preview-caption {
   margin: 0;
