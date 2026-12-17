@@ -1,38 +1,35 @@
-// IA del oponente: determinista (usa el RNG seedeado), parametrizada por
-// `temperament` y modulada por `bond`. Decide QUÉ parte propia accionar y
-// QUÉ pieza enemiga apuntar. No muta estado: devuelve una intención.
+// IA del oponente (combate por turnos): determinista (usa el RNG seedeado),
+// parametrizada por `temperament` y modulada por `bond`. Decide QUÉ habilidad
+// activar y QUÉ pieza enemiga apuntar DENTRO de un turno. No muta estado: devuelve
+// una intención (CombatInput). El motor la llama en bucle mientras queden Cycles.
+//
+// Orden de consumo del RNG (CONGELADO, clave del determinismo):
+//   1) si el errático elige objetivo al azar: 1 tirada (ruido) + 1 tirada (índice).
+//   2) desempate de arma del errático: pickAbility usa 1 tirada por candidato.
+//   3) "foco" por bond cuando los brazos enemigos caen: 1 tirada.
+// El motor resuelve cada ataque (hit+crit) DESPUÉS, fuera de la IA.
 
 import type { Rng } from '../shared';
 import { intRange } from '../shared';
 import type { Slot } from '../shared';
-import type {
-  ActionableSlot,
-  AttackInput,
-  FighterState,
-  Side,
-} from './types';
+import { canUseAbility } from './abilities';
+import type { CombatInput, FighterState } from './types';
 
 /** Slots objetivo preferidos según el temperamento. */
 const TARGET_PRIORITY: Record<FighterState['temperament'], Slot[]> = {
-  // Agresivo: va directo a la cabeza (victoria rápida).
   aggressive: ['head', 'rightArm', 'leftArm', 'torso', 'legs'],
-  // Defensivo: desarma primero (brazos), deja la cabeza para el final.
   defensive: ['rightArm', 'leftArm', 'legs', 'torso', 'head'],
-  // Balanceado: neutraliza ofensiva y luego remata.
   balanced: ['rightArm', 'head', 'leftArm', 'torso', 'legs'],
-  // Errático: el orden lo decide el RNG (ver pickTargetErratic).
   erratic: ['head', 'rightArm', 'leftArm', 'torso', 'legs'],
 };
 
 /** Todas las piezas en orden estable (para tiradas de objetivo del errático). */
 const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
+/** Slots con habilidad ofensiva, en orden estable. */
+const OFFENSIVE_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm'];
 
-/**
- * Probabilidad de que el errático ignore su prioridad y apunte al azar.
- * `bond` alto lo "enfoca": baja el ruido (jugar con el núcleo lo centra).
- */
+/** Ruido del errático; `bond` alto lo "enfoca" (baja el ruido). */
 function erraticNoise(bond: number): number {
-  // bond 0 ⇒ 0.9 de ruido; bond 100 ⇒ 0.3. Lineal.
   return 0.9 - 0.6 * (bond / 100);
 }
 
@@ -55,7 +52,6 @@ export function pickTarget(
   if (self.temperament === 'erratic') {
     const noise = erraticNoise(self.bond);
     if (rng() < noise) {
-      // Tira entre las piezas vivas uniformemente.
       const alive = ALL_SLOTS.filter((s) => !enemy.pieces[s].broken);
       if (alive.length === 0) return undefined;
       return alive[intRange(rng, 0, alive.length - 1)];
@@ -63,11 +59,7 @@ export function pickTarget(
     return firstAlive(enemy, priority);
   }
 
-  // Los demás temperamentos: siguen su prioridad de forma estable, pero el
-  // bond alto da una pequeña probabilidad de "leer" al rival y saltar a la
-  // cabeza si ya está expuesta (brazos rotos).
-  const armsDown =
-    enemy.pieces.leftArm.broken && enemy.pieces.rightArm.broken;
+  const armsDown = enemy.pieces.leftArm.broken && enemy.pieces.rightArm.broken;
   if (armsDown && !enemy.pieces.head.broken) {
     const focus = 0.3 + 0.5 * (self.bond / 100);
     if (rng() < focus) return 'head';
@@ -76,45 +68,41 @@ export function pickTarget(
 }
 
 /**
- * Elige qué parte propia accionar entre las disponibles (en IDLE, no rotas,
- * con acción). Devuelve undefined si no hay ninguna lista.
- * El sesgo por temperamento prioriza qué arma preferir.
+ * Elige QUÉ habilidad ofensiva usar entre las usables (no rota, sin cooldown,
+ * con Cycles suficientes). Devuelve el slot o undefined si ninguna es usable.
  */
-export function pickPart(
+export function pickAbility(
   rng: Rng,
   self: FighterState,
-  available: ActionableSlot[],
-): ActionableSlot | undefined {
-  if (available.length === 0) return undefined;
-  if (available.length === 1) return available[0];
+  cyclesLeft: number,
+): Slot | undefined {
+  const usable = OFFENSIVE_SLOTS.filter((slot) =>
+    canUseAbility(self, slot, cyclesLeft),
+  );
+  if (usable.length === 0) return undefined;
+  if (usable.length === 1) return usable[0];
 
-  // Preferencias de arma por temperamento (melee=pega duro, aim=head, etc.).
-  // Mapeamos por el tipo de acción efectiva.
-  const score = (slot: ActionableSlot): number => {
-    const action = self.stats.actions[slot];
+  const score = (slot: Slot): number => {
+    const action = self.stats.actions[slot as 'head' | 'leftArm' | 'rightArm'];
     if (!action) return -1;
     switch (self.temperament) {
       case 'aggressive':
-        // Prefiere el mayor poder.
         return action.power;
       case 'defensive':
-        // Prefiere la mayor precisión (golpe seguro).
         return action.success;
       case 'balanced':
-        // Equilibra poder y precisión.
         return action.power * 0.5 + action.success * 0.5;
       case 'erratic':
-        // Elección ruidosa.
         return rng();
     }
   };
 
-  let best = available[0];
+  let best = usable[0];
   let bestScore = score(best);
-  for (let i = 1; i < available.length; i += 1) {
-    const s = score(available[i]);
+  for (let i = 1; i < usable.length; i += 1) {
+    const s = score(usable[i]);
     if (s > bestScore) {
-      best = available[i];
+      best = usable[i];
       bestScore = s;
     }
   }
@@ -122,27 +110,25 @@ export function pickPart(
 }
 
 /**
- * Decide la acción completa de la IA: parte propia + pieza objetivo + tipo.
- * `available` son las partes propias listas para accionar (IDLE, no rotas).
- * Devuelve un AttackInput o null si no hay jugada posible este instante.
+ * Decide la SIGUIENTE acción de la IA en su turno: liberar Overclock si está
+ * lista (defensivos/balanceados la aprovechan antes), o usar la mejor habilidad
+ * ofensiva contra el objetivo preferido. Devuelve null si no hay jugada (⇒ fin de
+ * turno). El motor la llama repetidamente mientras queden Cycles.
  */
-export function decideAction(
+export function decideTurn(
   rng: Rng,
   self: FighterState,
   enemy: FighterState,
-  available: ActionableSlot[],
-): AttackInput | null {
-  const part = pickPart(rng, self, available);
-  if (!part) return null;
+  cyclesLeft: number,
+): CombatInput | null {
+  // Libera Overclock en cuanto esté llena (control agresivo del tempo).
+  if (self.overclock >= 100 && !enemy.defeated) {
+    return { kind: 'overclock', side: self.side };
+  }
+
+  const slot = pickAbility(rng, self, cyclesLeft);
+  if (!slot) return null;
   const target = pickTarget(rng, self, enemy);
   if (!target) return null;
-  const action = self.stats.actions[part];
-  if (!action) return null;
-  return {
-    kind: 'attack',
-    side: self.side as Side,
-    part,
-    type: action.type,
-    target,
-  };
+  return { kind: 'ability', side: self.side, slot, target };
 }

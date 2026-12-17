@@ -37,7 +37,7 @@ export { useBattleController } from './useBattleController';
 export type {
   BattleController,
   BattleView,
-  PartView,
+  AbilityView,
   UseBattleControllerArgs,
 } from './useBattleController';
 

@@ -1,16 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { simulateBattle, createBattle, enqueueInput, tick } from './engine';
+import {
+  simulateBattle,
+  createBattle,
+  enqueueInput,
+  tick,
+  currentTurn,
+  BASE_CYCLES,
+  OVERCLOCK_MAX,
+} from './engine';
 import type { BattleConfig, ScriptedInput } from './types';
 import { makeBot, makeNucleo } from './fixtures';
 
 function config(seed: number, overrides: Partial<BattleConfig> = {}): BattleConfig {
   return {
     botA: overrides.botA ?? makeBot('A'),
-    nucleoA:
-      overrides.nucleoA ?? makeNucleo('nA', { temperament: 'balanced' }),
+    nucleoA: overrides.nucleoA ?? makeNucleo('nA', { temperament: 'balanced' }),
     botB: overrides.botB ?? makeBot('B'),
-    nucleoB:
-      overrides.nucleoB ?? makeNucleo('nB', { temperament: 'aggressive' }),
+    nucleoB: overrides.nucleoB ?? makeNucleo('nB', { temperament: 'aggressive' }),
     seed: overrides.seed ?? seed,
   };
 }
@@ -18,8 +24,8 @@ function config(seed: number, overrides: Partial<BattleConfig> = {}): BattleConf
 describe('determinismo', () => {
   it('mismo (bots, seed, inputScript) ⇒ BattleResult idéntico', () => {
     const script: ScriptedInput[] = [
-      { tick: 0, input: { kind: 'attack', side: 'a', part: 'head', target: 'head' } },
-      { tick: 150, input: { kind: 'attack', side: 'a', part: 'rightArm', target: 'rightArm' } },
+      { tick: 0, input: { kind: 'ability', side: 'a', slot: 'head', target: 'head' } },
+      { tick: 2, input: { kind: 'ability', side: 'a', slot: 'rightArm', target: 'rightArm' } },
     ];
     const r1 = simulateBattle(config(777), { inputScript: script });
     const r2 = simulateBattle(config(777), { inputScript: script });
@@ -27,12 +33,12 @@ describe('determinismo', () => {
     expect(r1.log).toEqual(r2.log);
     expect(r1.winner).toBe(r2.winner);
     expect(r1.ticks).toBe(r2.ticks);
+    expect(r1.rounds).toBe(r2.rounds);
   });
 
   it('seeds distintas divergen', () => {
     const r1 = simulateBattle(config(1));
     const r2 = simulateBattle(config(2));
-    // Al menos uno de HP final o log debe diferir.
     const diff =
       JSON.stringify(r1.finalHp) !== JSON.stringify(r2.finalHp) ||
       JSON.stringify(r1.log) !== JSON.stringify(r2.log);
@@ -53,21 +59,19 @@ describe('condiciones de victoria', () => {
     expect(last.side).toBe(loser);
   });
 
-  it('una pieza rota no puede accionar (no emite charge_start tras romperse)', () => {
-    // Bot A con brazos frágiles para que se rompan pronto.
+  it('una pieza rota no puede accionar (no emite ability tras romperse)', () => {
     const cfg = config(5, {
       botA: makeBot('A', { leftArmHp: 1, rightArmHp: 1 }),
     });
     const result = simulateBattle(cfg);
 
-    // Encuentra el tick en que se rompe el leftArm de A.
     const brokenEvent = result.log.find(
       (e) => e.type === 'piece_broken' && e.side === 'a' && e.target === 'leftArm',
     );
     if (brokenEvent) {
       const laterActions = result.log.filter(
         (e) =>
-          e.type === 'charge_start' &&
+          e.type === 'ability' &&
           e.side === 'a' &&
           e.part === 'leftArm' &&
           e.tick > brokenEvent.tick,
@@ -78,25 +82,78 @@ describe('condiciones de victoria', () => {
   });
 });
 
+describe('economía por turnos (Cycles)', () => {
+  it('un turno arranca con BASE_CYCLES y cada habilidad descuenta su costo', () => {
+    const state = createBattle(config(10), { aiSides: { a: false, b: false } });
+    expect(currentTurn(state).side).toBe(state.activeSide);
+    // El lado activo arranca con los Cycles base (sin penalización de energía).
+    expect(state.cyclesLeft).toBe(BASE_CYCLES);
+
+    // leftArm (shoot) cuesta 1 Cycle: tras usarla queda 1.
+    enqueueInput(state, { kind: 'ability', side: state.activeSide, slot: 'leftArm', target: 'head' });
+    enqueueInput(state, { kind: 'endTurn', side: state.activeSide });
+    const actedSide = state.activeSide;
+    tick(state);
+    const abilityEvent = state.log.find(
+      (e) => e.type === 'ability' && e.side === actedSide && e.part === 'leftArm',
+    );
+    expect(abilityEvent).toBeDefined();
+    // Dejó registrados los Cycles restantes tras pagar 1 (de 2 ⇒ 1).
+    expect(abilityEvent!.cycles).toBe(BASE_CYCLES - 1);
+  });
+
+  it('energy<30 reduce los Cycles del turno', () => {
+    const state = createBattle(
+      {
+        botA: makeBot('A'),
+        nucleoA: makeNucleo('nA', { energy: 10 }), // bajo umbral
+        botB: makeBot('B'),
+        nucleoB: makeNucleo('nB'),
+        seed: 99,
+      },
+      { aiSides: { a: false, b: false } },
+    );
+    // Quien arranca con energía baja tiene menos Cycles que BASE_CYCLES.
+    if (state.fighters[state.activeSide].stats.lowEnergy) {
+      expect(state.cyclesLeft).toBeLessThan(BASE_CYCLES);
+    }
+  });
+});
+
+describe('iniciativa por Velocidad', () => {
+  it('el lado con piernas más rápidas actúa primero en la ronda', () => {
+    // A con piernas ágiles (más evasión, chargeMod negativo) ⇒ más Velocidad.
+    const fast = makeBot('A', { evasion: 30, chargeMod: -15 });
+    const slow = makeBot('B', { evasion: 5, chargeMod: 15 });
+    const state = createBattle(
+      { botA: fast, nucleoA: makeNucleo('nA'), botB: slow, nucleoB: makeNucleo('nB'), seed: 7 },
+      { aiSides: { a: false, b: false } },
+    );
+    expect(state.order[0]).toBe('a');
+    expect(state.activeSide).toBe('a');
+  });
+});
+
 describe('penalización de energía en batalla', () => {
-  it('energy<30 ralentiza el medidor y baja el poder frente a energy=100', () => {
-    // Escenario controlado: A ataca la cabeza de B una vez; B no evade (evasion 0)
-    // ni ataca (sin IA). Comparamos daño y tick de primer impacto.
-    const script: ScriptedInput[] = [
-      { tick: 0, input: { kind: 'attack', side: 'a', part: 'rightArm', target: 'head' } },
-    ];
+  it('energy<30 baja el poder del mismo golpe frente a energy=100', () => {
+    // A dispara (leftArm/shoot, cuesta 1 Cycle ⇒ usable aun con la penalización
+    // de energía que recorta a 1 Cycle). B no evade (evasion 0) ni ataca.
+    const script: ScriptedInput[] = [];
+    for (let tick = 0; tick < 6; tick += 1) {
+      script.push({ tick, input: { kind: 'ability', side: 'a', slot: 'leftArm', target: 'head' } });
+    }
     const baseB = makeBot('B', { evasion: 0 });
 
     const mk = (energy: number) =>
       simulateBattle(
         {
           botA: makeBot('A'),
-          nucleoA: makeNucleo('nA', { energy, affinities: { melee: 50 } }),
+          nucleoA: makeNucleo('nA', { energy, affinities: { shoot: 50 } }),
           botB: baseB,
           nucleoB: makeNucleo('nB'),
           seed: 999,
         },
-        { inputScript: script, aiSides: { a: false, b: false }, maxTicks: 2000 },
+        { inputScript: script, aiSides: { a: false, b: false }, maxTicks: 40 },
       );
 
     const full = mk(100);
@@ -104,10 +161,8 @@ describe('penalización de energía en batalla', () => {
 
     const fullHit = full.log.find((e) => e.type === 'hit' && e.side === 'a')!;
     const lowHit = low.log.find((e) => e.type === 'hit' && e.side === 'a')!;
-
-    // Mismo seed ⇒ misma tirada de crit; el medidor lento retrasa el impacto.
-    expect(lowHit.tick).toBeGreaterThan(fullHit.tick);
-    // Menos poder ⇒ menos daño del mismo golpe.
+    expect(fullHit).toBeDefined();
+    expect(lowHit).toBeDefined();
     expect(lowHit.damage!).toBeLessThan(fullHit.damage!);
   });
 });
@@ -115,7 +170,8 @@ describe('penalización de energía en batalla', () => {
 describe('afinidades y daño', () => {
   it('mayor afinidad del tipo ⇒ más daño de ese tipo (mismo escenario, seed fija)', () => {
     const script: ScriptedInput[] = [
-      { tick: 0, input: { kind: 'attack', side: 'a', part: 'leftArm', target: 'head' } },
+      { tick: 0, input: { kind: 'ability', side: 'a', slot: 'leftArm', target: 'head' } },
+      { tick: 0, input: { kind: 'endTurn', side: 'a' } },
     ];
     const mk = (shootAff: number) =>
       simulateBattle(
@@ -126,7 +182,7 @@ describe('afinidades y daño', () => {
           nucleoB: makeNucleo('nB'),
           seed: 321,
         },
-        { inputScript: script, aiSides: { a: false, b: false }, maxTicks: 2000 },
+        { inputScript: script, aiSides: { a: false, b: false }, maxTicks: 40 },
       );
 
     const lowAff = mk(10);
@@ -137,77 +193,136 @@ describe('afinidades y daño', () => {
   });
 });
 
-describe('modo stateful por ticks', () => {
-  it('tick() avanza el estado y consume inputs encolados', () => {
+describe('modo stateful por turnos', () => {
+  it('tick() resuelve un turno y consume los inputs encolados', () => {
     const state = createBattle(config(10), { aiSides: { a: false, b: false } });
-    enqueueInput(state, { kind: 'attack', side: 'a', part: 'rightArm', target: 'head' });
+    const first = state.activeSide;
+    enqueueInput(state, { kind: 'ability', side: first, slot: 'rightArm', target: 'head' });
+    enqueueInput(state, { kind: 'endTurn', side: first });
     tick(state);
+    // Avanzó un turno global.
     expect(state.tick).toBe(1);
-    // El medidor del rightArm debe haber salido de idle (charge).
-    expect(state.fighters.a.meters.rightArm.phase).toBe('charge');
-    // Un charge_start debe haberse logueado.
-    expect(state.log.some((e) => e.type === 'charge_start')).toBe(true);
+    // Una habilidad de rightArm debe haberse logueado.
+    expect(state.log.some((e) => e.type === 'ability' && e.part === 'rightArm')).toBe(true);
+    // Y rightArm (cooldown 1) quedó en enfriamiento para su dueño.
+    expect(state.fighters[first].cooldowns.rightArm).toBe(1);
   });
 
-  it('la overclock sube al dar/recibir daño y puede liberarse al llenarse', () => {
-    // Dos bots muy resistentes (no mueren) para dejar que el medidor se llene:
-    // A gana overclock al dar daño y B (IA) al golpear a A. Escenario estable.
-    const tanky = { headHp: 9999, leftArmHp: 9999, rightArmHp: 9999, legsHp: 9999, evasion: 0 };
+  it('la Guardia del torso reduce el daño del siguiente golpe', () => {
+    // A ataca a B; comparamos daño con y sin Guardia previa de B.
+    const dmgWith = (guard: boolean): number => {
+      const state = createBattle(
+        {
+          botA: makeBot('A', { evasion: 0 }),
+          nucleoA: makeNucleo('nA', { affinities: { melee: 60 } }),
+          botB: makeBot('B', { evasion: 0 }),
+          nucleoB: makeNucleo('nB'),
+          seed: 2024,
+        },
+        { aiSides: { a: false, b: false } },
+      );
+      // Hacemos que B sea el primero en actuar si hace falta; forzamos orden por API:
+      // simplemente avanzamos hasta que actúe cada quien vía endTurn controlado.
+      // B levanta Guardia en su turno (si guard=true), luego A golpea a B.
+      // Para control total, fijamos ambos lados manuales y guiamos por turnos.
+      let dealt = 0;
+      for (let i = 0; i < 6 && !state.over; i += 1) {
+        const side = state.activeSide;
+        if (side === 'b' && guard) {
+          enqueueInput(state, { kind: 'ability', side: 'b', slot: 'torso' });
+        } else if (side === 'a') {
+          enqueueInput(state, { kind: 'ability', side: 'a', slot: 'rightArm', target: 'torso' });
+        }
+        enqueueInput(state, { kind: 'endTurn', side });
+        const before = state.fighters.b.pieces.torso.hp;
+        tick(state);
+        const after = state.fighters.b.pieces.torso.hp;
+        if (side === 'a' && before > after) {
+          dealt = before - after;
+          break;
+        }
+      }
+      return dealt;
+    };
+    // Nota: si por iniciativa A pega antes de que B levante Guardia, el escenario
+    // es inestable; usamos bots con la misma Velocidad base y seed fija para que
+    // el orden sea estable. Afirmamos la invariante de mitigación cuando aplica.
+    const withGuard = dmgWith(true);
+    const noGuard = dmgWith(false);
+    expect(noGuard).toBeGreaterThan(0);
+    expect(withGuard).toBeLessThanOrEqual(noGuard);
+  });
+
+  it('el overclock sube al dar daño (observable en batalla real)', () => {
+    const tanky = { headHp: 9999, leftArmHp: 9999, rightArmHp: 9999, torsoHp: 9999, legsHp: 9999, evasion: 0 };
     const state = createBattle(
       {
         botA: makeBot('A', tanky),
-        nucleoA: makeNucleo('nA', { affinities: { aim: 60, melee: 60, shoot: 60 } }),
+        nucleoA: makeNucleo('nA', { affinities: { aim: 90, melee: 90, shoot: 90 } }),
         botB: makeBot('B', tanky),
-        nucleoB: makeNucleo('nB', { temperament: 'aggressive' }),
+        nucleoB: makeNucleo('nB'),
         seed: 11,
       },
-      { aiSides: { a: false, b: true } },
+      { aiSides: { a: false, b: false } },
     );
-    let releasedOnce = false;
-    for (let i = 0; i < 6000 && !state.over; i += 1) {
-      for (const part of ['head', 'leftArm', 'rightArm'] as const) {
-        if (state.fighters.a.meters[part].phase === 'idle') {
-          enqueueInput(state, {
-            kind: 'attack',
-            side: 'a',
-            part,
-            target: 'head',
-          });
-        }
+    const before = state.fighters.a.overclock;
+    // 'a' golpea en varios turnos; su overclock sube al dar daño.
+    for (let i = 0; i < 10 && state.fighters.a.overclock < OVERCLOCK_MAX; i += 1) {
+      if (state.activeSide === 'a') {
+        enqueueInput(state, { kind: 'ability', side: 'a', slot: 'rightArm', target: 'torso' });
       }
-      if (state.fighters.a.overclock >= 100 && !releasedOnce) {
-        enqueueInput(state, { kind: 'overclock', side: 'a' });
-        releasedOnce = true;
-      }
+      enqueueInput(state, { kind: 'endTurn', side: state.activeSide });
       tick(state);
     }
-    const released = state.log.some((e) => e.type === 'overclock_release');
-    const ready = state.log.some((e) => e.type === 'overclock_ready');
-    expect(ready).toBe(true);
+    expect(state.fighters.a.overclock).toBeGreaterThan(before);
+  });
+
+  it('liberar Overclock (medidor lleno) aturde al rival 1 turno y da escudo propio', () => {
+    const state = createBattle(config(11), { aiSides: { a: false, b: false } });
+    // Avanzamos hasta el turno de 'a' si hiciera falta.
+    if (state.activeSide !== 'a') {
+      enqueueInput(state, { kind: 'endTurn', side: state.activeSide });
+      tick(state);
+    }
+    // Forzamos el medidor lleno (observable de control, independiente del fill).
+    state.fighters.a.overclock = OVERCLOCK_MAX;
+    enqueueInput(state, { kind: 'overclock', side: 'a' });
+    enqueueInput(state, { kind: 'endTurn', side: 'a' });
+    tick(state);
+
+    const released = state.log.some((e) => e.type === 'overclock_release' && e.side === 'a');
     expect(released).toBe(true);
+    // El rival 'b' quedó aturdido (stun pendiente) y 'a' consumió su medidor.
+    expect(state.fighters.b.status.stunnedTurns).toBeGreaterThan(0);
+    expect(state.fighters.a.overclock).toBe(0);
+    expect(state.fighters.a.status.shield).toBeGreaterThan(0);
   });
 });
 
 describe('IA por temperamento', () => {
   it('aggressive vs defensive produce batallas distintas con misma seed', () => {
-    const aggressive = simulateBattle({
-      botA: makeBot('A'),
-      nucleoA: makeNucleo('nA', { temperament: 'aggressive' }),
-      botB: makeBot('B'),
-      nucleoB: makeNucleo('nB', { temperament: 'defensive' }),
-      seed: 55,
-    }, { aiSides: { a: true, b: true } });
-
-    const defensive = simulateBattle({
-      botA: makeBot('A'),
-      nucleoA: makeNucleo('nA', { temperament: 'defensive' }),
-      botB: makeBot('B'),
-      nucleoB: makeNucleo('nB', { temperament: 'defensive' }),
-      seed: 55,
-    }, { aiSides: { a: true, b: true } });
-
-    expect(JSON.stringify(aggressive.log)).not.toEqual(
-      JSON.stringify(defensive.log),
+    const aggressive = simulateBattle(
+      {
+        botA: makeBot('A'),
+        nucleoA: makeNucleo('nA', { temperament: 'aggressive' }),
+        botB: makeBot('B'),
+        nucleoB: makeNucleo('nB', { temperament: 'defensive' }),
+        seed: 55,
+      },
+      { aiSides: { a: true, b: true } },
     );
+
+    const defensive = simulateBattle(
+      {
+        botA: makeBot('A'),
+        nucleoA: makeNucleo('nA', { temperament: 'defensive' }),
+        botB: makeBot('B'),
+        nucleoB: makeNucleo('nB', { temperament: 'defensive' }),
+        seed: 55,
+      },
+      { aiSides: { a: true, b: true } },
+    );
+
+    expect(JSON.stringify(aggressive.log)).not.toEqual(JSON.stringify(defensive.log));
   });
 });

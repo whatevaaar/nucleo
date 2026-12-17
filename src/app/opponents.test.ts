@@ -59,13 +59,13 @@ describe('makeOpponent — generación determinista del rival', () => {
   });
 });
 
-describe('attackInputFor — mapeo parte+objetivo → input del motor', () => {
-  it('construye un AttackInput del lado jugador por defecto (a)', () => {
+describe('attackInputFor — mapeo habilidad+objetivo → input del motor', () => {
+  it('construye un UseAbilityInput del lado jugador por defecto (a)', () => {
     const input = attackInputFor('rightArm', 'head');
     expect(input).toEqual({
-      kind: 'attack',
+      kind: 'ability',
       side: 'a',
-      part: 'rightArm',
+      slot: 'rightArm',
       target: 'head',
     });
   });
@@ -73,13 +73,8 @@ describe('attackInputFor — mapeo parte+objetivo → input del motor', () => {
   it('permite especificar el lado explícitamente', () => {
     const input = attackInputFor('head', 'legs', 'b');
     expect(input.side).toBe('b');
-    expect(input.part).toBe('head');
+    expect(input.slot).toBe('head');
     expect(input.target).toBe('legs');
-  });
-
-  it('no fija el type: el motor usa el nativo de la pieza', () => {
-    const input = attackInputFor('leftArm', 'rightArm');
-    expect(input.type).toBeUndefined();
   });
 });
 
@@ -106,8 +101,10 @@ describe('buildBattleResult — ensamblado desde un BattleState', () => {
         bond: 50,
         stats: {
           evasion: 0,
+          speed: 50,
           affinities: { shoot: 0, aim: 0, melee: 0, defense: 0 },
           actions: {} as FighterState['stats']['actions'],
+          armor: 0,
           lowEnergy: false,
         },
         pieces: {
@@ -117,13 +114,20 @@ describe('buildBattleResult — ensamblado desde un BattleState', () => {
           rightArm: piece('rightArm', 10),
           legs: piece('legs', 10),
         },
-        meters: {} as FighterState['meters'],
+        abilities: {} as FighterState['abilities'],
+        cooldowns: { head: 0, torso: 0, leftArm: 0, rightArm: 0, legs: 0 },
+        status: { guardTurns: 0, shield: 0, evadeBonus: 0, stunnedTurns: 0 },
         overclock: 0,
         defeated: headHp <= 0,
       }) as FighterState;
 
     return {
       tick: 123,
+      round: 62,
+      activeSide: 'a',
+      order: ['a', 'b'],
+      orderIndex: 0,
+      cyclesLeft: 2,
       seed: 999,
       // rng no lo lee buildBattleResult; un stub mínimo basta para el tipo.
       rng: (() => 0) as BattleState['rng'],

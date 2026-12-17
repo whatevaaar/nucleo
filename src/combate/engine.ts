@@ -1,60 +1,89 @@
-// Motor de combate determinista y headless.
-// - Modo stateful por ticks: createBattle -> enqueue / tick / getState (para UI futura).
-// - Modo headless: simulateBattle(config, inputScript) -> BattleResult (tests + fantasmas).
+// Motor de combate POR TURNOS v2, determinista y headless (ver docs/COMBAT_V2.md).
+// - Modo stateful para UI: createBattle -> currentTurn / enqueueInput / tick (una
+//   llamada a tick resuelve UN turno del lado activo) -> getState.
+// - Modo headless: simulateBattle(config, {inputScript}) -> BattleResult.
 //
-// Reglas (ver docs/BUILD_SPEC.md "Combate"):
-//   cada parte accionable tiene un medidor IDLE -> CHARGE -> COOLDOWN -> IDLE.
-//   al soltar la carga se resuelve el impacto con el RNG seedeado.
-//   cabeza destruida = derrota. pieza rota no acciona. overclock al dar/recibir daño.
+// Reglas:
+//   Combate 1v1 por RONDAS. En cada ronda ambos lados toman un TURNO; el orden lo
+//   decide la Velocidad (piernas), desempate por seed. En tu turno gastas CYCLES
+//   (base 2) activando HABILIDADES (data-driven, una por pieza) con costo+cooldown.
+//   Estados simples: Guardia/escudo + sobrecalentado (stun). Overclock = súper de
+//   control. Resolución conserva hitChance/daño/afinidades. Cabeza rota = derrota;
+//   pieza rota = su habilidad se inhabilita.
 //
-// Determinismo: un único RNG seedeado, consumido en orden fijo por tick:
-//   1) resolución de ataques pendientes (orden lado a, luego lado b; por slot estable),
-//   2) decisiones de IA (lado a si es IA, luego lado b).
+// Determinismo: un único RNG seedeado, consumido en orden fijo:
+//   1) desempate de iniciativa de la ronda (si hace falta),
+//   2) por turno: inputs del lado activo (jugador/guion) o decisiones de IA, en el
+//      orden en que se ejecutan; cada resolución de ataque tira hit y crit en orden.
 // Sin Date.now(), sin Math.random(), sin DOM.
 
 import type { Bot, Nucleo, Rng, Slot } from '../shared';
-import { createRng, FIXED_DELTA_MS } from '../shared';
-import { deriveEffectiveStats, actionableSlots } from './stats';
+import { createRng } from '../shared';
+import { deriveEffectiveStats } from './stats';
 import { resolveAttack } from './resolve';
-import { decideAction } from './ai';
+import { deriveAbilities, canUseAbility } from './abilities';
+import { decideTurn } from './ai';
 import type {
-  ActionableSlot,
-  AttackInput,
+  AbilityDef,
   BattleConfig,
   BattleEvent,
   BattleResult,
   CombatInput,
   FighterState,
-  MeterState,
   PieceState,
   ScriptedInput,
   Side,
+  StatusState,
+  UseAbilityInput,
 } from './types';
 
+/** Cycles base por turno (Decisión 1 del rebote: Cycles=2 ⇒ mini-combos). */
+export const BASE_CYCLES = 2;
+/** Penalización de energía baja: −1 Cycle por turno (acople suave re-expresado). */
+export const LOW_ENERGY_CYCLE_PENALTY = 1;
 /** Overclock que se gana por punto de daño dado. */
-const OVERCLOCK_GAIN_DEALT = 0.6;
-/** Overclock que se gana por punto de daño recibido. */
-const OVERCLOCK_GAIN_TAKEN = 1.0;
+const OVERCLOCK_GAIN_DEALT = 2.5;
+/** Overclock que se gana por punto de daño recibido (el torso acelera). */
+const OVERCLOCK_GAIN_TAKEN = 4.0;
 /** Tope de la overclock. */
-const OVERCLOCK_MAX = 100;
-/** Multiplicador de daño del golpe de overclock (ataque fuerte). */
-const OVERCLOCK_DAMAGE_MULT = 1.6;
-/** Tope de ticks de una batalla headless antes de declarar timeout. */
-const DEFAULT_MAX_TICKS = 60 * 120; // 120 s simulados a 60 tps.
+export const OVERCLOCK_MAX = 100;
+/** Turnos de stun que aplica la liberación de Overclock (efecto de control). */
+export const OVERCLOCK_STUN_TURNS = 1;
+/** Escudo que concede la Overclock al liberarse (utilidad defensiva). */
+export const OVERCLOCK_SHIELD = 30;
+/** Reducción de daño (fracción) mientras la Guardia está activa. */
+export const GUARD_DAMAGE_REDUCTION = 0.5;
+/** Evasión extra que concede 'Reposición' el próximo turno. */
+export const EVADE_BONUS = 40;
+/** Cycles que reembolsa 'Reposición' (mini-economía de turno). */
+export const REFUND_CYCLES = 1;
+/** Turnos máximos de una batalla headless antes de declarar timeout. */
+const DEFAULT_MAX_TURNS = 200;
 
 const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
-/** Estado interno completo de una batalla en curso. */
+/** Estado interno completo de una batalla por turnos en curso. */
 export interface BattleState {
+  /** Índice de turno global ejecutado (0-based: es el PRÓXIMO turno a jugar). */
   tick: number;
+  /** Ronda actual (1-based). */
+  round: number;
+  /** Lado activo (a quien le toca el turno actual). */
+  activeSide: Side;
+  /** Orden de iniciativa de la ronda actual (primero, segundo). */
+  order: [Side, Side];
+  /** Índice dentro de `order` del turno actual (0 = primero, 1 = segundo). */
+  orderIndex: number;
+  /** Cycles disponibles del lado activo en el turno actual. */
+  cyclesLeft: number;
   seed: number;
   rng: Rng;
   fighters: Record<Side, FighterState>;
-  /** Cola de inputs del jugador pendientes de consumir en el próximo tick. */
+  /** Cola de inputs del jugador pendientes de consumir en el turno actual. */
   pending: CombatInput[];
   /** Log acumulado de eventos. */
   log: BattleEvent[];
-  /** Lado controlado por la IA (el otro es jugador o guion). Por defecto 'b'. */
+  /** Lados controlados por la IA. Por defecto solo 'b'. */
   aiSides: Record<Side, boolean>;
   over: boolean;
   winner: Side | null;
@@ -72,14 +101,16 @@ function makePieceState(bot: Bot, slot: Slot): PieceState {
   return { slot, hp, maxHp, broken: hp <= 0 };
 }
 
+function emptyStatus(): StatusState {
+  return { guardTurns: 0, shield: 0, evadeBonus: 0, stunnedTurns: 0 };
+}
+
 function makeFighter(side: Side, bot: Bot, nucleo: Nucleo): FighterState {
   const pieces = {} as Record<Slot, PieceState>;
+  const cooldowns = {} as Record<Slot, number>;
   for (const slot of ALL_SLOTS) {
     pieces[slot] = makePieceState(bot, slot);
-  }
-  const meters = {} as Record<ActionableSlot, MeterState>;
-  for (const slot of actionableSlots()) {
-    meters[slot] = { slot, phase: 'idle', elapsedMs: 0 };
+    cooldowns[slot] = 0;
   }
   return {
     side,
@@ -90,7 +121,9 @@ function makeFighter(side: Side, bot: Bot, nucleo: Nucleo): FighterState {
     bond: nucleo.bond,
     stats: deriveEffectiveStats(bot, nucleo),
     pieces,
-    meters,
+    abilities: deriveAbilities(bot),
+    cooldowns,
+    status: emptyStatus(),
     overclock: 0,
     defeated: false,
   };
@@ -99,6 +132,25 @@ function makeFighter(side: Side, bot: Bot, nucleo: Nucleo): FighterState {
 export interface CreateBattleOptions {
   /** Qué lados controla la IA. Por defecto solo 'b'. */
   aiSides?: Partial<Record<Side, boolean>>;
+}
+
+/**
+ * Decide el orden de iniciativa de una ronda por Velocidad (desc). Empate ⇒ una
+ * tirada del RNG seedeado (determinista). Devuelve [primero, segundo].
+ */
+function initiativeOrder(state: BattleState): [Side, Side] {
+  const sa = state.fighters.a.stats.speed;
+  const sb = state.fighters.b.stats.speed;
+  if (sa > sb) return ['a', 'b'];
+  if (sb > sa) return ['b', 'a'];
+  // Empate: tirada seedeada para desempatar de forma estable.
+  return state.rng() < 0.5 ? ['a', 'b'] : ['b', 'a'];
+}
+
+/** Cycles base del lado activo este turno (con penalización de energía). */
+function cyclesForTurn(fighter: FighterState): number {
+  const penalty = fighter.stats.lowEnergy ? LOW_ENERGY_CYCLE_PENALTY : 0;
+  return Math.max(1, BASE_CYCLES - penalty);
 }
 
 /** Crea el estado inicial de una batalla (modo stateful). */
@@ -110,8 +162,13 @@ export function createBattle(
     a: makeFighter('a', config.botA, config.nucleoA),
     b: makeFighter('b', config.botB, config.nucleoB),
   };
-  return {
+  const state: BattleState = {
     tick: 0,
+    round: 1,
+    activeSide: 'a',
+    order: ['a', 'b'],
+    orderIndex: 0,
+    cyclesLeft: 0,
     seed: config.seed,
     rng: createRng(config.seed),
     fighters,
@@ -125,278 +182,273 @@ export function createBattle(
     winner: null,
     loser: null,
   };
+  // Arranca la primera ronda y el primer turno.
+  beginRound(state);
+  beginTurn(state);
+  return state;
 }
 
-/** Encola un input del jugador para consumirlo en el próximo tick. */
+/** Comienza una ronda: fija el orden de iniciativa y loguea. */
+function beginRound(state: BattleState): void {
+  state.order = initiativeOrder(state);
+  state.orderIndex = 0;
+  state.log.push({
+    tick: state.tick,
+    round: state.round,
+    type: 'round_start',
+    side: state.order[0],
+  });
+}
+
+/** Prepara el turno del lado activo: baja cooldowns, asigna Cycles, loguea. */
+function beginTurn(state: BattleState): void {
+  const side = state.order[state.orderIndex];
+  state.activeSide = side;
+  const fighter = state.fighters[side];
+  // Los cooldowns miden turnos propios: bajan al INICIO de cada turno del dueño,
+  // de modo que una habilidad usada en el turno N vuelve a estar lista en N+cd.
+  tickCooldowns(fighter);
+  // La Guardia y el bono de evasión protegieron durante el turno rival; expiran al
+  // reabrir mi turno (duraron exactamente una ventana enemiga).
+  if (fighter.status.guardTurns > 0) fighter.status.guardTurns -= 1;
+  fighter.status.evadeBonus = 0;
+  state.cyclesLeft = cyclesForTurn(fighter);
+  state.log.push({
+    tick: state.tick,
+    round: state.round,
+    type: 'turn_start',
+    side,
+    cycles: state.cyclesLeft,
+  });
+}
+
+/** Encola un input del jugador para consumirlo en el turno actual. */
 export function enqueueInput(state: BattleState, input: CombatInput): void {
   state.pending.push(input);
 }
 
-/** Partes propias listas para accionar: en IDLE, no rotas, con acción efectiva. */
-function availableParts(fighter: FighterState): ActionableSlot[] {
-  const out: ActionableSlot[] = [];
-  for (const slot of actionableSlots()) {
-    const meter = fighter.meters[slot];
-    const piece = fighter.pieces[slot];
-    const action = fighter.stats.actions[slot];
-    if (meter.phase === 'idle' && !piece.broken && action) {
-      out.push(slot);
-    }
-  }
-  return out;
-}
-
-/** Marca la cabeza como derrota si cae; propaga `defeated`. */
+/** Marca la cabeza como derrota si cae; propaga `defeated`. Devuelve daño real. */
 function applyDamage(
   state: BattleState,
   targetSide: Side,
   slot: Slot,
-  damage: number,
-): void {
+  rawDamage: number,
+): number {
   const fighter = state.fighters[targetSide];
   const piece = fighter.pieces[slot];
-  if (piece.broken) return;
-  piece.hp = Math.max(0, piece.hp - damage);
+  if (piece.broken) return 0;
+
+  // Guardia + armadura mitigan; el escudo absorbe antes del HP.
+  let dmg = rawDamage;
+  if (fighter.status.guardTurns > 0) {
+    dmg = dmg * (1 - GUARD_DAMAGE_REDUCTION) - fighter.stats.armor;
+  }
+  dmg = Math.max(0, Math.round(dmg));
+  if (fighter.status.shield > 0) {
+    const absorbed = Math.min(fighter.status.shield, dmg);
+    fighter.status.shield -= absorbed;
+    dmg -= absorbed;
+  }
+  if (dmg <= 0) return 0;
+
+  piece.hp = Math.max(0, piece.hp - dmg);
   if (piece.hp <= 0) {
     piece.broken = true;
     state.log.push({
       tick: state.tick,
+      round: state.round,
       type: 'piece_broken',
       side: targetSide,
       target: slot,
     });
-    // Si se rompe una pieza accionable, su medidor se resetea a idle.
-    // Las piezas no accionables (legs, torso) no tienen medidor.
-    if (slot !== 'legs' && slot !== 'torso') {
-      const meter = fighter.meters[slot as ActionableSlot];
-      meter.phase = 'idle';
-      meter.elapsedMs = 0;
-      meter.target = undefined;
-    }
-    if (slot === 'head') {
-      fighter.defeated = true;
-    }
+    if (slot === 'head') fighter.defeated = true;
   }
+  return dmg;
 }
 
-/**
- * Suma overclock con tope. No emite eventos: el evento `overclock_ready` lo
- * emite `maybeOverclockReady` cuando el medidor cruza el tope en juego normal.
- */
-function gainOverclock(fighter: FighterState, amount: number): void {
-  fighter.overclock = Math.min(OVERCLOCK_MAX, fighter.overclock + amount);
-}
-
-/**
- * Inicia la carga de una parte: fija el objetivo y pasa a CHARGE.
- * Ignora inputs inválidos (parte rota, no idle, sin acción, objetivo roto).
- */
-function startCharge(
-  state: BattleState,
-  input: AttackInput,
-): void {
-  const fighter = state.fighters[input.side];
-  if (fighter.defeated) return;
-  const meter = fighter.meters[input.part];
-  const piece = fighter.pieces[input.part];
-  const action = fighter.stats.actions[input.part];
-  if (!action || piece.broken || meter.phase !== 'idle') return;
-
-  // Objetivo debe ser una pieza enemiga viva; si está rota, se ignora.
-  const enemy = state.fighters[otherSide(input.side)];
-  if (enemy.pieces[input.target].broken) return;
-
-  meter.phase = 'charge';
-  meter.elapsedMs = 0;
-  meter.target = input.target;
-  state.log.push({
-    tick: state.tick,
-    type: 'charge_start',
-    side: input.side,
-    part: input.part,
-    target: input.target,
-    attackType: action.type,
-  });
-}
-
-/** Libera la overclock: golpe fuerte a TODAS las piezas vivas del enemigo. */
-function releaseOverclock(state: BattleState, side: Side): void {
-  const fighter = state.fighters[side];
-  if (fighter.defeated || fighter.overclock < OVERCLOCK_MAX) return;
-  const enemy = state.fighters[otherSide(side)];
-
-  state.log.push({ tick: state.tick, type: 'overclock_release', side });
-  fighter.overclock = 0;
-
-  // Usa la mejor acción accionable viva como base del golpe multi-pieza.
-  const base = pickStrongest(fighter);
-  if (!base) return;
-
-  for (const slot of ALL_SLOTS) {
-    if (enemy.pieces[slot].broken) continue;
-    // Tirada por pieza: consume RNG en orden estable de slots.
-    const result = resolveAttack(
-      state.rng,
-      { ...base, power: base.power * OVERCLOCK_DAMAGE_MULT },
-      fighter.stats.affinities,
-      0, // la overclock ignora evasión (golpe garantizado de precisión).
-    );
-    // La overclock siempre golpea: forzamos hit, pero respetamos el crit roll.
-    const damage = result.damage > 0 ? result.damage : Math.round(base.power);
-    applyDamage(state, enemy.side, slot, damage);
-    state.log.push({
-      tick: state.tick,
-      type: 'hit',
-      side,
-      target: slot,
-      attackType: base.type,
-      damage,
-      crit: result.crit,
-    });
-    gainOverclock(fighter, damage * OVERCLOCK_GAIN_DEALT);
-    gainOverclock(enemy, damage * OVERCLOCK_GAIN_TAKEN);
-    if (enemy.defeated) break;
-  }
-}
-
-/** Devuelve la acción efectiva de mayor poder entre las piezas vivas. */
-function pickStrongest(fighter: FighterState) {
-  let best = undefined as
-    | NonNullable<FighterState['stats']['actions'][ActionableSlot]>
-    | undefined;
-  for (const slot of actionableSlots()) {
-    const action = fighter.stats.actions[slot];
-    if (!action || fighter.pieces[slot].broken) continue;
-    if (!best || action.power > best.power) best = action;
-  }
-  return best;
-}
-
-/** Procesa la cola de inputs (jugador + guion). */
-function consumeInputs(state: BattleState, inputs: CombatInput[]): void {
-  for (const input of inputs) {
-    if (input.kind === 'attack') {
-      startCharge(state, input);
-    } else {
-      releaseOverclock(state, input.side);
-    }
-  }
-}
-
-/** Avanza los medidores y resuelve las liberaciones de carga. */
-function advanceMeters(state: BattleState): void {
-  // Orden estable: lado 'a' luego 'b'; dentro, slots en orden fijo.
-  for (const side of ['a', 'b'] as Side[]) {
-    const fighter = state.fighters[side];
-    if (fighter.defeated) continue;
-    const enemy = state.fighters[otherSide(side)];
-
-    for (const slot of actionableSlots()) {
-      const meter = fighter.meters[slot];
-      const piece = fighter.pieces[slot];
-      if (piece.broken) continue;
-      const action = fighter.stats.actions[slot];
-      if (!action) continue;
-
-      if (meter.phase === 'charge') {
-        meter.elapsedMs += FIXED_DELTA_MS;
-        if (meter.elapsedMs >= action.charge) {
-          // Libera el ataque.
-          const targetSlot = meter.target;
-          meter.phase = 'cooldown';
-          meter.elapsedMs = 0;
-          if (!targetSlot || enemy.pieces[targetSlot].broken) {
-            // Objetivo inválido/roto al momento de soltar: desperdicia el tiro.
-            meter.target = undefined;
-            state.log.push({
-              tick: state.tick,
-              type: 'release',
-              side,
-              part: slot,
-              attackType: action.type,
-            });
-            continue;
-          }
-          state.log.push({
-            tick: state.tick,
-            type: 'release',
-            side,
-            part: slot,
-            target: targetSlot,
-            attackType: action.type,
-          });
-          const result = resolveAttack(
-            state.rng,
-            action,
-            fighter.stats.affinities,
-            enemy.stats.evasion,
-          );
-          if (result.hit) {
-            applyDamage(state, enemy.side, targetSlot, result.damage);
-            state.log.push({
-              tick: state.tick,
-              type: 'hit',
-              side,
-              part: slot,
-              target: targetSlot,
-              attackType: action.type,
-              damage: result.damage,
-              crit: result.crit,
-            });
-            maybeOverclockReady(state, fighter, result.damage * OVERCLOCK_GAIN_DEALT);
-            maybeOverclockReady(state, enemy, result.damage * OVERCLOCK_GAIN_TAKEN);
-          } else {
-            state.log.push({
-              tick: state.tick,
-              type: 'miss',
-              side,
-              part: slot,
-              target: targetSlot,
-              attackType: action.type,
-            });
-          }
-          meter.target = undefined;
-        }
-      } else if (meter.phase === 'cooldown') {
-        meter.elapsedMs += FIXED_DELTA_MS;
-        if (meter.elapsedMs >= action.cooldown) {
-          meter.phase = 'idle';
-          meter.elapsedMs = 0;
-        }
-      }
-    }
-  }
-}
-
-/** Suma overclock y emite el evento ready si cruza el tope en este tick. */
-function maybeOverclockReady(
-  state: BattleState,
-  fighter: FighterState,
-  amount: number,
-): void {
+/** Suma overclock con tope y emite el evento ready al cruzar el tope. */
+function gainOverclock(state: BattleState, fighter: FighterState, amount: number): void {
   const before = fighter.overclock;
-  gainOverclock(fighter, amount);
+  fighter.overclock = Math.min(OVERCLOCK_MAX, fighter.overclock + amount);
   if (before < OVERCLOCK_MAX && fighter.overclock >= OVERCLOCK_MAX) {
     state.log.push({
       tick: state.tick,
+      round: state.round,
       type: 'overclock_ready',
       side: fighter.side,
     });
   }
 }
 
-/** Deja que cada lado IA decida y encole su acción (consume RNG en orden). */
-function runAi(state: BattleState): void {
-  for (const side of ['a', 'b'] as Side[]) {
-    if (!state.aiSides[side]) continue;
-    const fighter = state.fighters[side];
-    if (fighter.defeated) continue;
-    const enemy = state.fighters[otherSide(side)];
-    if (enemy.defeated) continue;
-    const available = availableParts(fighter);
-    if (available.length === 0) continue;
-    const decision = decideAction(state.rng, fighter, enemy, available);
-    if (decision) startCharge(state, decision);
+/** Resuelve una habilidad OFENSIVA ('attack'): tirada de hit + crit + daño. */
+function resolveAttackAbility(
+  state: BattleState,
+  fighter: FighterState,
+  ability: AbilityDef,
+  target: Slot,
+): void {
+  const enemy = state.fighters[otherSide(fighter.side)];
+  const action = fighter.stats.actions[ability.slot as 'head' | 'leftArm' | 'rightArm'];
+  if (!action) return;
+  if (enemy.pieces[target].broken) return;
+
+  const evasion = enemy.stats.evasion + enemy.status.evadeBonus;
+  const result = resolveAttack(state.rng, action, fighter.stats.affinities, evasion);
+  if (result.hit) {
+    const dealt = applyDamage(state, enemy.side, target, result.damage);
+    state.log.push({
+      tick: state.tick,
+      round: state.round,
+      type: 'hit',
+      side: fighter.side,
+      part: ability.slot,
+      target,
+      attackType: action.type,
+      damage: dealt,
+      crit: result.crit,
+    });
+    if (dealt > 0) {
+      gainOverclock(state, fighter, dealt * OVERCLOCK_GAIN_DEALT);
+      gainOverclock(state, enemy, dealt * OVERCLOCK_GAIN_TAKEN);
+    }
+  } else {
+    state.log.push({
+      tick: state.tick,
+      round: state.round,
+      type: 'miss',
+      side: fighter.side,
+      part: ability.slot,
+      target,
+      attackType: action.type,
+    });
+  }
+}
+
+/**
+ * Ejecuta una habilidad del lado activo. Valida Cycles/cooldown/rotura/objetivo;
+ * si es inválida, no-op (no consume Cycles). Devuelve true si se ejecutó.
+ */
+function useAbility(state: BattleState, input: UseAbilityInput): boolean {
+  const fighter = state.fighters[input.side];
+  if (fighter.defeated) return false;
+  if (input.side !== state.activeSide) return false;
+  const ability = fighter.abilities[input.slot];
+  if (!ability) return false;
+  if (!canUseAbility(fighter, input.slot, state.cyclesLeft)) return false;
+
+  // Objetivo obligatorio para ofensivas; cae al primer enemigo vivo si falta/roto.
+  let target = input.target;
+  if (ability.needsTarget) {
+    const enemy = state.fighters[otherSide(input.side)];
+    if (!target || enemy.pieces[target].broken) {
+      target = firstAliveEnemy(state, input.side);
+    }
+    if (!target) return false;
+  }
+
+  // Cobra el costo y pone la habilidad en cooldown.
+  state.cyclesLeft -= ability.cost;
+  fighter.cooldowns[input.slot] = ability.cooldown;
+  state.log.push({
+    tick: state.tick,
+    round: state.round,
+    type: 'ability',
+    side: input.side,
+    part: input.slot,
+    target: ability.needsTarget ? target : undefined,
+    attackType: ability.attackType,
+    cycles: state.cyclesLeft,
+  });
+
+  // Despacha por tags (hook de expansión).
+  for (const tag of ability.effectTags) {
+    switch (tag) {
+      case 'attack':
+        if (target) resolveAttackAbility(state, fighter, ability, target);
+        break;
+      case 'guard':
+        // Activa hasta el inicio de mi próximo turno ⇒ cubre la ventana del rival.
+        fighter.status.guardTurns = 1;
+        state.log.push({
+          tick: state.tick,
+          round: state.round,
+          type: 'guard',
+          side: input.side,
+        });
+        break;
+      case 'evade':
+        fighter.status.evadeBonus = EVADE_BONUS;
+        state.log.push({
+          tick: state.tick,
+          round: state.round,
+          type: 'evade',
+          side: input.side,
+        });
+        break;
+      case 'refund':
+        state.cyclesLeft += REFUND_CYCLES;
+        state.log.push({
+          tick: state.tick,
+          round: state.round,
+          type: 'refund',
+          side: input.side,
+          cycles: state.cyclesLeft,
+        });
+        break;
+    }
+  }
+  return true;
+}
+
+/** Primer slot enemigo vivo en orden estable (fallback de objetivo). */
+function firstAliveEnemy(state: BattleState, side: Side): Slot | undefined {
+  const enemy = state.fighters[otherSide(side)];
+  for (const slot of ALL_SLOTS) if (!enemy.pieces[slot].broken) return slot;
+  return undefined;
+}
+
+/**
+ * Libera la Overclock: efecto de CONTROL/UTILIDAD (no daño directo). Aturde al
+ * enemigo 1 turno (sobrecalentado) y concede un escudo propio. Documentado en
+ * COMBAT_V2.md: elegimos stun + escudo (giro táctico "robar el tempo").
+ */
+function releaseOverclock(state: BattleState, side: Side): boolean {
+  const fighter = state.fighters[side];
+  if (fighter.defeated || side !== state.activeSide) return false;
+  if (fighter.overclock < OVERCLOCK_MAX) return false;
+  const enemy = state.fighters[otherSide(side)];
+
+  fighter.overclock = 0;
+  enemy.status.stunnedTurns += OVERCLOCK_STUN_TURNS;
+  fighter.status.shield += OVERCLOCK_SHIELD;
+  state.log.push({
+    tick: state.tick,
+    round: state.round,
+    type: 'overclock_release',
+    side,
+  });
+  return true;
+}
+
+/** Procesa un input del lado activo. Devuelve 'end' si pide terminar el turno. */
+function processInput(state: BattleState, input: CombatInput): 'continue' | 'end' {
+  if (input.side !== state.activeSide) return 'continue';
+  switch (input.kind) {
+    case 'ability':
+      useAbility(state, input);
+      return 'continue';
+    case 'overclock':
+      releaseOverclock(state, input.side);
+      return 'continue';
+    case 'endTurn':
+      return 'end';
+  }
+}
+
+/** Decrementa cooldowns de habilidades del lado al FINAL de su propio turno. */
+function tickCooldowns(fighter: FighterState): void {
+  for (const slot of ALL_SLOTS) {
+    if (fighter.cooldowns[slot] > 0) fighter.cooldowns[slot] -= 1;
   }
 }
 
@@ -414,7 +466,6 @@ function checkOver(state: BattleState): void {
     state.winner = 'a';
     state.loser = 'b';
   } else {
-    // Ambas cabezas caen en el mismo tick (overclock): gana quien conserve HP.
     const aHp = totalHp(state.fighters.a);
     const bHp = totalHp(state.fighters.b);
     if (aHp === bHp) {
@@ -430,7 +481,7 @@ function checkOver(state: BattleState): void {
   }
   const loser = state.loser;
   if (loser) {
-    state.log.push({ tick: state.tick, type: 'defeat', side: loser });
+    state.log.push({ tick: state.tick, round: state.round, type: 'defeat', side: loser });
   }
 }
 
@@ -441,31 +492,94 @@ function totalHp(fighter: FighterState): number {
 }
 
 /**
- * Avanza la simulación EXACTAMENTE un tick de timestep fijo.
- * Orden determinista por tick:
- *   1) consumir inputs encolados (jugador/guion),
- *   2) correr IA (encola más cargas),
- *   3) avanzar medidores y resolver impactos,
- *   4) chequear fin de batalla.
+ * Resuelve EXACTAMENTE un turno del lado activo y avanza al siguiente.
+ * - Si el lado está aturdido (sobrecalentado), pierde el turno (se consume 1 stun).
+ * - Si es IA, decide y ejecuta su jugada (consume RNG en orden fijo).
+ * - Si es jugador/guion, consume la cola `pending` hasta un endTurn o agotarse.
+ * Luego cierra el turno (cooldowns, estados) y pasa el testigo.
  */
 export function tick(state: BattleState): void {
   if (state.over) {
     state.pending = [];
     return;
   }
-  const inputs = state.pending;
-  state.pending = [];
+  const side = state.activeSide;
+  const fighter = state.fighters[side];
 
-  consumeInputs(state, inputs);
-  runAi(state);
-  advanceMeters(state);
+  if (fighter.status.stunnedTurns > 0) {
+    // Turno perdido por sobrecalentamiento.
+    fighter.status.stunnedTurns -= 1;
+    state.log.push({ tick: state.tick, round: state.round, type: 'stun', side });
+    state.pending = [];
+  } else if (state.aiSides[side]) {
+    // Turno de IA: decide una secuencia de acciones para este turno.
+    runAiTurn(state, side);
+  } else {
+    // Turno de jugador/guion: consume la cola de inputs.
+    const inputs = state.pending;
+    state.pending = [];
+    for (const input of inputs) {
+      if (processInput(state, input) === 'end') break;
+      if (state.fighters[otherSide(side)].defeated) break;
+    }
+  }
+
+  endTurn(state);
+}
+
+/** Cierra el turno activo: baja cooldowns/estados, loguea y avanza el testigo. */
+function endTurn(state: BattleState): void {
+  const side = state.activeSide;
+  // Los estados (Guardia/evasión) y cooldowns se cierran al reabrir el turno del
+  // dueño (ver beginTurn): aquí solo cerramos el turno y avanzamos el testigo.
+  state.log.push({ tick: state.tick, round: state.round, type: 'turn_end', side });
+
   checkOver(state);
   state.tick += 1;
+  if (state.over) return;
+
+  // Avanza al siguiente turno de la ronda, o abre una ronda nueva.
+  if (state.orderIndex === 0) {
+    state.orderIndex = 1;
+    beginTurn(state);
+  } else {
+    state.round += 1;
+    beginRound(state);
+    beginTurn(state);
+  }
+}
+
+/** IA: pide una secuencia de acciones y las ejecuta hasta agotar Cycles/plan. */
+function runAiTurn(state: BattleState, side: Side): void {
+  const fighter = state.fighters[side];
+  const enemy = state.fighters[otherSide(side)];
+  // La IA puede encadenar varias acciones mientras le queden Cycles.
+  for (let guard = 0; guard < 8; guard += 1) {
+    if (state.cyclesLeft <= 0 || enemy.defeated || fighter.defeated) break;
+    const action = decideTurn(state.rng, fighter, enemy, state.cyclesLeft);
+    if (!action) break;
+    if (action.kind === 'overclock') {
+      if (!releaseOverclock(state, side)) break;
+      continue;
+    }
+    if (action.kind !== 'ability') break;
+    const used = useAbility(state, action);
+    if (!used) break;
+  }
 }
 
 /** Vista de solo-lectura del estado actual (para la UI). */
 export function getState(state: BattleState): Readonly<BattleState> {
   return state;
+}
+
+/** Info del turno actual para la UI (lado activo + Cycles disponibles). */
+export function currentTurn(state: BattleState): {
+  side: Side;
+  cyclesLeft: number;
+  round: number;
+} {
+  return { side: state.activeSide, cyclesLeft: state.cyclesLeft, round: state.round };
 }
 
 /** Snapshot del HP por pieza de ambos lados. */
@@ -481,36 +595,36 @@ export function finalHpSnapshot(
 }
 
 export interface SimulateOptions {
-  /** Inputs fechados a inyectar por tick (jugador/guion). */
+  /** Inputs fechados a inyectar por TURNO (jugador/guion). */
   inputScript?: ScriptedInput[];
   /** Qué lados controla la IA. Por defecto solo 'b'. */
   aiSides?: Partial<Record<Side, boolean>>;
-  /** Tope de ticks antes de timeout. */
+  /** Tope de turnos antes de timeout. */
   maxTicks?: number;
 }
 
 /**
  * Corre una batalla COMPLETA de forma determinista y headless.
  * Mismo (config.seed, bots, inputScript) ⇒ mismo BattleResult (HP + log).
- * Lo usan los tests y, en Sprint 4, el sistema de fantasmas.
+ * `inputScript[].tick` = índice de turno global en que se inyecta el input.
  */
 export function simulateBattle(
   config: BattleConfig,
   options: SimulateOptions = {},
 ): BattleResult {
   const state = createBattle(config, { aiSides: options.aiSides });
-  const maxTicks = options.maxTicks ?? DEFAULT_MAX_TICKS;
+  const maxTurns = options.maxTicks ?? DEFAULT_MAX_TURNS;
 
-  // Indexa el guion por tick para inyección O(1) amortizada.
-  const byTick = new Map<number, CombatInput[]>();
+  // Indexa el guion por turno para inyección O(1) amortizada.
+  const byTurn = new Map<number, CombatInput[]>();
   for (const scripted of options.inputScript ?? []) {
-    const bucket = byTick.get(scripted.tick);
+    const bucket = byTurn.get(scripted.tick);
     if (bucket) bucket.push(scripted.input);
-    else byTick.set(scripted.tick, [scripted.input]);
+    else byTurn.set(scripted.tick, [scripted.input]);
   }
 
-  while (!state.over && state.tick < maxTicks) {
-    const injected = byTick.get(state.tick);
+  while (!state.over && state.tick < maxTurns) {
+    const injected = byTurn.get(state.tick);
     if (injected) {
       for (const input of injected) state.pending.push(input);
     }
@@ -523,6 +637,7 @@ export function simulateBattle(
     loser: state.loser,
     timedOut,
     ticks: state.tick,
+    rounds: state.round,
     seed: config.seed,
     finalHp: finalHpSnapshot(state),
     log: state.log,

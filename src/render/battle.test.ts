@@ -1,12 +1,12 @@
-// HUD de combate: helper puro meterProgress + smoke test de las funciones de dibujo
-// sobre un BattleState REAL de combate/ (createBattle + unos ticks).
+// HUD de combate por turnos: helper puro cooldownProgress + smoke test de las
+// funciones de dibujo sobre un BattleState REAL de combate/ (createBattle + ticks).
 
 import { describe, expect, it } from 'vitest';
-import { createBattle, tick, type BattleConfig } from '../combate';
+import { createBattle, enqueueInput, tick, type BattleConfig } from '../combate';
 import {
   drawBattle,
   computeBattleHudLayout,
-  meterProgress,
+  cooldownProgress,
 } from './battle';
 import { makeMockCtx, makeTestBot, makeTestNucleo } from './testMocks';
 
@@ -18,22 +18,17 @@ function makeConfig(): BattleConfig {
   return { botA, nucleoA, botB, nucleoB, seed: 42 };
 }
 
-describe('meterProgress (puro)', () => {
-  it('idle ⇒ 0', () => {
-    const r = meterProgress({ slot: 'head', phase: 'idle', elapsedMs: 0 }, 2200, 1800);
-    expect(r).toEqual({ phase: 'idle', frac: 0 });
+describe('cooldownProgress (puro)', () => {
+  it('sin cooldown ⇒ 0', () => {
+    expect(cooldownProgress(0, 2)).toBe(0);
   });
 
-  it('charge ⇒ elapsed/charge clampeado', () => {
-    const r = meterProgress({ slot: 'head', phase: 'charge', elapsedMs: 1100 }, 2200, 1800);
-    expect(r.phase).toBe('charge');
-    expect(r.frac).toBeCloseTo(0.5);
+  it('cooldown parcial ⇒ fracción remaining/total', () => {
+    expect(cooldownProgress(1, 2)).toBeCloseTo(0.5);
   });
 
-  it('cooldown ⇒ elapsed/cooldown clampeado a 1', () => {
-    const r = meterProgress({ slot: 'head', phase: 'cooldown', elapsedMs: 9999 }, 2200, 1800);
-    expect(r.phase).toBe('cooldown');
-    expect(r.frac).toBe(1);
+  it('total 0 ⇒ 0 (sin división por cero)', () => {
+    expect(cooldownProgress(1, 0)).toBe(0);
   });
 });
 
@@ -53,15 +48,16 @@ describe('drawBattle (smoke)', () => {
     const { ctx, calls } = makeMockCtx(800, 480);
     const state = createBattle(makeConfig());
     expect(() => drawBattle(ctx, state)).not.toThrow();
-    // Al menos las pistas de HP/medidores/overclock de ambos lados se dibujan.
     expect(calls.fillRect).toBeGreaterThan(0);
     expect(calls.strokeRect).toBeGreaterThan(0);
   });
 
-  it('dibuja tras avanzar ticks (medidores en charge/cooldown) sin lanzar', () => {
+  it('dibuja tras avanzar un turno (habilidad usada ⇒ cooldown) sin lanzar', () => {
     const { ctx } = makeMockCtx(800, 480);
-    const state = createBattle(makeConfig());
-    for (let i = 0; i < 120; i++) tick(state);
+    const state = createBattle(makeConfig(), { aiSides: { a: false, b: false } });
+    enqueueInput(state, { kind: 'ability', side: state.activeSide, slot: 'head', target: 'head' });
+    enqueueInput(state, { kind: 'endTurn', side: state.activeSide });
+    tick(state);
     expect(() => drawBattle(ctx, state)).not.toThrow();
   });
 

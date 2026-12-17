@@ -38,12 +38,6 @@ const SLOT_LABEL: Record<Slot, string> = {
 /** Las 5 piezas del enemigo como objetivos posibles, en orden estable. */
 const TARGET_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
-const PHASE_LABEL: Record<string, string> = {
-  idle: 'lista',
-  charge: 'cargando',
-  cooldown: 'enfriando',
-};
-
 /**
  * Rival ya resuelto para pelear: su etiqueta, el Opponent (bot + núcleo IA) y la
  * seed del combate. Unifica el camino de presets de IA (S3-3) y de fantasmas
@@ -203,7 +197,7 @@ function ActiveBattle({
     [actions],
   );
 
-  const { canvasRef, view, attack, releaseOverclock, surrender } =
+  const { canvasRef, view, useAbility, releaseOverclock, endTurn, surrender } =
     useBattleController({
       playerBot,
       playerNucleo,
@@ -220,9 +214,9 @@ function ActiveBattle({
 
   const statusText = view.over
     ? resultText(view.winner)
-    : view.canAct
-      ? 'Tu turno: elige una parte y apunta.'
-      : 'Cargando… espera a que una parte quede lista.';
+    : view.playerTurn
+      ? `Tu turno (ronda ${view.round}): tienes ${view.cycles} Cycles.`
+      : 'Turno del rival…';
 
   return (
     <section className="screen screen--left">
@@ -243,6 +237,10 @@ function ActiveBattle({
         <div className="card-row">
           <span className="label">Estado</span>
           <span className="value">{statusText}</span>
+        </div>
+        <div className="card-row">
+          <span className="label">Cycles</span>
+          <span className="value value--mono">{view.cycles}</span>
         </div>
       </div>
 
@@ -271,30 +269,40 @@ function ActiveBattle({
             </div>
           </div>
 
-          {/* Partes accionables del jugador con su estado de medidor. */}
+          {/* Habilidades del jugador: costo en Cycles + cooldown. */}
           <div className="card">
-            <h3 className="card-title">Tus partes</h3>
+            <h3 className="card-title">Habilidades</h3>
             <div className="part-options">
-              {view.parts.map((p) => (
+              {view.abilities.map((ab) => (
                 <button
-                  key={p.slot}
+                  key={ab.slot}
                   type="button"
                   className="part-btn"
-                  disabled={!p.ready || !effectiveTarget}
-                  onClick={() =>
-                    effectiveTarget && attack(p.slot, effectiveTarget)
-                  }
+                  disabled={!ab.usable || (ab.needsTarget && !effectiveTarget)}
+                  onClick={() => {
+                    if (ab.needsTarget) {
+                      if (effectiveTarget) useAbility(ab.slot, effectiveTarget);
+                    } else {
+                      // Las habilidades de utilidad (Guardia/Reposición) no apuntan;
+                      // el objetivo se ignora en el motor.
+                      useAbility(ab.slot, effectiveTarget ?? ab.slot);
+                    }
+                  }}
                 >
-                  <span className="part-name">{SLOT_LABEL[p.slot]}</span>
+                  <span className="part-name">{ab.name}</span>
                   <span className="part-meta">
-                    {p.broken ? 'rota' : (PHASE_LABEL[p.phase] ?? p.phase)}
+                    {ab.broken
+                      ? 'rota'
+                      : ab.cooldown > 0
+                        ? `cooldown ${ab.cooldown}`
+                        : `${ab.cost} Cycles`}
                   </span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Overclock: habilitada solo con el medidor lleno. */}
+          {/* Overclock: efecto de control, habilitado solo con el medidor lleno. */}
           <div className="card">
             <button
               type="button"
@@ -303,6 +311,18 @@ function ActiveBattle({
               onClick={releaseOverclock}
             >
               Overclock {Math.round(view.overclock)}/100
+            </button>
+          </div>
+
+          {/* Terminar turno: resuelve la jugada y deja actuar a la IA. */}
+          <div className="card">
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={!view.playerTurn}
+              onClick={endTurn}
+            >
+              Terminar turno
             </button>
           </div>
 

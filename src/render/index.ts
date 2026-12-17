@@ -27,15 +27,15 @@ export type { Rect, BotLayout } from './layout';
 export { drawBot } from './bot';
 export type { DrawBotOptions } from './bot';
 
-// --- HUD de combate (lee el BattleState de combate/). ---
+// --- HUD de combate por turnos (lee el BattleState de combate/). ---
 export {
   drawBattle,
   drawFighterHud,
   drawPieceHpBar,
-  drawMeter,
+  drawAbility,
   drawOverclock,
   computeBattleHudLayout,
-  meterProgress,
+  cooldownProgress,
   HUD_COLORS,
 } from './battle';
 export type {

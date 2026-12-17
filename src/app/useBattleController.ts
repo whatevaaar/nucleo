@@ -1,30 +1,28 @@
-// useBattleController.ts — controlador React de la pantalla de Combate en vivo.
+// useBattleController.ts — controlador React de la pantalla de Combate POR TURNOS.
 //
-// Orquesta la batalla en TIEMPO REAL sobre el motor determinista de combate/:
+// Orquesta la batalla por turnos sobre el motor determinista de combate/:
 //   - crea la batalla (createBattle) con el bot del jugador (lado 'a') y el
-//     enemigo (lado 'b', marcado como IA),
-//   - conduce la sim con requestAnimationFrame + createFixedLoop: cada frame del
-//     reloj real avanza TANTOS ticks fijos como quepan en el tiempo transcurrido,
-//   - dibuja cada frame con drawBattle sobre un <canvas>,
-//   - expone la vista para la UI (medidores propios, overclock, fin de batalla),
-//   - al terminar, ensambla el BattleResult y lo entrega al store existente.
+//     enemigo (lado 'b', IA),
+//   - en el turno del jugador: encola habilidades (gastan Cycles) / Overclock y,
+//     al pulsar "Terminar turno", avanza UN turno (tick) y resuelve la jugada,
+//   - cuando le toca a la IA, avanza su turno automáticamente (tick),
+//   - redibuja el HUD con drawBattle tras cada cambio,
+//   - al terminar, entrega el BattleState al store (buildBattleResult).
 //
-// Capa app/UI: AQUÍ SÍ se permite Date.now()/performance.now() y rAF (reloj real).
-// La sim pura sigue siendo determinista por inputs+seed; el reloj solo decide
-// CUÁNTOS ticks correr, no su contenido.
+// Capa app/UI: la sim sigue siendo determinista por inputs+seed. No hay reloj en
+// la lógica de combate: el ritmo es "una decisión por turno" (lento y pensado).
 // Comentarios en español; identificadores en inglés.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Bot, Nucleo, Slot } from '../shared';
-import { createFixedLoop, createInputQueue } from '../shared';
-import type {
-  ActionableSlot,
-  BattleState,
-  CombatInput,
-  MeterPhase,
-  Side,
+import type { BattleState, Side } from '../combate';
+import {
+  createBattle,
+  currentTurn,
+  enqueueInput,
+  getState,
+  tick,
 } from '../combate';
-import { createBattle, enqueueInput, getState, tick } from '../combate';
 import { drawBattle } from '../render';
 import { attackInputFor, buildBattleResult } from './opponents';
 
@@ -32,40 +30,45 @@ import { attackInputFor, buildBattleResult } from './opponents';
 const PLAYER_SIDE: Side = 'a';
 const ENEMY_SIDE: Side = 'b';
 
-/** Partes accionables en orden estable para la UI. */
-const ACTIONABLE_SLOTS: readonly ActionableSlot[] = [
-  'head',
-  'leftArm',
-  'rightArm',
-];
-/** Las 5 piezas en orden estable (objetivos posibles). */
+/** Las 5 piezas en orden estable (objetivos y habilidades). */
 const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** Overclock máxima (el motor la topa a 100). */
 const OVERCLOCK_MAX = 100;
 
-/** Vista por parte accionable del jugador, lista para pintar botones. */
-export interface PartView {
-  slot: ActionableSlot;
-  phase: MeterPhase;
-  /** true si la pieza está rota (no puede accionar). */
+/** Vista por habilidad del jugador, lista para pintar botones. */
+export interface AbilityView {
+  slot: Slot;
+  /** Nombre legible de la habilidad (de la AbilityDef). */
+  name: string;
+  /** Costo en Cycles. */
+  cost: number;
+  /** Turnos de cooldown restantes (0 = lista). */
+  cooldown: number;
+  /** true si la pieza está rota (sin habilidad). */
   broken: boolean;
-  /** true si la parte puede accionarse YA (idle, no rota, con acción). */
-  ready: boolean;
+  /** true si requiere elegir objetivo (ofensiva). */
+  needsTarget: boolean;
+  /** true si puede usarse YA (no rota, sin cooldown, con Cycles suficientes). */
+  usable: boolean;
 }
 
 /** Vista completa que la pantalla consume para renderizar la UI (no el canvas). */
 export interface BattleView {
-  /** Partes accionables del jugador con su estado de medidor. */
-  parts: PartView[];
+  /** Ronda actual (1-based). */
+  round: number;
+  /** true si es el turno del jugador. */
+  playerTurn: boolean;
+  /** Cycles disponibles del jugador en su turno. */
+  cycles: number;
+  /** Habilidades del jugador con su estado. */
+  abilities: AbilityView[];
   /** Piezas enemigas vivas (objetivos válidos para apuntar). */
   enemyTargets: Slot[];
   /** Overclock del jugador 0..100. */
   overclock: number;
   /** true cuando la overclock está llena y puede liberarse. */
   overclockReady: boolean;
-  /** true si el jugador tiene al menos una parte lista (es "su turno" de actuar). */
-  canAct: boolean;
   /** true cuando la batalla terminó (victoria/derrota/abandono). */
   over: boolean;
   /** 'a' si ganó el jugador, 'b' si ganó la IA, null si empate/sin desenlace. */
@@ -85,12 +88,14 @@ export interface UseBattleControllerArgs {
 export interface BattleController {
   /** Ref a conectar al <canvas> donde se dibuja el HUD. */
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
-  /** Vista reactiva para la UI (se refresca varias veces por segundo). */
+  /** Vista reactiva para la UI. */
   view: BattleView;
-  /** Encola una acción del jugador: parte propia → pieza objetivo del enemigo. */
-  attack: (part: ActionableSlot, target: Slot) => void;
-  /** Libera la overclock del jugador (si está llena). */
+  /** Encola una habilidad del jugador: pieza propia → pieza objetivo del enemigo. */
+  useAbility: (slot: Slot, target: Slot) => void;
+  /** Encola la liberación de Overclock del jugador (si está llena). */
   releaseOverclock: () => void;
+  /** Termina el turno del jugador: resuelve su jugada y deja actuar a la IA. */
+  endTurn: () => void;
   /** Rinde la batalla: la marca terminada con la IA como ganadora y finaliza. */
   surrender: () => void;
 }
@@ -99,63 +104,98 @@ export interface BattleController {
 function deriveView(battle: BattleState): BattleView {
   const player = battle.fighters[PLAYER_SIDE];
   const enemy = battle.fighters[ENEMY_SIDE];
+  const turn = currentTurn(battle);
+  const playerTurn = !battle.over && turn.side === PLAYER_SIDE;
+  const cycles = playerTurn ? turn.cyclesLeft : 0;
 
-  const parts: PartView[] = ACTIONABLE_SLOTS.map((slot) => {
-    const meter = player.meters[slot];
+  const abilities: AbilityView[] = ALL_SLOTS.flatMap((slot) => {
+    const ability = player.abilities[slot];
+    if (!ability) return [];
     const piece = player.pieces[slot];
-    const action = player.stats.actions[slot];
-    const ready = meter.phase === 'idle' && !piece.broken && !!action;
-    return { slot, phase: meter.phase, broken: piece.broken, ready };
+    const cooldown = player.cooldowns[slot];
+    const usable =
+      playerTurn && !piece.broken && cooldown <= 0 && cycles >= ability.cost;
+    return [
+      {
+        slot,
+        name: ability.name,
+        cost: ability.cost,
+        cooldown,
+        broken: piece.broken,
+        needsTarget: ability.needsTarget,
+        usable,
+      },
+    ];
   });
 
   const enemyTargets = ALL_SLOTS.filter((s) => !enemy.pieces[s].broken);
-  const overclockReady = player.overclock >= OVERCLOCK_MAX;
+  const overclockReady = playerTurn && player.overclock >= OVERCLOCK_MAX;
 
   return {
-    parts,
+    round: turn.round,
+    playerTurn,
+    cycles,
+    abilities,
     enemyTargets,
     overclock: player.overclock,
     overclockReady,
-    canAct: parts.some((p) => p.ready),
     over: battle.over,
     winner: battle.winner,
   };
 }
 
 /**
- * Controlador de la batalla en vivo. Crea la sim una sola vez (por seed/bots),
- * la conduce con rAF + loop fijo, pinta el canvas y publica la vista para la UI.
+ * Controlador de la batalla por turnos. Crea la sim una sola vez (por seed/bots)
+ * y la avanza turno a turno; cuando toca a la IA, auto-avanza hasta que el turno
+ * vuelva al jugador o termine la batalla. Redibuja el canvas tras cada cambio.
  */
 export function useBattleController(
   args: UseBattleControllerArgs,
 ): BattleController {
-  const {
-    playerBot,
-    playerNucleo,
-    enemyBot,
-    enemyNucleo,
-    seed,
-    onFinished,
-  } = args;
+  const { playerBot, playerNucleo, enemyBot, enemyNucleo, seed, onFinished } = args;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  // La sim es mutable y vive fuera del ciclo de render de React (en refs): el
-  // motor avanza por ticks y solo volcamos una VISTA al estado de React.
   const battleRef = useRef<BattleState | null>(null);
-  // Cola de inputs que el loop drena en el PRÓXIMO tick (orden FIFO estable).
-  const queueRef = useRef(createInputQueue<CombatInput>());
-  // Guarda onFinished en una ref para no reiniciar el efecto si cambia la identidad.
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
-  // Evita entregar el resultado más de una vez.
   const deliveredRef = useRef(false);
 
   const [view, setView] = useState<BattleView>(() => emptyView());
 
-  // --- Arranque de la batalla + loop en tiempo real ----------------------
+  /** Redibuja el HUD en el canvas desde el estado actual. */
+  const redraw = useCallback(() => {
+    const battle = battleRef.current;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (battle && ctx) {
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      drawBattle(ctx, getState(battle));
+    }
+  }, []);
+
+  /** Publica la vista + redibuja + entrega el resultado si terminó. */
+  const sync = useCallback(() => {
+    const battle = battleRef.current;
+    if (!battle) return;
+    setView(deriveView(battle));
+    redraw();
+    if (battle.over && !deliveredRef.current) {
+      deliveredRef.current = true;
+      onFinishedRef.current(battle);
+    }
+  }, [redraw]);
+
+  /** Avanza turnos de IA hasta que vuelva al jugador o termine. */
+  const advanceAiTurns = useCallback((battle: BattleState) => {
+    let guard = 0;
+    while (!battle.over && battle.activeSide === ENEMY_SIDE && guard < 64) {
+      tick(battle);
+      guard += 1;
+    }
+  }, []);
+
+  // --- Arranque de la batalla ------------------------------------------------
   useEffect(() => {
-    // 1) Crear la batalla: jugador = lado 'a' (manual), enemigo = lado 'b' (IA).
     const battle = createBattle(
       {
         botA: playerBot,
@@ -168,104 +208,62 @@ export function useBattleController(
     );
     battleRef.current = battle;
     deliveredRef.current = false;
-
-    // 2) Loop de timestep fijo: en cada paso, drena la cola de inputs del jugador
-    //    hacia el motor y avanza EXACTAMENTE un tick determinista.
-    const queue = queueRef.current;
-    const loop = createFixedLoop<CombatInput>({
-      step: (inputs) => {
-        for (const input of inputs) enqueueInput(battle, input);
-        tick(battle);
-      },
-      queue,
-    });
-
-    let raf = 0;
-    let last = performance.now();
-
-    const finishIfOver = (): void => {
-      if (battle.over && !deliveredRef.current) {
-        deliveredRef.current = true;
-        onFinishedRef.current(battle);
-      }
-    };
-
-    const frame = (nowMs: number): void => {
-      const elapsed = nowMs - last;
-      last = nowMs;
-      // Avanza tantos ticks fijos como quepan en el tiempo real transcurrido.
-      // El loop topa el excedente para evitar la "espiral de la muerte".
-      if (!battle.over) loop.advance(elapsed);
-
-      // Dibuja el HUD del estado actual.
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-        drawBattle(ctx, getState(battle));
-      }
-
-      // Publica la vista para la UI (barata: objeto plano derivado del estado).
-      setView(deriveView(battle));
-      finishIfOver();
-
-      // Sigue animando hasta que termine (un frame extra tras over para pintar fin).
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-
-    // 3) Limpieza: cancela el rAF al desmontar (sin fugas).
-    return () => {
-      cancelAnimationFrame(raf);
-    };
-    // Reinicia SOLO si cambian los bots/seed (una batalla por combate).
+    // Si por iniciativa arranca la IA, que juegue hasta cederle el turno al jugador.
+    advanceAiTurns(battle);
+    sync();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerBot, playerNucleo, enemyBot, enemyNucleo, seed]);
 
-  // --- Inputs del jugador -------------------------------------------------
-  const attack = useCallback((part: ActionableSlot, target: Slot) => {
-    const battle = battleRef.current;
-    if (!battle || battle.over) return;
-    queueRef.current.push(attackInputFor(part, target, PLAYER_SIDE));
-  }, []);
+  // --- Inputs del jugador ----------------------------------------------------
+  const useAbility = useCallback(
+    (slot: Slot, target: Slot) => {
+      const battle = battleRef.current;
+      if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
+      enqueueInput(battle, attackInputFor(slot, target, PLAYER_SIDE));
+      sync();
+    },
+    [sync],
+  );
 
   const releaseOverclock = useCallback(() => {
     const battle = battleRef.current;
-    if (!battle || battle.over) return;
-    queueRef.current.push({ kind: 'overclock', side: PLAYER_SIDE });
-  }, []);
+    if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
+    enqueueInput(battle, { kind: 'overclock', side: PLAYER_SIDE });
+    sync();
+  }, [sync]);
 
-  // --- Rendición: fuerza fin con la IA como ganadora y entrega el resultado -
+  const endTurn = useCallback(() => {
+    const battle = battleRef.current;
+    if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
+    // Cierra el turno del jugador (resuelve su cola) y deja jugar a la IA.
+    enqueueInput(battle, { kind: 'endTurn', side: PLAYER_SIDE });
+    tick(battle);
+    advanceAiTurns(battle);
+    sync();
+  }, [sync, advanceAiTurns]);
+
   const surrender = useCallback(() => {
     const battle = battleRef.current;
     if (!battle || battle.over) return;
-    // Marca la batalla terminada: el jugador abandona ⇒ gana la IA ('b').
     battle.over = true;
     battle.winner = ENEMY_SIDE;
     battle.loser = PLAYER_SIDE;
-    setView(deriveView(battle));
-    if (!deliveredRef.current) {
-      deliveredRef.current = true;
-      onFinishedRef.current(battle);
-    }
-  }, []);
+    sync();
+  }, [sync]);
 
-  return { canvasRef, view, attack, releaseOverclock, surrender };
+  return { canvasRef, view, useAbility, releaseOverclock, endTurn, surrender };
 }
 
-/** Vista inicial vacía (antes de que el primer frame derive la real). */
+/** Vista inicial vacía (antes de que el primer sync derive la real). */
 function emptyView(): BattleView {
   return {
-    parts: ACTIONABLE_SLOTS.map((slot) => ({
-      slot,
-      phase: 'idle' as MeterPhase,
-      broken: false,
-      ready: false,
-    })),
+    round: 1,
+    playerTurn: false,
+    cycles: 0,
+    abilities: [],
     enemyTargets: [...ALL_SLOTS],
     overclock: 0,
     overclockReady: false,
-    canAct: false,
     over: false,
     winner: null,
   };

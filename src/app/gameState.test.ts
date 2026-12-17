@@ -211,6 +211,7 @@ describe('gameReducer — applyBattleResult', () => {
     loser: 'b',
     timedOut: false,
     ticks: 100,
+    rounds: 50,
     seed: 777,
     finalHp: {
       a: { head: 50, torso: 60, leftArm: 30, rightArm: 28, legs: 40 },

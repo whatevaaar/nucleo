@@ -14,11 +14,10 @@ import type { Bot, Nucleo, Part, Slot } from '../shared';
 import { createNucleo } from '../nucleo';
 import { buildBot, createPart } from '../taller';
 import type {
-  ActionableSlot,
-  AttackInput,
   BattleResult,
   BattleState,
   Side,
+  UseAbilityInput,
 } from '../combate';
 import { finalHpSnapshot, getState } from '../combate';
 
@@ -89,17 +88,17 @@ export function makeOpponentFromPreset(preset: OpponentPreset): Opponent {
 }
 
 /**
- * Mapea un toque del jugador (parte propia + pieza objetivo del enemigo) al
- * AttackInput que consume el motor. El `side` del jugador es siempre 'a'
- * (el enemigo, 'b', está marcado como IA en createBattle). El `type` se omite:
- * el motor usa el tipo nativo de la pieza (coincide con la acción efectiva).
+ * Mapea un toque del jugador (habilidad de una pieza propia + pieza objetivo del
+ * enemigo) al UseAbilityInput que consume el motor por turnos. El `side` del
+ * jugador es 'a' por defecto (el enemigo, 'b', es IA en createBattle). El tipo de
+ * ataque lo resuelve la AbilityDef de la pieza; aquí solo va la intención.
  */
 export function attackInputFor(
-  part: ActionableSlot,
+  slot: Slot,
   target: Slot,
   side: Side = 'a',
-): AttackInput {
-  return { kind: 'attack', side, part, target };
+): UseAbilityInput {
+  return { kind: 'ability', side, slot, target };
 }
 
 /**
@@ -120,6 +119,7 @@ export function buildBattleResult(battle: BattleState): BattleResult {
     // Si el motor no declaró fin (over=false), lo tratamos como timeout/abandono.
     timedOut: !state.over,
     ticks: state.tick,
+    rounds: state.round,
     seed: state.seed,
     finalHp: finalHpSnapshot(battle),
     log: state.log,

@@ -1,26 +1,21 @@
-// render/battle.ts — HUD de combate (Canvas2D).
+// render/battle.ts — HUD de combate POR TURNOS (Canvas2D).
 // Dibuja, LEYENDO el estado stateful de combate (combate/ BattleState):
-//   - barras de HP por pieza de ambos bots,
-//   - medidores de carga/enfriamiento por parte accionable,
-//   - el medidor de overclock.
+//   - barras de HP por pieza de ambos bots (5 piezas),
+//   - estado de cada HABILIDAD (lista / en cooldown / rota),
+//   - el medidor de overclock, y un marcador de Guardia/escudo activos.
 //
 // Framework-agnóstico: recibe el ctx, LEE el estado, NO muta ni calcula lógica
 // de juego (toda la sim vive en combate/). La matemática de fracción/layout es
 // pura y vive en layout.ts.
 
 import type { Slot } from '../shared';
-import type {
-  BattleState,
-  FighterState,
-  ActionableSlot,
-  MeterState,
-} from '../combate';
+import type { BattleState, FighterState } from '../combate';
 import { fraction, barFillRect, type Rect } from './layout';
 
-/** Orden estable de piezas para dibujar sus barras de HP. */
+/** Orden estable de piezas para dibujar sus barras de HP (las 5). */
 const HP_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
-/** Orden estable de partes accionables para dibujar sus medidores. */
-const METER_SLOTS: readonly ActionableSlot[] = ['head', 'leftArm', 'rightArm'];
+/** Orden estable de slots con habilidad para dibujar su estado (las 5). */
+const ABILITY_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs', 'torso'];
 
 /** Colores del HUD (constantes de render, independientes de la paleta del bot). */
 export const HUD_COLORS = {
@@ -29,11 +24,12 @@ export const HUD_COLORS = {
   hp: '#4caf50',
   hpLow: '#e53935',
   broken: '#555555',
-  charge: '#ffb300',
+  ready: '#ffb300',
   cooldown: '#5c6bc0',
   idle: '#37474f',
   overclock: '#ff4081',
   overclockReady: '#ffd740',
+  guard: '#26c6da',
   text: '#eeeeee',
 } as const;
 
@@ -41,8 +37,8 @@ export const HUD_COLORS = {
 export interface FighterHudLayout {
   /** Barras de HP por pieza (una por slot). */
   hpBars: Record<Slot, Rect>;
-  /** Medidores por parte accionable. */
-  meters: Record<ActionableSlot, Rect>;
+  /** Barras de estado de habilidad por slot (lista/cooldown). */
+  abilities: Record<Slot, Rect>;
   /** Barra de overclock. */
   overclock: Rect;
 }
@@ -64,7 +60,7 @@ export function computeBattleHudLayout(
 ): BattleHudLayout {
   const pad = Math.round(canvasWidth * 0.03);
   const panelW = canvasWidth * 0.42;
-  const barH = Math.max(8, Math.round(canvasHeight * 0.035));
+  const barH = Math.max(8, Math.round(canvasHeight * 0.03));
   const gap = Math.round(barH * 0.5);
 
   const panel = (originX: number): FighterHudLayout => {
@@ -76,12 +72,12 @@ export function computeBattleHudLayout(
     };
     const hpBars = {} as Record<Slot, Rect>;
     for (const slot of HP_SLOTS) hpBars[slot] = track();
-    y += gap; // separador entre HP y medidores.
-    const meters = {} as Record<ActionableSlot, Rect>;
-    for (const slot of METER_SLOTS) meters[slot] = track();
+    y += gap; // separador entre HP y habilidades.
+    const abilities = {} as Record<Slot, Rect>;
+    for (const slot of ABILITY_SLOTS) abilities[slot] = track();
     y += gap;
     const overclock = track();
-    return { hpBars, meters, overclock };
+    return { hpBars, abilities, overclock };
   };
 
   return {
@@ -131,50 +127,43 @@ export function drawPieceHpBar(
 }
 
 /**
- * Fracción de progreso de un medidor dado su fase y los tiempos efectivos.
- * Puro: en CHARGE avanza elapsed/charge; en COOLDOWN avanza elapsed/cooldown;
- * en IDLE es 0. Devuelve también la fase para elegir color.
+ * Progreso de cooldown de una habilidad (puro): 0 = lista; 1 = recién usada.
+ * `remaining` turnos / `total` turnos del cooldown de la AbilityDef.
  */
-export function meterProgress(
-  meter: MeterState,
-  chargeMs: number,
-  cooldownMs: number,
-): { phase: MeterState['phase']; frac: number } {
-  switch (meter.phase) {
-    case 'charge':
-      return { phase: 'charge', frac: fraction(meter.elapsedMs, chargeMs) };
-    case 'cooldown':
-      return { phase: 'cooldown', frac: fraction(meter.elapsedMs, cooldownMs) };
-    default:
-      return { phase: 'idle', frac: 0 };
-  }
+export function cooldownProgress(remaining: number, total: number): number {
+  if (remaining <= 0) return 0;
+  if (total <= 0) return 0;
+  return fraction(remaining, total);
 }
 
 /**
- * Dibuja el medidor de UNA parte accionable, leyendo MeterState + los tiempos
- * efectivos (charge/cooldown) de los stats congelados del combatiente.
- * Color por fase: carga=ámbar, enfriamiento=azul, idle=pista vacía.
+ * Dibuja el estado de UNA habilidad: pista llena (lista) si no está en cooldown
+ * ni rota; parcial azul según los turnos de cooldown restantes; "broken" si la
+ * pieza está rota o no tiene habilidad.
  */
-export function drawMeter(
+export function drawAbility(
   ctx: CanvasRenderingContext2D,
   fighter: FighterState,
-  slot: ActionableSlot,
+  slot: Slot,
   track: Rect,
 ): void {
   drawTrack(ctx, track);
-  const action = fighter.stats.actions[slot];
-  // Sin acción efectiva (pieza rota/ausente) ⇒ solo la pista vacía.
-  if (!action) return;
-  const meter = fighter.meters[slot];
-  const { phase, frac } = meterProgress(meter, action.charge, action.cooldown);
-  if (phase === 'idle') return;
-  const color = phase === 'charge' ? HUD_COLORS.charge : HUD_COLORS.cooldown;
-  drawFill(ctx, track, frac, color);
+  const ability = fighter.abilities[slot];
+  const piece = fighter.pieces[slot];
+  if (!ability || piece.broken) {
+    drawFill(ctx, track, 1, HUD_COLORS.broken);
+    return;
+  }
+  const remaining = fighter.cooldowns[slot];
+  if (remaining > 0) {
+    drawFill(ctx, track, cooldownProgress(remaining, ability.cooldown), HUD_COLORS.cooldown);
+    return;
+  }
+  drawFill(ctx, track, 1, HUD_COLORS.ready);
 }
 
 /**
- * Dibuja la barra de overclock de un combatiente (0..100). Al estar llena
- * usa el color "ready" para señalar que se puede liberar.
+ * Dibuja la barra de overclock de un combatiente (0..100). Llena ⇒ color "ready".
  */
 export function drawOverclock(
   ctx: CanvasRenderingContext2D,
@@ -185,6 +174,11 @@ export function drawOverclock(
   const frac = fraction(fighter.overclock, 100);
   const color = frac >= 1 ? HUD_COLORS.overclockReady : HUD_COLORS.overclock;
   drawFill(ctx, track, frac, color);
+  // Marcador de Guardia activa: una franja aguamarina sobre la barra de overclock.
+  if (fighter.status.guardTurns > 0 || fighter.status.shield > 0) {
+    ctx.fillStyle = HUD_COLORS.guard;
+    ctx.fillRect(track.x, track.y, track.width, Math.max(2, track.height * 0.2));
+  }
 }
 
 /** Dibuja el panel completo de HUD de UN combatiente. */
@@ -196,16 +190,16 @@ export function drawFighterHud(
   for (const slot of HP_SLOTS) {
     drawPieceHpBar(ctx, fighter.pieces[slot], layout.hpBars[slot]);
   }
-  for (const slot of METER_SLOTS) {
-    drawMeter(ctx, fighter, slot, layout.meters[slot]);
+  for (const slot of ABILITY_SLOTS) {
+    drawAbility(ctx, fighter, slot, layout.abilities[slot]);
   }
   drawOverclock(ctx, fighter, layout.overclock);
 }
 
 /**
  * Dibuja el HUD de combate COMPLETO (ambos lados) a partir del BattleState.
- * Lee: fighters.a/b → pieces[*].{hp,maxHp,broken}, meters[*].{phase,elapsedMs},
- * stats.actions[*].{charge,cooldown}, overclock. No muta el estado.
+ * Lee: fighters.a/b → pieces[*].{hp,maxHp,broken}, abilities/cooldowns, status,
+ * overclock. No muta el estado.
  *
  * @param layout Layout opcional; si se omite se calcula del tamaño del canvas.
  */

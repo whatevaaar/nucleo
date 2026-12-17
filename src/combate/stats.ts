@@ -44,6 +44,27 @@ export function deriveEvasion(bot: Bot): number {
   return legs?.mobility?.evasion ?? 0;
 }
 
+/** Base de Velocidad/iniciativa para un bot sin piernas (desempate neutro). */
+export const BASE_SPEED = 50;
+
+/**
+ * Deriva la Velocidad/iniciativa (combate por turnos). Las piernas la gobiernan:
+ * mayor evasión y menor chargeMod (piernas más ágiles) ⇒ más Velocidad. Es un
+ * valor de orden (no de tiempo): quien tenga más actúa primero cada ronda.
+ * Determinista y entero para un desempate estable.
+ */
+export function deriveSpeed(bot: Bot): number {
+  const legs = bot.parts.legs;
+  if (!legs?.mobility) return BASE_SPEED;
+  // Piernas ágiles (chargeMod negativo) y evasivas suben la iniciativa.
+  return Math.round(BASE_SPEED + legs.mobility.evasion - legs.mobility.chargeMod);
+}
+
+/** Deriva la armadura del torso (reduce daño recibido; potencia la Guardia). */
+export function deriveArmor(bot: Bot): number {
+  return bot.parts.torso?.armor?.armor ?? 0;
+}
+
 /**
  * Deriva la acción efectiva de una pieza accionable, aplicando:
  * - modificadores de piernas (charge/cooldown),
@@ -89,9 +110,11 @@ export function deriveEffectiveStats(bot: Bot, nucleo: Nucleo): EffectiveStats {
   }
   return {
     evasion: deriveEvasion(bot),
+    speed: deriveSpeed(bot),
     // Copia defensiva para que la sim no mute el núcleo.
     affinities: { ...nucleo.affinities },
     actions,
+    armor: deriveArmor(bot),
     lowEnergy: isLowEnergy(nucleo.energy),
   };
 }

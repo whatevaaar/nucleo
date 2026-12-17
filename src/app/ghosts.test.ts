@@ -35,9 +35,9 @@ function makePlayer(seed = 0x7357) {
 /** Guion corto de inputs del jugador (ataques fechados, deterministas). */
 function sampleScript(): ScriptedInput[] {
   return [
-    { tick: 0, input: { kind: 'attack', side: 'a', part: 'head', target: 'head' } },
-    { tick: 30, input: { kind: 'attack', side: 'a', part: 'leftArm', target: 'head' } },
-    { tick: 60, input: { kind: 'attack', side: 'a', part: 'rightArm', target: 'head' } },
+    { tick: 0, input: { kind: 'ability', side: 'a', slot: 'head', target: 'head' } },
+    { tick: 2, input: { kind: 'ability', side: 'a', slot: 'leftArm', target: 'head' } },
+    { tick: 4, input: { kind: 'ability', side: 'a', slot: 'rightArm', target: 'head' } },
   ];
 }
 
@@ -168,8 +168,8 @@ describe('replayGhostBattle / verifyGhostReplay — replay determinista', () => 
     const ghost = SAMPLE_GHOSTS[1];
     const base = replayGhostBattle(bot, nucleo, ghost, sampleScript());
     const otherScript: ScriptedInput[] = [
-      { tick: 0, input: { kind: 'attack', side: 'a', part: 'head', target: 'legs' } },
-      { tick: 10, input: { kind: 'attack', side: 'a', part: 'leftArm', target: 'legs' } },
+      { tick: 0, input: { kind: 'ability', side: 'a', slot: 'head', target: 'legs' } },
+      { tick: 1, input: { kind: 'ability', side: 'a', slot: 'leftArm', target: 'legs' } },
     ];
     const other = replayGhostBattle(bot, nucleo, ghost, otherScript);
     expect(battleResultsEqual(base, other)).toBe(false);
