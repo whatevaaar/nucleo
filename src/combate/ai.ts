@@ -15,14 +15,17 @@ import type {
 /** Slots objetivo preferidos según el temperamento. */
 const TARGET_PRIORITY: Record<FighterState['temperament'], Slot[]> = {
   // Agresivo: va directo a la cabeza (victoria rápida).
-  aggressive: ['head', 'rightArm', 'leftArm', 'legs'],
+  aggressive: ['head', 'rightArm', 'leftArm', 'torso', 'legs'],
   // Defensivo: desarma primero (brazos), deja la cabeza para el final.
-  defensive: ['rightArm', 'leftArm', 'legs', 'head'],
+  defensive: ['rightArm', 'leftArm', 'legs', 'torso', 'head'],
   // Balanceado: neutraliza ofensiva y luego remata.
-  balanced: ['rightArm', 'head', 'leftArm', 'legs'],
+  balanced: ['rightArm', 'head', 'leftArm', 'torso', 'legs'],
   // Errático: el orden lo decide el RNG (ver pickTargetErratic).
-  erratic: ['head', 'rightArm', 'leftArm', 'legs'],
+  erratic: ['head', 'rightArm', 'leftArm', 'torso', 'legs'],
 };
+
+/** Todas las piezas en orden estable (para tiradas de objetivo del errático). */
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /**
  * Probabilidad de que el errático ignore su prioridad y apunte al azar.
@@ -53,9 +56,7 @@ export function pickTarget(
     const noise = erraticNoise(self.bond);
     if (rng() < noise) {
       // Tira entre las piezas vivas uniformemente.
-      const alive = (['head', 'leftArm', 'rightArm', 'legs'] as Slot[]).filter(
-        (s) => !enemy.pieces[s].broken,
-      );
+      const alive = ALL_SLOTS.filter((s) => !enemy.pieces[s].broken);
       if (alive.length === 0) return undefined;
       return alive[intRange(rng, 0, alive.length - 1)];
     }

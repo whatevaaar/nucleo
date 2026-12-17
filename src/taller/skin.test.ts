@@ -19,7 +19,7 @@ describe('generateSkin', () => {
   it('índices dentro del rango de variantes y paleta de la lista', () => {
     for (const seed of [0, 1, 7, 42, 100, 2 ** 31]) {
       const s = generateSkin(seed);
-      for (const idx of [s.headIdx, s.bodyIdx, s.armsIdx, s.legsIdx]) {
+      for (const idx of [s.headIdx, s.bodyIdx, s.torsoIdx, s.armsIdx, s.legsIdx]) {
         expect(idx).toBeGreaterThanOrEqual(0);
         expect(idx).toBeLessThan(SPRITE_VARIANTS_PER_PART);
         expect(Number.isInteger(idx)).toBe(true);

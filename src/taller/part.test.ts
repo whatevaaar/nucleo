@@ -5,7 +5,7 @@ import type { Slot } from '../shared';
 import { createPart, createPartFromArchetype } from './part';
 import { ARCHETYPES_BY_SLOT, ARCHETYPE_BY_ID, isLegsArchetype } from './catalog';
 
-const ALL_SLOTS: Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 describe('createPart', () => {
   it('es determinista: misma seed/slot ⇒ Part equivalente', () => {
@@ -41,6 +41,15 @@ describe('createPart', () => {
     expect(legs.slot).toBe('legs');
     expect(legs.mobility).toBeDefined();
     expect(legs.action).toBeUndefined();
+  });
+
+  it('el torso lleva armor y no action ni mobility (núcleo defensivo, no accionable)', () => {
+    const torso = createPart(42, 'torso');
+    expect(torso.slot).toBe('torso');
+    expect(torso.armor).toBeDefined();
+    expect(torso.armor!.armor).toBeGreaterThan(0);
+    expect(torso.action).toBeUndefined();
+    expect(torso.mobility).toBeUndefined();
   });
 
   it('hp arranca en maxHp (pieza intacta)', () => {

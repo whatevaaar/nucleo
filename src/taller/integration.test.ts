@@ -8,7 +8,7 @@ import { simulateBattle } from '../combate';
 import { buildBot } from './build';
 import { seedStarterInventory, partsForSlot, type Inventory } from './inventory';
 
-const ALL_SLOTS: Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** Toma la primera pieza de cada slot del inventario para armar un bot. */
 function firstOfEachSlot(inventory: Inventory): Record<Slot, Part> {

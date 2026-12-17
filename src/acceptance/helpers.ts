@@ -12,8 +12,8 @@ import { createNucleo } from '../nucleo';
 import { buildBot, createPart } from '../taller';
 import type { BattleConfig } from '../combate';
 
-/** Los 4 slots en orden estable (contrato del armado). */
-export const SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+/** Los 5 slots en orden estable (contrato del armado). */
+export const SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /**
  * Deriva una seed de pieza distinta por slot a partir de una seed base.

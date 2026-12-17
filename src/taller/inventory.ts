@@ -44,7 +44,7 @@ export function findPart(inventory: Inventory, partId: string): Part | undefined
 }
 
 /** Todos los slots en orden estable (para sembrar el inventario inicial). */
-const ALL_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /**
  * Siembra un inventario inicial determinista con AL MENOS una pieza por slot,

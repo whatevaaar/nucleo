@@ -13,6 +13,7 @@ import {
   ARCHETYPE_BY_ID,
   ARCHETYPES_BY_SLOT,
   isLegsArchetype,
+  isTorsoArchetype,
   type Archetype,
 } from './catalog';
 import { generateSkin } from './skin';
@@ -37,6 +38,7 @@ const SLOT_SALT: Record<Slot, number> = {
   leftArm: 2,
   rightArm: 3,
   legs: 4,
+  torso: 5,
 };
 
 /** Construye una Part concreta a partir de un arquetipo + una skin ya generada. */
@@ -54,6 +56,17 @@ function assemblePart(
       maxHp: archetype.maxHp,
       hp: archetype.maxHp, // intacta al crearse.
       mobility: { ...archetype.mobility },
+    };
+  }
+  if (isTorsoArchetype(archetype)) {
+    return {
+      id,
+      slot: 'torso',
+      name: archetype.name,
+      skin,
+      maxHp: archetype.maxHp,
+      hp: archetype.maxHp, // intacta al crearse.
+      armor: { ...archetype.armor },
     };
   }
   return {

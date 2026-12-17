@@ -18,7 +18,7 @@ import type {
 import { fraction, barFillRect, type Rect } from './layout';
 
 /** Orden estable de piezas para dibujar sus barras de HP. */
-const HP_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const HP_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 /** Orden estable de partes accionables para dibujar sus medidores. */
 const METER_SLOTS: readonly ActionableSlot[] = ['head', 'leftArm', 'rightArm'];
 

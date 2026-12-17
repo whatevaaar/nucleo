@@ -2,17 +2,19 @@
 // Los números base vienen de la tabla "Números base" del BUILD_SPEC (sección Combate).
 // Cada arquetipo define los STATS de una pieza; la skin es procedural (ver skin.ts).
 //
-// Reparto por slot (≤12 piezas en v1):
+// Reparto por slot (15 piezas en v1):
 //   head     -> acción 'aim'   (alta precisión, poder menor)
+//   torso    -> sin acción; núcleo defensivo (maxHp alto + armor)
 //   leftArm  -> acción 'shoot' (precisión media, esquivable)
 //   rightArm -> acción 'melee' (alto poder, menor precisión)
 //   legs     -> sin acción; aportan evasion + chargeMod/cooldownMod
 //
 // Los rangos de HP respetan la tabla: head 40–60, brazos 25–40, legs 30–45.
+// El torso es la pieza más resistente (núcleo defensivo): maxHp 55–80 + armor.
 // Los rangos no son RNG aquí: cada arquetipo fija un maxHp concreto DENTRO del rango
 // para que el catálogo sea estable y balanceado a mano.
 
-import type { AttackType, PartAction, PartMobility, Slot } from '../shared';
+import type { AttackType, PartAction, PartArmor, PartMobility, Slot } from '../shared';
 
 /**
  * Especificación de stats de una pieza accionable (head/brazos).
@@ -43,12 +45,30 @@ export interface LegsArchetype {
   mobility: PartMobility;
 }
 
-/** Un arquetipo del catálogo es, o bien accionable, o bien piernas. */
-export type Archetype = ActionArchetype | LegsArchetype;
+/**
+ * Especificación de stats de un torso: sin acción, núcleo defensivo.
+ * Aporta maxHp alto + `armor` (reducción de daño que el combate v2 usará). La
+ * habilidad Guardia/Overclock del torso NO va en v1; aquí solo se definen los stats.
+ */
+export interface TorsoArchetype {
+  id: string;
+  name: string;
+  slot: Extract<Slot, 'torso'>;
+  maxHp: number;
+  armor: PartArmor;
+}
+
+/** Un arquetipo del catálogo es accionable, piernas o torso. */
+export type Archetype = ActionArchetype | LegsArchetype | TorsoArchetype;
 
 /** Discrimina un arquetipo de piernas (type guard reutilizable). */
 export function isLegsArchetype(a: Archetype): a is LegsArchetype {
   return a.slot === 'legs';
+}
+
+/** Discrimina un arquetipo de torso (type guard reutilizable). */
+export function isTorsoArchetype(a: Archetype): a is TorsoArchetype {
+  return a.slot === 'torso';
 }
 
 // --- Cabezas: acción 'aim' (alta precisión, poder menor). maxHp 40–60. ---
@@ -74,6 +94,32 @@ const HEADS: ActionArchetype[] = [
     slot: 'head',
     maxHp: 60,
     action: { type: 'aim', power: 20, success: 82, charge: 2400, cooldown: 1900 },
+  },
+];
+
+// --- Torsos: sin acción; núcleo defensivo (maxHp alto + armor). maxHp 55–80. ---
+
+const TORSOS: TorsoArchetype[] = [
+  {
+    id: 'torso-chassis',
+    name: 'Light Chassis',
+    slot: 'torso',
+    maxHp: 55,
+    armor: { armor: 6 },
+  },
+  {
+    id: 'torso-bulwark',
+    name: 'Bulwark Plating',
+    slot: 'torso',
+    maxHp: 68,
+    armor: { armor: 10 },
+  },
+  {
+    id: 'torso-fortress',
+    name: 'Fortress Core',
+    slot: 'torso',
+    maxHp: 80,
+    armor: { armor: 14 },
   },
 ];
 
@@ -161,14 +207,16 @@ const LEGS: LegsArchetype[] = [
  */
 export const ARCHETYPES_BY_SLOT: Record<Slot, Archetype[]> = {
   head: HEADS,
+  torso: TORSOS,
   leftArm: LEFT_ARMS,
   rightArm: RIGHT_ARMS,
   legs: LEGS,
 };
 
-/** Catálogo plano (12 piezas en v1), útil para iteración/listados. */
+/** Catálogo plano (15 piezas en v1), útil para iteración/listados. */
 export const ALL_ARCHETYPES: readonly Archetype[] = [
   ...HEADS,
+  ...TORSOS,
   ...LEFT_ARMS,
   ...RIGHT_ARMS,
   ...LEGS,

@@ -20,8 +20,8 @@ import type { BattleResult, ScriptedInput, Side } from '../combate';
 import { simulateBattle } from '../combate';
 import { makeOpponent, type Opponent } from './opponents';
 
-/** Los 4 slots en orden estable (para validar la forma del snapshot). */
-const REQUIRED_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+/** Los 5 slots en orden estable (para validar la forma del snapshot). */
+const REQUIRED_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** El lado del jugador en un replay (inputs manuales/guion). */
 const PLAYER_SIDE: Side = 'a';

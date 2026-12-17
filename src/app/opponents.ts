@@ -22,8 +22,8 @@ import type {
 } from '../combate';
 import { finalHpSnapshot, getState } from '../combate';
 
-/** Los 4 slots en orden estable (parte del contrato determinista del armado). */
-const REQUIRED_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+/** Los 5 slots en orden estable (parte del contrato determinista del armado). */
+const REQUIRED_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** Un oponente listo para combatir: su bot ensamblado + su núcleo (temperamento/IA). */
 export interface Opponent {

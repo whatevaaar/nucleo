@@ -32,8 +32,10 @@ export const SPRITE_VARIANTS_PER_PART = 8;
 /**
  * Genera una skin procedural determinista a partir de una seed.
  *
- * Orden de consumo del RNG (NO alterar sin romper determinismo):
- *   1. headIdx, 2. bodyIdx, 3. armsIdx, 4. legsIdx, 5. palette.
+ * Orden de consumo del RNG (NO reordenar los existentes sin romper determinismo):
+ *   1. headIdx, 2. bodyIdx, 3. armsIdx, 4. legsIdx, 5. palette, 6. torsoIdx.
+ * `torsoIdx` se consume AL FINAL (5ª pieza, V-1) para no desplazar los draws
+ * previos: las skins derivadas de una seed conservan sus índices head/body/arms/legs.
  *
  * @param seed Entero que define por completo la skin.
  */
@@ -44,5 +46,6 @@ export function generateSkin(seed: number): PartSkin {
   const armsIdx = intRange(rng, 0, SPRITE_VARIANTS_PER_PART - 1);
   const legsIdx = intRange(rng, 0, SPRITE_VARIANTS_PER_PART - 1);
   const palette = PALETTES[intRange(rng, 0, PALETTES.length - 1)];
-  return { headIdx, bodyIdx, armsIdx, legsIdx, palette };
+  const torsoIdx = intRange(rng, 0, SPRITE_VARIANTS_PER_PART - 1);
+  return { headIdx, bodyIdx, torsoIdx, armsIdx, legsIdx, palette };
 }

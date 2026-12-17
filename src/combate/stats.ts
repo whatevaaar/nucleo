@@ -104,6 +104,7 @@ export function actionableSlots(): readonly ActionableSlot[] {
 /** Todos los slots en orden estable. */
 export const ALL_SLOTS: readonly Slot[] = [
   'head',
+  'torso',
   'leftArm',
   'rightArm',
   'legs',

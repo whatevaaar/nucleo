@@ -2,10 +2,17 @@
 // Copiados fielmente del BUILD_SPEC (docs/BUILD_SPEC.md). No añadir features aquí.
 
 export type AttackType = 'shoot' | 'aim' | 'melee';
-export type Slot = 'head' | 'leftArm' | 'rightArm' | 'legs';
+export type Slot = 'head' | 'torso' | 'leftArm' | 'rightArm' | 'legs';
 
 export type Temperament = 'aggressive' | 'defensive' | 'balanced' | 'erratic';
 export type NucleoStage = 'egg' | 'hatching' | 'hatched';
+
+/**
+ * Chasis base del bot ("tinpet"): el cuerpo sobre el que se montan las 5 piezas.
+ * De momento solo define la variante base (afecta render/visual); el combate no
+ * lo lee. Dos variantes para dar identidad; ampliable sin romper el save.
+ */
+export type Tinpet = 'male' | 'female';
 
 /** Afinidades: una por tipo de ataque + defensa. Rango 0–100. */
 export type Affinities = Record<AttackType | 'defense', number>;
@@ -27,6 +34,7 @@ export interface Nucleo {
 export interface PartSkin {
   headIdx: number;
   bodyIdx: number;
+  torsoIdx: number;
   armsIdx: number;
   legsIdx: number;
   palette: string;
@@ -48,6 +56,15 @@ export interface PartMobility {
   cooldownMod: number;
 }
 
+/**
+ * Defensa: exclusiva del torso (núcleo defensivo). Porta armadura/HP base; su
+ * `armor` reduce el daño recibido. La habilidad Guardia y la lógica de Overclock
+ * del torso viven en el motor de combate v2 (NO en v1): aquí solo es el dato.
+ */
+export interface PartArmor {
+  armor: number;
+}
+
 export interface Part {
   id: string;
   slot: Slot;
@@ -57,13 +74,16 @@ export interface Part {
   hp: number;
   action?: PartAction; // head + brazos
   mobility?: PartMobility; // solo piernas
+  armor?: PartArmor; // solo torso
 }
 
-/** Robot ensamblado: núcleo + 4 piezas. */
+/** Robot ensamblado: núcleo + tinpet base + 5 piezas. */
 export interface Bot {
   id: string;
   nucleoId: string;
   name: string;
+  /** Chasis base sobre el que se montan las piezas (afecta render). */
+  tinpet: Tinpet;
   parts: Record<Slot, Part>;
 }
 

@@ -30,7 +30,7 @@ function hydratedState(now = T0): GameState {
 
 /** Helper: arma un set completo de piezas a partir del inventario starter. */
 function fullPartsFrom(inventory: readonly Part[]): Record<Slot, Part> {
-  const slots: Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+  const slots: Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
   const parts = {} as Record<Slot, Part>;
   for (const slot of slots) {
     parts[slot] = partsForSlot(inventory, slot)[0];
@@ -47,7 +47,7 @@ describe('bootstrapNewGame', () => {
     expect(save.nucleos).toHaveLength(1);
     expect(save.bots).toHaveLength(0);
     // Inventario starter: al menos una pieza por slot.
-    for (const slot of ['head', 'leftArm', 'rightArm', 'legs'] as Slot[]) {
+    for (const slot of ['head', 'torso', 'leftArm', 'rightArm', 'legs'] as Slot[]) {
       expect(partsForSlot(save.inventory, slot).length).toBeGreaterThan(0);
     }
   });
@@ -213,8 +213,8 @@ describe('gameReducer — applyBattleResult', () => {
     ticks: 100,
     seed: 777,
     finalHp: {
-      a: { head: 50, leftArm: 30, rightArm: 28, legs: 40 },
-      b: { head: 0, leftArm: 0, rightArm: 0, legs: 0 },
+      a: { head: 50, torso: 60, leftArm: 30, rightArm: 28, legs: 40 },
+      b: { head: 0, torso: 0, leftArm: 0, rightArm: 0, legs: 0 },
     },
     log: [],
   };
@@ -251,6 +251,6 @@ describe('inventario starter (sanity de dominio consumido)', () => {
   it('seedStarterInventory da un set completo armable', () => {
     const inv = seedStarterInventory(SEED);
     const parts = fullPartsFrom(inv);
-    expect(Object.keys(parts)).toHaveLength(4);
+    expect(Object.keys(parts)).toHaveLength(5);
   });
 });

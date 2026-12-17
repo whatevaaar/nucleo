@@ -1,16 +1,20 @@
-// Build-a-bot: ensambla un Bot a partir de un Nucleo + 4 piezas, con validación.
+// Build-a-bot: ensambla un Bot a partir de un Nucleo + 5 piezas, con validación.
 // El Bot resultante es consumible TAL CUAL por simulateBattle de combate/
-// (cumple el contrato de shared.Bot: parts con los 4 slots correctos).
+// (cumple el contrato de shared.Bot: parts con los 5 slots correctos + tinpet).
 
-import type { Bot, Nucleo, Part, Slot } from '../shared';
+import type { Bot, Nucleo, Part, Slot, Tinpet } from '../shared';
 
-/** Los 4 slots requeridos, en orden estable. */
+/** Los 5 slots requeridos, en orden estable. */
 export const REQUIRED_SLOTS: readonly Slot[] = [
   'head',
+  'torso',
   'leftArm',
   'rightArm',
   'legs',
 ];
+
+/** Tinpet por defecto cuando el caller no especifica uno. */
+export const DEFAULT_TINPET: Tinpet = 'male';
 
 /** Error de validación del ensamblado, con el detalle de qué falló. */
 export class BuildBotError extends Error {
@@ -24,10 +28,12 @@ export class BuildBotError extends Error {
 export interface BuildBotOptions {
   /** Id explícito del bot. Por defecto se deriva del nucleoId. */
   id?: string;
+  /** Chasis base del bot. Por defecto DEFAULT_TINPET. */
+  tinpet?: Tinpet;
 }
 
 /**
- * Valida que `parts` tenga exactamente los 4 slots y que cada pieza corresponda
+ * Valida que `parts` tenga exactamente los 5 slots y que cada pieza corresponda
  * a su slot. Lanza BuildBotError con mensaje claro ante el primer fallo.
  */
 function validateParts(parts: Partial<Record<Slot, Part>>): asserts parts is Record<Slot, Part> {
@@ -43,7 +49,8 @@ function validateParts(parts: Partial<Record<Slot, Part>>): asserts parts is Rec
     }
   }
   // Coherencia interna de cada pieza con lo que espera el combate:
-  // accionables (head/brazos) deben tener `action`; las piernas, `mobility`.
+  // accionables (head/brazos) deben tener `action`; las piernas, `mobility`;
+  // el torso, `armor` (núcleo defensivo, no accionable).
   for (const slot of ['head', 'leftArm', 'rightArm'] as const) {
     if (!parts[slot]?.action) {
       throw new BuildBotError(`la pieza del slot "${slot}" no tiene acción`);
@@ -52,15 +59,18 @@ function validateParts(parts: Partial<Record<Slot, Part>>): asserts parts is Rec
   if (!parts.legs?.mobility) {
     throw new BuildBotError('la pieza del slot "legs" no tiene mobility');
   }
+  if (!parts.torso?.armor) {
+    throw new BuildBotError('la pieza del slot "torso" no tiene armor');
+  }
 }
 
 /**
- * Ensambla un Bot validado a partir de un Nucleo y un set de 4 piezas.
+ * Ensambla un Bot validado a partir de un Nucleo y un set de 5 piezas.
  *
  * Validaciones (lanzan BuildBotError):
- *   - deben estar los 4 slots (head/leftArm/rightArm/legs),
+ *   - deben estar los 5 slots (head/torso/leftArm/rightArm/legs),
  *   - cada Part debe corresponder a su slot,
- *   - las accionables deben tener acción; las piernas, mobility.
+ *   - las accionables deben tener acción; las piernas, mobility; el torso, armor.
  *
  * @param nucleo Núcleo que da identidad al bot (se referencia por nucleoId).
  * @param parts  Mapa slot ⇒ Part.
@@ -85,6 +95,7 @@ export function buildBot(
     id,
     nucleoId: nucleo.id,
     name: name ?? `${nucleo.name} Bot`,
+    tinpet: options.tinpet ?? DEFAULT_TINPET,
     parts: assembled,
   };
 }

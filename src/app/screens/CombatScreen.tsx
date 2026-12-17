@@ -29,10 +29,14 @@ import { buildBattleResult, useBattleController } from '../useBattleController';
 /** Etiquetas legibles por slot para los botones. */
 const SLOT_LABEL: Record<Slot, string> = {
   head: 'Cabeza',
+  torso: 'Torso',
   leftArm: 'Brazo izq.',
   rightArm: 'Brazo der.',
   legs: 'Piernas',
 };
+
+/** Las 5 piezas del enemigo como objetivos posibles, en orden estable. */
+const TARGET_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 const PHASE_LABEL: Record<string, string> = {
   idle: 'lista',
@@ -248,7 +252,7 @@ function ActiveBattle({
           <div className="card">
             <h3 className="card-title">Apuntar a</h3>
             <div className="action-grid">
-              {(['head', 'leftArm', 'rightArm', 'legs'] as Slot[]).map((slot) => {
+              {TARGET_SLOTS.map((slot) => {
                 const alive = view.enemyTargets.includes(slot);
                 const selected = effectiveTarget === slot;
                 return (

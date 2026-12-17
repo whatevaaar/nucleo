@@ -42,7 +42,7 @@ const OVERCLOCK_DAMAGE_MULT = 1.6;
 /** Tope de ticks de una batalla headless antes de declarar timeout. */
 const DEFAULT_MAX_TICKS = 60 * 120; // 120 s simulados a 60 tps.
 
-const ALL_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** Estado interno completo de una batalla en curso. */
 export interface BattleState {
@@ -166,7 +166,8 @@ function applyDamage(
       target: slot,
     });
     // Si se rompe una pieza accionable, su medidor se resetea a idle.
-    if (slot !== 'legs') {
+    // Las piezas no accionables (legs, torso) no tienen medidor.
+    if (slot !== 'legs' && slot !== 'torso') {
       const meter = fighter.meters[slot as ActionableSlot];
       meter.phase = 'idle';
       meter.elapsedMs = 0;

@@ -38,7 +38,7 @@ describe('repairBot', () => {
   it('repara todas las piezas hasta su maxHp', () => {
     const bot = makeBot(0.25);
     const fixed = repairBot(bot);
-    for (const slot of ['head', 'leftArm', 'rightArm', 'legs'] as const) {
+    for (const slot of ['head', 'torso', 'leftArm', 'rightArm', 'legs'] as const) {
       expect(fixed.parts[slot].hp).toBe(fixed.parts[slot].maxHp);
     }
   });

@@ -282,7 +282,7 @@ export function resolveInitialSave(
  */
 export function rewardPartFromResult(result: BattleResult): Part {
   // Rota el slot del drop según el seed para dar variedad determinista.
-  const slots: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+  const slots: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
   const slot = slots[(result.seed >>> 0) % slots.length];
   // Deriva una seed de pieza distinta del combate para no clonar una existente.
   const partSeed = (result.seed ^ 0x5bd1e995) >>> 0;

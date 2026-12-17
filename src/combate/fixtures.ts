@@ -7,6 +7,7 @@ import type {
   Nucleo,
   Part,
   PartAction,
+  PartArmor,
   PartMobility,
   Slot,
   Temperament,
@@ -15,6 +16,7 @@ import type {
 const SKIN = {
   headIdx: 0,
   bodyIdx: 0,
+  torsoIdx: 0,
   armsIdx: 0,
   legsIdx: 0,
   palette: 'Deep Sea',
@@ -33,14 +35,20 @@ function legsPart(id: string, mobility: PartMobility, hp: number): Part {
   return { id, slot: 'legs', name: id, skin: SKIN, maxHp: hp, hp, mobility };
 }
 
+function torsoPart(id: string, armor: PartArmor, hp: number): Part {
+  return { id, slot: 'torso', name: id, skin: SKIN, maxHp: hp, hp, armor };
+}
+
 export interface MakeBotOverrides {
   headHp?: number;
+  torsoHp?: number;
   leftArmHp?: number;
   rightArmHp?: number;
   legsHp?: number;
   evasion?: number;
   chargeMod?: number;
   cooldownMod?: number;
+  armor?: number;
 }
 
 /** Bot estándar con números base de la spec. */
@@ -71,13 +79,15 @@ export function makeBot(id: string, o: MakeBotOverrides = {}): Bot {
     chargeMod: o.chargeMod ?? 0,
     cooldownMod: o.cooldownMod ?? 0,
   };
+  const armor: PartArmor = { armor: o.armor ?? 10 };
   const parts: Record<Slot, Part> = {
     head: actionPart(`${id}-head`, 'head', head, o.headHp ?? 50),
+    torso: torsoPart(`${id}-torso`, armor, o.torsoHp ?? 68),
     leftArm: actionPart(`${id}-la`, 'leftArm', shootArm, o.leftArmHp ?? 32),
     rightArm: actionPart(`${id}-ra`, 'rightArm', meleeArm, o.rightArmHp ?? 32),
     legs: legsPart(`${id}-legs`, mobility, o.legsHp ?? 38),
   };
-  return { id, nucleoId: `${id}-nucleo`, name: id, parts };
+  return { id, nucleoId: `${id}-nucleo`, name: id, tinpet: 'male', parts };
 }
 
 export interface MakeNucleoOverrides {

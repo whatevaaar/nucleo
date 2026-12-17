@@ -9,8 +9,14 @@ export {
   ARCHETYPE_BY_ID,
   DEFAULT_TYPE_BY_SLOT,
   isLegsArchetype,
+  isTorsoArchetype,
 } from './catalog';
-export type { Archetype, ActionArchetype, LegsArchetype } from './catalog';
+export type {
+  Archetype,
+  ActionArchetype,
+  LegsArchetype,
+  TorsoArchetype,
+} from './catalog';
 
 // --- Skin procedural determinista ---
 export { generateSkin, PALETTES, SPRITE_VARIANTS_PER_PART } from './skin';
@@ -30,5 +36,5 @@ export {
 export type { Inventory } from './inventory';
 
 // --- Build-a-bot (con validación) ---
-export { buildBot, BuildBotError, REQUIRED_SLOTS } from './build';
+export { buildBot, BuildBotError, REQUIRED_SLOTS, DEFAULT_TINPET } from './build';
 export type { BuildBotOptions } from './build';

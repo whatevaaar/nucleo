@@ -10,10 +10,11 @@ import { drawBot } from '../../render';
 import { useGameActions, useGameStore } from '../GameStore';
 import { currentBot, primaryNucleo } from '../gameState';
 
-/** Slots en orden estable para la UI. */
-const SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+/** Slots en orden estable para la UI (5 selecciones). */
+const SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 const SLOT_LABEL: Record<Slot, string> = {
   head: 'Cabeza',
+  torso: 'Torso',
   leftArm: 'Brazo izq.',
   rightArm: 'Brazo der.',
   legs: 'Piernas',
@@ -155,6 +156,7 @@ export function WorkshopScreen() {
                     HP {part.maxHp}
                     {part.action ? ` · ${part.action.type} ${part.action.power}` : ''}
                     {part.mobility ? ` · ev ${part.mobility.evasion}` : ''}
+                    {part.armor ? ` · arm ${part.armor.armor}` : ''}
                   </span>
                 </button>
               ))}

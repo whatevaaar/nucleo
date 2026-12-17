@@ -39,10 +39,10 @@ export const BOT_GRID_ROWS = 16;
  *
  * Reparto de la grilla (en celdas), columnas 0..11, filas 0..15:
  *   - head:     cols 3..8,  rows 0..4   (centrada arriba)
+ *   - torso:    cols 3..8,  rows 5..11  (núcleo central, 5ª pieza con HP propio)
  *   - leftArm:  cols 0..2,  rows 5..11  (flanco izquierdo del torso)
  *   - rightArm: cols 9..11, rows 5..11  (flanco derecho del torso)
  *   - legs:     cols 2..9,  rows 12..15 (base)
- * (El torso central se dibuja a partir de bodyIdx; no es un slot con HP propio.)
  */
 export function computeBotLayout(bounds: Rect): BotLayout {
   const cell = Math.min(bounds.width / BOT_GRID_COLS, bounds.height / BOT_GRID_ROWS);
@@ -65,6 +65,7 @@ export function computeBotLayout(bounds: Rect): BotLayout {
     cell,
     slots: {
       head: cellRect(3, 0, 9, 5),
+      torso: cellRect(3, 5, 9, 12),
       leftArm: cellRect(0, 5, 3, 12),
       rightArm: cellRect(9, 5, 12, 12),
       legs: cellRect(2, 12, 10, 16),

@@ -16,7 +16,7 @@ import {
   OPPONENT_PRESETS,
 } from './opponents';
 
-const ALL_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 describe('makeOpponent — generación determinista del rival', () => {
   it('produce un bot válido con los 4 slots correctos', () => {
@@ -112,6 +112,7 @@ describe('buildBattleResult — ensamblado desde un BattleState', () => {
         },
         pieces: {
           head: piece('head', headHp),
+          torso: piece('torso', 20),
           leftArm: piece('leftArm', 10),
           rightArm: piece('rightArm', 10),
           legs: piece('legs', 10),

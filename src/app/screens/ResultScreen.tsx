@@ -11,7 +11,7 @@ import type { Slot } from '../../shared';
 import { useGameActions, useGameStore } from '../GameStore';
 import { currentBot, rewardPartFromResult } from '../gameState';
 
-const SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 export function ResultScreen() {
   const { state } = useGameStore();

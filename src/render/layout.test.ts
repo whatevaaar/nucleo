@@ -58,9 +58,9 @@ describe('computeBotLayout', () => {
     expect(a).toEqual(b);
   });
 
-  it('asigna un rect a cada uno de los 4 slots', () => {
+  it('asigna un rect a cada uno de los 5 slots', () => {
     const layout = computeBotLayout(bounds);
-    for (const slot of ['head', 'leftArm', 'rightArm', 'legs'] as const) {
+    for (const slot of ['head', 'torso', 'leftArm', 'rightArm', 'legs'] as const) {
       const r = layout.slots[slot];
       expect(r.width).toBeGreaterThan(0);
       expect(r.height).toBeGreaterThan(0);
@@ -75,7 +75,7 @@ describe('computeBotLayout', () => {
 
   it('todas las piezas caben dentro de la caja', () => {
     const { slots } = computeBotLayout(bounds);
-    for (const slot of ['head', 'leftArm', 'rightArm', 'legs'] as const) {
+    for (const slot of ['head', 'torso', 'leftArm', 'rightArm', 'legs'] as const) {
       const r = slots[slot];
       expect(r.x).toBeGreaterThanOrEqual(bounds.x);
       expect(r.y).toBeGreaterThanOrEqual(bounds.y);

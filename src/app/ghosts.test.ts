@@ -24,7 +24,7 @@ import {
   type GhostSnapshot,
 } from './ghosts';
 
-const ALL_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** Un jugador determinista para los replays (bot + núcleo desde una seed fija). */
 function makePlayer(seed = 0x7357) {

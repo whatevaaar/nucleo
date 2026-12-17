@@ -12,7 +12,7 @@ import {
 } from './inventory';
 import { createPart } from './part';
 
-const ALL_SLOTS: Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+const ALL_SLOTS: Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 describe('addPart / removePart (puros)', () => {
   it('addPart no muta la entrada y devuelve un array nuevo', () => {

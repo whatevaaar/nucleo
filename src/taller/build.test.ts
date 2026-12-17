@@ -6,10 +6,11 @@ import { createNucleo } from '../nucleo';
 import { buildBot, BuildBotError, REQUIRED_SLOTS } from './build';
 import { createPart } from './part';
 
-/** Set completo y correcto de 4 piezas a partir de una seed. */
+/** Set completo y correcto de 5 piezas a partir de una seed. */
 function fullParts(seed: number): Record<Slot, Part> {
   return {
     head: createPart(seed, 'head'),
+    torso: createPart(seed, 'torso'),
     leftArm: createPart(seed, 'leftArm'),
     rightArm: createPart(seed, 'rightArm'),
     legs: createPart(seed, 'legs'),

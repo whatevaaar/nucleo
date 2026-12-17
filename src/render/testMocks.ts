@@ -34,6 +34,7 @@ export function makeMockCtx(width = 400, height = 300): MockCtx {
 const SKIN = {
   headIdx: 2,
   bodyIdx: 5,
+  torsoIdx: 4,
   armsIdx: 3,
   legsIdx: 7,
   palette: 'Deep Sea',
@@ -49,6 +50,7 @@ const MOBILITY: PartMobility = { evasion: 20, chargeMod: 0, cooldownMod: 0 };
 function part(id: string, slot: Slot, hp: number): Part {
   const base: Part = { id, slot, name: id, skin: { ...SKIN }, maxHp: 50, hp };
   if (slot === 'legs') return { ...base, mobility: MOBILITY };
+  if (slot === 'torso') return { ...base, armor: { armor: 10 } };
   return { ...base, action: ACTION[slot] };
 }
 
@@ -59,8 +61,10 @@ export function makeTestBot(brokenSlots: Slot[] = []): Bot {
     id: 'bot-test',
     nucleoId: 'nuc-test',
     name: 'Tester',
+    tinpet: 'male',
     parts: {
       head: part('h', 'head', hp('head')),
+      torso: part('to', 'torso', hp('torso')),
       leftArm: part('la', 'leftArm', hp('leftArm')),
       rightArm: part('ra', 'rightArm', hp('rightArm')),
       legs: part('lg', 'legs', hp('legs')),

@@ -1,5 +1,5 @@
 // render/bot.ts — compositor de bot (placeholder pixel-art DETERMINISTA).
-// Dibuja las 4 piezas de un Bot a partir de su skin (índices por parte + paleta),
+// Dibuja las 5 piezas de un Bot a partir de su skin (índices por parte + paleta),
 // componiendo formas pixeladas simples con fillRect. Mismo bot ⇒ mismo dibujo.
 //
 // Este módulo SÍ toca el canvas (recibe un CanvasRenderingContext2D), pero NO
@@ -117,6 +117,8 @@ function patternSizeFor(slot: Slot): { rows: number; cols: number } {
   switch (slot) {
     case 'head':
       return { rows: 4, cols: 6 };
+    case 'torso':
+      return { rows: 6, cols: 6 };
     case 'leftArm':
     case 'rightArm':
       return { rows: 7, cols: 3 };
@@ -132,6 +134,8 @@ function skinIndexFor(slot: Slot, skin: PartSkin): number {
   switch (slot) {
     case 'head':
       return skin.headIdx;
+    case 'torso':
+      return skin.torsoIdx;
     case 'leftArm':
     case 'rightArm':
       return skin.armsIdx;
@@ -142,7 +146,8 @@ function skinIndexFor(slot: Slot, skin: PartSkin): number {
   }
 }
 
-const SLOTS: readonly Slot[] = ['legs', 'leftArm', 'rightArm', 'head'];
+// Orden de dibujo (capas): piernas → torso → brazos → cabeza (ver VISUAL_HANDOFF).
+const SLOTS: readonly Slot[] = ['legs', 'torso', 'leftArm', 'rightArm', 'head'];
 
 /**
  * Dibuja un bot completo (placeholder pixel-art) dentro de `opts.bounds`.

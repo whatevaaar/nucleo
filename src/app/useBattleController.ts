@@ -38,8 +38,8 @@ const ACTIONABLE_SLOTS: readonly ActionableSlot[] = [
   'leftArm',
   'rightArm',
 ];
-/** Las 4 piezas en orden estable (objetivos posibles). */
-const ALL_SLOTS: readonly Slot[] = ['head', 'leftArm', 'rightArm', 'legs'];
+/** Las 5 piezas en orden estable (objetivos posibles). */
+const ALL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /** Overclock máxima (el motor la topa a 100). */
 const OVERCLOCK_MAX = 100;

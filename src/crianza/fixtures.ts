@@ -6,6 +6,7 @@ import type { Bot, Nucleo, Part, Slot } from '../shared';
 const SKIN = {
   headIdx: 0,
   bodyIdx: 0,
+  torsoIdx: 0,
   armsIdx: 0,
   legsIdx: 0,
   palette: 'Deep Sea',
@@ -43,6 +44,7 @@ export function makePart(
   maxHp: number,
   hp: number = maxHp,
 ): Part {
+  const nonActionable = slot === 'legs' || slot === 'torso';
   return {
     id: `${slot}-part`,
     slot,
@@ -50,26 +52,27 @@ export function makePart(
     skin: SKIN,
     maxHp,
     hp,
-    action:
-      slot === 'legs'
-        ? undefined
-        : { type: 'aim', power: 18, success: 85, charge: 2200, cooldown: 1800 },
+    action: nonActionable
+      ? undefined
+      : { type: 'aim', power: 18, success: 85, charge: 2200, cooldown: 1800 },
     mobility:
       slot === 'legs'
         ? { evasion: 20, chargeMod: 0, cooldownMod: 0 }
         : undefined,
+    armor: slot === 'torso' ? { armor: 10 } : undefined,
   };
 }
 
-/** Bot con las 4 piezas, hp dañado por defecto para probar reparación. */
+/** Bot con las 5 piezas, hp dañado por defecto para probar reparación. */
 export function makeBot(hpFraction = 0.5): Bot {
   const mk = (slot: Slot, maxHp: number): Part =>
     makePart(slot, maxHp, Math.round(maxHp * hpFraction));
   const parts: Record<Slot, Part> = {
     head: mk('head', 50),
+    torso: mk('torso', 68),
     leftArm: mk('leftArm', 32),
     rightArm: mk('rightArm', 32),
     legs: mk('legs', 38),
   };
-  return { id: 'b1', nucleoId: 'n1', name: 'Bot', parts };
+  return { id: 'b1', nucleoId: 'n1', name: 'Bot', tinpet: 'male', parts };
 }
