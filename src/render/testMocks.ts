@@ -1,0 +1,84 @@
+// Mocks y fixtures SOLO para tests de render. No es API pública (no va al barrel).
+
+import type { Bot, Nucleo, Part, PartAction, PartMobility, Slot } from '../shared';
+
+/** CanvasRenderingContext2D mínimo mockeado: cuenta llamadas sin pintar nada. */
+export interface MockCtx {
+  ctx: CanvasRenderingContext2D;
+  calls: { fillRect: number; strokeRect: number };
+}
+
+/**
+ * Crea un ctx mock que registra llamadas a fillRect/strokeRect y soporta
+ * save/restore y el acceso a `canvas.width/height` que usa drawBattle.
+ */
+export function makeMockCtx(width = 400, height = 300): MockCtx {
+  const calls = { fillRect: 0, strokeRect: 0 };
+  const ctx = {
+    canvas: { width, height },
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    save() {},
+    restore() {},
+    fillRect() {
+      calls.fillRect += 1;
+    },
+    strokeRect() {
+      calls.strokeRect += 1;
+    },
+  } as unknown as CanvasRenderingContext2D;
+  return { ctx, calls };
+}
+
+const SKIN = {
+  headIdx: 2,
+  bodyIdx: 5,
+  armsIdx: 3,
+  legsIdx: 7,
+  palette: 'Deep Sea',
+};
+
+const ACTION: Record<'head' | 'leftArm' | 'rightArm', PartAction> = {
+  head: { type: 'aim', power: 18, success: 85, charge: 2200, cooldown: 1800 },
+  leftArm: { type: 'shoot', power: 14, success: 70, charge: 1400, cooldown: 1200 },
+  rightArm: { type: 'melee', power: 26, success: 55, charge: 1800, cooldown: 2000 },
+};
+const MOBILITY: PartMobility = { evasion: 20, chargeMod: 0, cooldownMod: 0 };
+
+function part(id: string, slot: Slot, hp: number): Part {
+  const base: Part = { id, slot, name: id, skin: { ...SKIN }, maxHp: 50, hp };
+  if (slot === 'legs') return { ...base, mobility: MOBILITY };
+  return { ...base, action: ACTION[slot] };
+}
+
+/** Bot de prueba; `brokenSlots` fuerza hp=0 para probar el dibujo atenuado. */
+export function makeTestBot(brokenSlots: Slot[] = []): Bot {
+  const hp = (s: Slot) => (brokenSlots.includes(s) ? 0 : 50);
+  return {
+    id: 'bot-test',
+    nucleoId: 'nuc-test',
+    name: 'Tester',
+    parts: {
+      head: part('h', 'head', hp('head')),
+      leftArm: part('la', 'leftArm', hp('leftArm')),
+      rightArm: part('ra', 'rightArm', hp('rightArm')),
+      legs: part('lg', 'legs', hp('legs')),
+    },
+  };
+}
+
+/** Núcleo de prueba con los campos que la sim lee. */
+export function makeTestNucleo(): Nucleo {
+  return {
+    id: 'nuc-test',
+    name: 'Core',
+    seed: 1,
+    temperament: 'balanced',
+    affinities: { shoot: 40, aim: 40, melee: 40, defense: 40 },
+    bond: 50,
+    energy: 100,
+    stage: 'hatched',
+    hatchAt: 0,
+  };
+}
