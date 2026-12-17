@@ -78,8 +78,15 @@ export function WorkshopScreen() {
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (previewBot) {
+      // Pequeño margen para que la silueta respire dentro del lienzo grande.
+      const pad = canvas.width * 0.08;
       drawBot(ctx, previewBot, {
-        bounds: { x: 0, y: 0, width: canvas.width, height: canvas.height },
+        bounds: {
+          x: pad,
+          y: pad,
+          width: canvas.width - pad * 2,
+          height: canvas.height - pad * 2,
+        },
       });
     }
   }, [previewBot]);
@@ -124,13 +131,26 @@ export function WorkshopScreen() {
     <section className="screen screen--left">
       <h2 className="screen-title">Taller</h2>
 
-      <canvas
-        ref={canvasRef}
-        className="preview-canvas"
-        width={220}
-        height={220}
-        aria-label="Previsualización del bot"
-      />
+      {/* Preview GRANDE y legible del bot ensamblado; se actualiza en vivo al
+          cambiar cualquiera de las 5 piezas (depende de previewBot). */}
+      <div className="preview-stage">
+        <canvas
+          ref={canvasRef}
+          className="preview-canvas"
+          width={320}
+          height={380}
+          aria-label="Previsualización del bot"
+        />
+        {previewBot ? (
+          <p className="preview-caption">
+            {previewBot.name} · chasis {previewBot.tinpet}
+          </p>
+        ) : (
+          <p className="preview-caption preview-caption--empty">
+            Elige una pieza por slot para ver tu bot.
+          </p>
+        )}
+      </div>
 
       {SLOTS.map((slot) => {
         const options = partsForSlot(inventory, slot);

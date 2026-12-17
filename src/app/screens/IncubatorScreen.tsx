@@ -5,8 +5,14 @@
 //
 // El reloj real (Date.now) vive aquí: un intervalo de 1s refresca la cuenta.
 
-import { useEffect, useState } from 'react';
-import { getStage } from '../../nucleo';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getStage, HATCH_DURATION_MS } from '../../nucleo';
+import {
+  drawNucleoEgg,
+  hatchVisual,
+  PALETTE_COLORS,
+  resolvePalette,
+} from '../../render';
 import { useGameActions, useGameStore } from '../GameStore';
 import { hatchRemainingMs, primaryNucleo } from '../gameState';
 
@@ -42,6 +48,47 @@ export function IncubatorScreen() {
     }
   }, [stage, persistedStage, actions]);
 
+  // --- Eclosión VISUAL en <canvas> (huevo → grietas → núcleo) ----------------
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Paleta del núcleo, derivada determinísticamente de su seed (coherente y
+  // estable entre renders). Da color al core revelado.
+  const palette = useMemo(() => {
+    const names = Object.keys(PALETTE_COLORS);
+    const seed = nucleo?.seed ?? 0;
+    const name = names[(seed >>> 0) % names.length] ?? '';
+    return resolvePalette(name);
+  }, [nucleo?.seed]);
+
+  // Loop de animación (capa UI): vibración del huevo + pulso del core. Usa el
+  // reloj real (Date.now/rAF) solo para la fase de animación `anim` 0..1.
+  const animBounds = useRef({ x: 0, y: 0, width: 0, height: 0 });
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx || !nucleo || !stage) return;
+    animBounds.current = { x: 0, y: 0, width: canvas.width, height: canvas.height };
+    let raf = 0;
+    const draw = () => {
+      // La fase visual se recalcula cada frame con el reloj real (progreso vivo).
+      const t = Date.now();
+      const rem = hatchRemainingMs(nucleo, t);
+      const liveStage = getStage(nucleo, t);
+      const visual = hatchVisual(liveStage, rem, HATCH_DURATION_MS);
+      const anim = (t % 1000) / 1000; // 0..1, periodo 1s.
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawNucleoEgg(ctx, visual.phase, {
+        bounds: animBounds.current,
+        palette,
+        progress: visual.progress,
+        anim,
+      });
+      raf = window.requestAnimationFrame(draw);
+    };
+    raf = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(raf);
+  }, [nucleo, stage, palette]);
+
   if (!nucleo || !stage) {
     return <p className="screen-note">Sin núcleo todavía.</p>;
   }
@@ -52,6 +99,24 @@ export function IncubatorScreen() {
   return (
     <section className="screen screen--left">
       <h2 className="screen-title">Incubadora</h2>
+
+      {/* Eclosión visual: el huevo progresa con el stage + cuenta regresiva. */}
+      <div className="preview-stage">
+        <canvas
+          ref={canvasRef}
+          className="egg-canvas"
+          width={240}
+          height={300}
+          aria-label={`Eclosión del núcleo (${stage})`}
+        />
+        <p className="preview-caption">
+          {stage === 'egg'
+            ? 'Huevo incubando…'
+            : stage === 'hatching'
+              ? '¡Está eclosionando!'
+              : 'Núcleo revelado'}
+        </p>
+      </div>
 
       <div className="card">
         <div className="card-row">

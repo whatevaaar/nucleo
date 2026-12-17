@@ -45,6 +45,19 @@ export type { SpriteProgram, Tone, ArmKind } from './sprites';
 export { drawSprite, clearAtlasCache, atlasCacheSize, ATLAS_CELL } from './atlas';
 export type { DrawSpriteOptions } from './atlas';
 
+// --- Helpers PUROS de escena (V-3): mapeo stage→fase, HP vivo, cajas, poses. ---
+export {
+  hatchVisual,
+  withBattleHp,
+  combatBotBounds,
+  attackingSlots,
+} from './scene';
+export type { HatchPhase, HatchVisual, SlotHp, FighterPieces } from './scene';
+
+// --- Dibujo del huevo/núcleo de la Incubadora (eclosión por fases). ---
+export { drawNucleoEgg } from './egg';
+export type { DrawEggOptions } from './egg';
+
 // --- HUD de combate por turnos (lee el BattleState de combate/). ---
 export {
   drawBattle,

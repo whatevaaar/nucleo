@@ -23,7 +23,13 @@ import {
   getState,
   tick,
 } from '../combate';
-import { drawBattle } from '../render';
+import {
+  attackingSlots,
+  combatBotBounds,
+  drawBattle,
+  drawBot,
+  withBattleHp,
+} from '../render';
 import { attackInputFor, buildBattleResult } from './opponents';
 
 /** El lado del jugador (inputs manuales). El enemigo es el otro (IA). */
@@ -159,18 +165,49 @@ export function useBattleController(
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
   const deliveredRef = useRef(false);
+  // Bots en refs: el dibujo de los bots los necesita sin re-crear el callback.
+  const playerBotRef = useRef(playerBot);
+  playerBotRef.current = playerBot;
+  const enemyBotRef = useRef(enemyBot);
+  enemyBotRef.current = enemyBot;
 
   const [view, setView] = useState<BattleView>(() => emptyView());
 
-  /** Redibuja el HUD en el canvas desde el estado actual. */
+  /**
+   * Redibuja el campo: PRIMERO los dos bots prominentes (jugador a la izquierda,
+   * enemigo a la derecha con flip) sobre el campo, DESPUÉS el HUD de turnos encima.
+   * Las poses salen del HP vivo de cada pieza (withBattleHp ⇒ damaged/broken) y la
+   * pose `attack` del último evento del log (el bot que acaba de accionar). No
+   * altera el flujo por turnos: solo LEE el BattleState y dibuja.
+   */
   const redraw = useCallback(() => {
     const battle = battleRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (battle && ctx) {
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      drawBattle(ctx, getState(battle));
-    }
+    if (!battle || !ctx) return;
+    const state = getState(battle);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+    // Bots sobre el campo (mitad inferior; el HUD vive en la mitad superior).
+    const bounds = combatBotBounds(ctx.canvas.width, ctx.canvas.height, 0.5);
+    const playerAttacking = attackingSlots(state.log, PLAYER_SIDE);
+    const enemyAttacking = attackingSlots(state.log, ENEMY_SIDE);
+    drawBot(ctx, withBattleHp(playerBotRef.current, state.fighters[PLAYER_SIDE].pieces), {
+      bounds: bounds.a,
+      attacking: playerAttacking,
+    });
+    drawBot(ctx, withBattleHp(enemyBotRef.current, state.fighters[ENEMY_SIDE].pieces), {
+      bounds: bounds.b,
+      flip: true, // el enemigo mira hacia el jugador.
+      attacking: enemyAttacking,
+    });
+
+    // Flash de golpe: el lado que ataca este turno tiñe brevemente su zona.
+    drawHitFlash(ctx, bounds.a, playerAttacking.length > 0);
+    drawHitFlash(ctx, bounds.b, enemyAttacking.length > 0);
+
+    // HUD de turnos (barras de HP/habilidades/overclock) por encima de los bots.
+    drawBattle(ctx, state);
   }, []);
 
   /** Publica la vista + redibuja + entrega el resultado si terminó. */
@@ -252,6 +289,24 @@ export function useBattleController(
   }, [sync]);
 
   return { canvasRef, view, useAbility, releaseOverclock, endTurn, surrender };
+}
+
+/**
+ * Feedback de golpe SIMPLE: un flash translúcido sobre la caja del bot que ataca
+ * este turno. Puro dibujo de capa UI (no toca el estado del motor). Se desvanece
+ * naturalmente porque el próximo redraw (siguiente turno) ya no lo pinta.
+ */
+function drawHitFlash(
+  ctx: CanvasRenderingContext2D,
+  bounds: { x: number; y: number; width: number; height: number },
+  active: boolean,
+): void {
+  if (!active) return;
+  ctx.save();
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = '#ffd740';
+  ctx.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+  ctx.restore();
 }
 
 /** Vista inicial vacía (antes de que el primer sync derive la real). */
