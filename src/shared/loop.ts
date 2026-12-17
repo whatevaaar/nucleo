@@ -39,7 +39,7 @@ export function createInputQueue<TInput>(): InputQueue<TInput> {
 }
 
 /** Un loop de timestep fijo listo para ser alimentado con tiempo real. */
-export interface FixedLoop<TInput> {
+export interface FixedLoop {
   /**
    * Avanza el loop por `elapsedMs` de tiempo real. Ejecuta tantos pasos
    * fijos como quepan en el acumulador; el resto queda para el próximo frame.
@@ -65,7 +65,7 @@ export interface FixedLoopOptions<TInput> {
  */
 export function createFixedLoop<TInput>(
   opts: FixedLoopOptions<TInput>,
-): FixedLoop<TInput> {
+): FixedLoop {
   const { step, queue } = opts;
   const maxTicks = opts.maxTicksPerAdvance ?? 300;
 

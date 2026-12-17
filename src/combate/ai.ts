@@ -12,8 +12,6 @@ import type {
   Side,
 } from './types';
 
-const ACTIONABLE: ActionableSlot[] = ['head', 'leftArm', 'rightArm'];
-
 /** Slots objetivo preferidos según el temperamento. */
 const TARGET_PRIORITY: Record<FighterState['temperament'], Slot[]> = {
   // Agresivo: va directo a la cabeza (victoria rápida).
