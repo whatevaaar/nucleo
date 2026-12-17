@@ -8,9 +8,9 @@
 ---
 
 ## Estado actual
-- **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2 EN CURSO.** Ops ✅. V-1 ✅. **C2-2 ✅ combate POR TURNOS v2 jugable** (commit 0f39794, 211 tests, 3 gates). **V-2 (sprite-atlas bots) en curso.**
+- **Estado:** v1 ✅ pusheado (**https://github.com/whatevaaar/nucleo**). **Fase 2 EN CURSO.** Ops ✅. V-1 ✅. C2-2 ✅ (combate por turnos). **V-2 ✅ sprite-atlas + poses** (commit fe00487, 244 tests). **V-3 (escenas: bot grande + eclosión visual) en curso.**
 - **Correr:** `cd C:/Users/Emiliano/claude-stuff/nucleo && npm.cmd run dev`.
-- **Siguiente:** C2-2 ✅ (contrato de combate estable). **V-2 en curso** = render sprite-atlas por capas + poses (solo `render/`, placeholders ORIGINALES). Luego V-3 (escenas: bot grande en taller/combate + eclosión visual, `app/`) + V-4 (arte IA). Pendiente pulido C2-3 (UI de combate más rica + balance fino de costos/cooldowns). Specs: `COMBAT_V2.md` + `VISUAL_HANDOFF.md`.
+- **Siguiente:** V-2 ✅. **V-3 en curso** = cablear bot grande en taller/combate + eclosión visual (`app/`). Luego: **playtest del humano** (el slice ya se ve/juega distinto) → según feedback: V-4 (arte IA, spike) + C2-3 (pulido UI combate + balance fino). Specs: `COMBAT_V2.md` + `VISUAL_HANDOFF.md`.
 - **Decisión de orquestación:** sprints SECUENCIALES (mismo working copy). **Política git:** prototipo solo-local sin push → agentes commitean DIRECTO en `master`, sin ramas de feature (rama de crianza ya reconciliada).
 - **Esperando del humano (no bloqueante):** ubicación del código (claude-stuff vs Documents) · valores canónicos del ROM sí/no. (Repo: ✅ cuenta **whatevaaar** / emilianohidalgo314@gmail.com.)
 - **⚠️ Nota de entorno:** en esta máquina el shim `npm`/`npx` de bash no resuelve — **usar `npm.cmd` / `npx.cmd`**. Node v24.12.0.
@@ -117,8 +117,8 @@ Boundaries de dominio (para no duplicar lógica):
 | C2-3 | combate | Pulido UI combate por turnos + balance fino (costos/cooldowns) | Pendiente | — | el core ya es jugable; tras V-2/V-3 |
 | V-0  | visual | Sesión visual + `docs/VISUAL_HANDOFF.md` | ✅ Hecho | PM | decisiones locked; sub-PM creado |
 | V-1  | shared | Foundational: slot `torso` (5ª pieza) + tinpet en TODO el modelo | ✅ Hecho | dev-opus-14 | commit b7b956c; 207 tests; 15 piezas; armor inerte p/C2-2 |
-| V-2  | render | Pipeline sprite-atlas por capas + poses + placeholder original | En curso | dev-opus-17 (bg) | solo `render/`; contrato combate estable |
-| V-3  | app | Bot grande en taller + enemigos en combate + eclosión visual | V-2 + combate v2 | pantalla combate depende del rediseño |
+| V-2  | render | Pipeline sprite-atlas por capas + poses + placeholder original | ✅ Hecho | dev-opus-17 | commit fe00487; 244 tests; variedad por pieza; V-4-ready |
+| V-3  | app | Bot grande en taller + enemigos en combate + eclosión visual | En curso | dev-opus-18 (bg) | usa compositor V-2; no romper flujo de turnos |
 | V-4  | art | Sprites originales (IA + curado) + spike viabilidad | V-2 | decoupled; placeholder original hasta entonces |
 | T-3  | fix | Build: dead code eliminado + typecheck→`tsc -b` | ✅ Hecho | dev-opus-8 | commit ae205b9; 3 gates verdes |
 | T-4  | cleanup | Borrar `src/app/CombatCanvas.tsx` huérfano (quedó sin uso tras S3-3) | Pendiente | — | trivial; no rompe nada |
@@ -148,7 +148,8 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — `dev-opus-14` (Opus): V-1 foundational. Estado: **✅ entregado** (commit b7b956c; torso 5ª pieza + tinpet + armor inerte; 15 piezas; 207 tests; orden RNG preservado). 
 - **2026-12-17** — `dev-opus-15` (Opus): C2-2. Estado: **☠️ murió por error de red** (socket, 39 tool uses; dejó parcial `combate/stats.ts`+`types.ts`, descartado por el PM). Re-lanzado como `dev-opus-16`.
 - **2026-12-17** — `dev-opus-16` (Opus): C2-2 combate v2. Estado: **✅ entregado** (commit 0f39794; 211 tests; turnos/Cycles=2/iniciativa por velocidad; habilidades data-driven por effectTags [hook de cartas]; estados Guardia/escudo/stun; Overclock=stun+escudo 'robar tempo'; ghosts + 6 DoD migrados; pantalla reescrita a turnos sin rAF).
-- **2026-12-17** — `dev-opus-17` (background, Opus): V-2 render sprite-atlas por capas + poses + placeholder original. Estado: **en curso**.
+- **2026-12-17** — `dev-opus-17` (Opus): V-2 render sprite-atlas. Estado: **✅ entregado** (commit fe00487; 244 tests; compositor por capas tinpet→legs→torso→arms→head; placeholders originales con siluetas distintas por pieza; poses idle/attack/damaged/broken; backend offscreen+fallback jsdom; drawBot compatible; V-4-ready).
+- **2026-12-17** — `dev-opus-18` (background, Opus): V-3 escenas visuales (`app/`: bot grande taller/combate + eclosión). Estado: **en curso**.
 
 ## Riesgos / preguntas abiertas
 - Balance de combate sin posicionamiento (melee vs ranged) necesitará playtesting.
@@ -185,3 +186,4 @@ Boundaries de dominio (para no duplicar lógica):
 - **2026-12-17** — V-1 ✅ (commit b7b956c, 207 tests, docs pusheados c7a7d4d). Decisión: C2-2 (combate v2) va SECUENCIAL antes que V-2 por dependencia de contrato (BattleState). Lanzado `dev-opus-15` = C2-2 (vertical combate por turnos jugable).
 - **2026-12-17** — V-1 pusheado a origin (b7b956c). `dev-opus-15` (C2-2) murió por socket tras rewrite parcial (descartado, árbol limpio). Re-lanzado `dev-opus-16`. (2 muertes por socket hoy — infra flaky; los reintentos completan.)
 - **2026-12-17** — 🎉 **C2-2 ✅ = COMBATE POR TURNOS v2 jugable** (commit 0f39794, 211 tests, 3 gates). Pivote clave: turnos, Cycles=2, habilidades data-driven (hook cartas), estados, Overclock de control. Contrato de combate estable. Lanzado V-2 (sprite-atlas de bots).
+- **2026-12-17** — V-2 ✅ render sprite-atlas + poses + placeholders originales variados (commit fe00487, 244 tests). Pipeline V-4-ready. Lanzado V-3 (escenas: bot grande + eclosión visual en `app/`).
