@@ -88,3 +88,225 @@ body {
   border-radius: 8px;
   max-width: 100%;
 }
+
+/* --- Pantallas del slice (mobile-first) --- */
+.app-main {
+  align-items: flex-start;
+}
+
+.screen--left {
+  text-align: left;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.card {
+  background: #0f172e;
+  border: 1px solid #1c2740;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin: 0 0 0.9rem;
+}
+
+.card-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.value {
+  font-weight: 600;
+}
+
+.value--mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #1c2740;
+  color: var(--fg);
+}
+
+.badge--egg {
+  background: #3a2c05;
+  color: #fff3b0;
+}
+
+.badge--hatching {
+  background: #13547a;
+  color: #80ffdb;
+}
+
+.badge--hatched,
+.badge--win {
+  background: #1b3a1b;
+  color: #d4e157;
+}
+
+.badge--lose {
+  background: #3a1414;
+  color: #ff8a8a;
+}
+
+/* Barras de stat 0–100 */
+.statbar {
+  position: relative;
+  display: inline-block;
+  flex: 1;
+  height: 0.9rem;
+  max-width: 10rem;
+  background: #0b1020;
+  border: 1px solid #1c2740;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.statbar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  opacity: 0.8;
+}
+
+.statbar-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: var(--fg);
+}
+
+/* Botones de acción */
+.btn {
+  display: inline-block;
+  width: 100%;
+  margin-top: 0.5rem;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid #27406a;
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.action-grid .btn {
+  margin-top: 0;
+}
+
+.train-row {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.train-row .btn {
+  margin-top: 0;
+  width: auto;
+  flex: 1;
+}
+
+.select {
+  background: #0b1020;
+  color: var(--fg);
+  border: 1px solid #27406a;
+  border-radius: 8px;
+  padding: 0.5rem;
+  flex: 1;
+}
+
+/* Taller: selección de piezas */
+.preview-canvas {
+  display: block;
+  margin: 0 auto 1rem;
+  background: #060a16;
+  border: 1px solid #1c2740;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+
+.part-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.part-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  background: #0b1020;
+  color: var(--fg);
+  border: 1px solid #1c2740;
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.part-btn--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.part-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.part-meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.error-text {
+  color: #ff8a8a;
+  font-size: 0.85rem;
+  margin: 0 0 0.5rem;
+}
+
+.warn-text {
+  color: #ffd166;
+  font-size: 0.8rem;
+  margin: 0.4rem 0 0;
+}

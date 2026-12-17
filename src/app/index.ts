@@ -1,4 +1,25 @@
-// app/ — shell de UI, routing y pantallas.
+// app/ — shell de UI, routing, store de juego y pantallas.
 export { App } from './App';
 export { SCREENS } from './screens';
 export type { ScreenId } from './screens';
+
+// Store de juego (Context + useReducer) y sus utilidades puras.
+export {
+  GameStoreProvider,
+  useGameStore,
+  useGameActions,
+} from './GameStore';
+export type { GameStoreValue, GameStoreProviderProps } from './GameStore';
+export {
+  gameReducer,
+  bootstrapNewGame,
+  loadWithDecayAndHatching,
+  rewardPartFromResult,
+  primaryNucleo,
+  currentBot,
+  hatchRemainingMs,
+  INITIAL_STATE,
+  APP_SCHEMA_VERSION,
+  NEW_GAME_HATCH_DELAY_MS,
+} from './gameState';
+export type { GameState, GameAction } from './gameState';

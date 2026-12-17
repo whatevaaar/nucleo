@@ -1,0 +1,159 @@
+// GameStore.tsx — provider de React (Context + useReducer) y wiring de persistencia.
+//
+// Capa de app/UI: AQUÍ SÍ se permite Date.now() (reloj real) y el acceso al
+// SaveRepository. La lógica de transición vive en gameState.ts (pura). Este
+// módulo solo orquesta: carga/bootstrap al montar, persiste en cada cambio
+// relevante del save, y expone el estado + un dispatch envuelto a los consumers.
+//
+// CERO dependencias nuevas: React Context + useReducer de la propia React.
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  type ReactNode,
+} from 'react';
+import type { AttackType, SaveState } from '../shared';
+import type { SaveRepository } from '../persistence';
+import { createIndexedDbRepository } from '../persistence';
+import {
+  gameReducer,
+  INITIAL_STATE,
+  resolveInitialSave,
+  type GameAction,
+  type GameState,
+} from './gameState';
+
+/** Valor expuesto por el contexto: estado + dispatch + flags útiles. */
+export interface GameStoreValue {
+  state: GameState;
+  dispatch: (action: GameAction) => void;
+  /** true hasta que termina la carga/bootstrap inicial. */
+  loading: boolean;
+}
+
+const GameStoreContext = createContext<GameStoreValue | null>(null);
+
+/** Props del provider; el repo es inyectable para tests (default = IndexedDB). */
+export interface GameStoreProviderProps {
+  children: ReactNode;
+  /** Repositorio de persistencia; por defecto el de IndexedDB. */
+  repository?: SaveRepository;
+  /**
+   * Reloj inyectable (para tests). Por defecto Date.now (permitido en capa app).
+   */
+  now?: () => number;
+}
+
+/** Deriva una seed de partida nueva del reloj real (permitido en capa app). */
+function deriveSeedFromClock(now: () => number): number {
+  // Normaliza a entero de 32 bits sin signo, como espera el RNG seedeado.
+  return now() >>> 0;
+}
+
+export function GameStoreProvider({
+  children,
+  repository,
+  now = Date.now,
+}: GameStoreProviderProps) {
+  // El repo se crea una sola vez (IndexedDB) salvo que se inyecte uno.
+  const repoRef = useRef<SaveRepository | null>(null);
+  if (repoRef.current === null) {
+    repoRef.current = repository ?? createIndexedDbRepository();
+  }
+  const repo = repoRef.current;
+
+  const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
+
+  // Evita re-persistir el mismo save y evita persistir el save hidratado inicial.
+  const lastPersistedRef = useRef<SaveState | null>(null);
+
+  // --- Carga / bootstrap al montar ---------------------------------------
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const current = now();
+      const existing = await repo.load();
+      if (cancelled) return;
+
+      // Carga ⇒ decay+hatching; o bootstrap de partida nueva (seed del reloj).
+      const save: SaveState = resolveInitialSave(
+        existing,
+        deriveSeedFromClock(now),
+        current,
+      );
+      // Persistimos el save normalizado y lo marcamos como ya persistido para
+      // que el efecto de guardado no lo reescriba de inmediato.
+      lastPersistedRef.current = save;
+      await repo.save(save);
+      if (cancelled) return;
+      dispatch({ type: 'hydrate', save });
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Solo al montar: repo y now son estables por diseño.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --- Persistencia en cada cambio relevante del save --------------------
+  useEffect(() => {
+    const save = state.save;
+    if (!save) return;
+    // Mismo objeto que ya persistimos (p.ej. tras la hidratación): no reescribir.
+    if (save === lastPersistedRef.current) return;
+    lastPersistedRef.current = save;
+    void repo.save(save);
+  }, [state.save, repo]);
+
+  const loading = state.save === null;
+
+  const value = useMemo<GameStoreValue>(
+    () => ({ state, dispatch, loading }),
+    [state, loading],
+  );
+
+  return (
+    <GameStoreContext.Provider value={value}>
+      {children}
+    </GameStoreContext.Provider>
+  );
+}
+
+/** Hook de acceso al store. Lanza si se usa fuera del provider (error de montaje). */
+export function useGameStore(): GameStoreValue {
+  const ctx = useContext(GameStoreContext);
+  if (!ctx) {
+    throw new Error('useGameStore debe usarse dentro de <GameStoreProvider>');
+  }
+  return ctx;
+}
+
+/**
+ * Hook de conveniencia: expone un dispatch envuelto que inyecta `now` (reloj
+ * real) en las acciones que lo requieren, para no repetir Date.now() en cada
+ * pantalla. Las pantallas llaman p.ej. `actions.feed()`.
+ */
+export function useGameActions() {
+  const { dispatch } = useGameStore();
+  const now = useCallback(() => Date.now(), []);
+  return useMemo(
+    () => ({
+      navigate: (screen: GameState['screen']) =>
+        dispatch({ type: 'navigate', screen }),
+      skipHatch: () => dispatch({ type: 'skipHatch', now: now() }),
+      advanceHatching: () => dispatch({ type: 'advanceHatching', now: now() }),
+      feed: () => dispatch({ type: 'feed', now: now() }),
+      train: (attack: AttackType) =>
+        dispatch({ type: 'train', attack, now: now() }),
+      play: () => dispatch({ type: 'play', now: now() }),
+      repair: () => dispatch({ type: 'repair', now: now() }),
+      dispatch,
+    }),
+    [dispatch, now],
+  );
+}
