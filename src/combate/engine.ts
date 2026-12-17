@@ -492,6 +492,55 @@ function totalHp(fighter: FighterState): number {
 }
 
 /**
+ * Drena la cola `pending` del lado activo resolviendo las acciones encoladas, en
+ * orden, hasta toparse con un `endTurn` o agotar la cola. NO cierra el turno.
+ * Devuelve true si se encontró un `endTurn` (el jugador pidió cerrar).
+ *
+ * Es la unidad de resolución compartida: `tick` la usa para el tramo de jugador
+ * antes de cerrar incondicionalmente; `step` la usa sola (turno queda ABIERTO).
+ * El consumo del RNG ocurre ENTERO dentro de este bucle (via resolveAttack), así
+ * que ambos caminos consumen el RNG en el mismo orden para la misma cola.
+ */
+function drainPending(state: BattleState): boolean {
+  const side = state.activeSide;
+  const inputs = state.pending;
+  state.pending = [];
+  for (const input of inputs) {
+    if (processInput(state, input) === 'end') return true;
+    if (state.fighters[otherSide(side)].defeated) break;
+  }
+  return false;
+}
+
+/**
+ * Resuelve las acciones encoladas del lado activo SIN cerrar el turno
+ * (Opción B del rebote, COMBAT_UI §3: "resolver por acción"). Drena `pending`
+ * resolviendo daño/HP/cooldowns/estados/overclock EXACTAMENTE como `tick` (mismo
+ * orden de consumo del RNG), y PARA al agotar la cola o al toparse con un input
+ * `endTurn`, dejando el turno ABIERTO: `activeSide`/`cyclesLeft`/`tick`/`round`
+ * no cambian, no se bajan cooldowns de cierre ni se avanza el testigo.
+ *
+ * Pensado para feedback REAL por acción en la UI: enqueue → step → leer estado.
+ * Para CERRAR el turno hay que encolar un `endTurn` y llamar `tick` (o invocar
+ * `tick` con la cola vacía), que corre el cierre (endTurn) y pasa el testigo.
+ *
+ * No-op si la batalla terminó, si el lado activo es IA, o si está aturdido: esos
+ * casos los resuelve `tick` (la IA decide dentro de `tick`; el stun se consume en
+ * el cierre del turno), y `step` no debe alterar su consumo de RNG ni de turno.
+ */
+export function step(state: BattleState): void {
+  if (state.over) {
+    state.pending = [];
+    return;
+  }
+  const side = state.activeSide;
+  const fighter = state.fighters[side];
+  // step() solo resuelve el tramo de jugador/guion; IA y stun los cierra tick().
+  if (state.aiSides[side] || fighter.status.stunnedTurns > 0) return;
+  drainPending(state);
+}
+
+/**
  * Resuelve EXACTAMENTE un turno del lado activo y avanza al siguiente.
  * - Si el lado está aturdido (sobrecalentado), pierde el turno (se consume 1 stun).
  * - Si es IA, decide y ejecuta su jugada (consume RNG en orden fijo).
@@ -515,13 +564,8 @@ export function tick(state: BattleState): void {
     // Turno de IA: decide una secuencia de acciones para este turno.
     runAiTurn(state, side);
   } else {
-    // Turno de jugador/guion: consume la cola de inputs.
-    const inputs = state.pending;
-    state.pending = [];
-    for (const input of inputs) {
-      if (processInput(state, input) === 'end') break;
-      if (state.fighters[otherSide(side)].defeated) break;
-    }
+    // Turno de jugador/guion: consume la cola de inputs (mismo bucle que step()).
+    drainPending(state);
   }
 
   endTurn(state);

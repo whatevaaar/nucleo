@@ -3,12 +3,14 @@ import {
   simulateBattle,
   createBattle,
   enqueueInput,
+  step,
   tick,
   currentTurn,
   BASE_CYCLES,
   OVERCLOCK_MAX,
 } from './engine';
-import type { BattleConfig, ScriptedInput } from './types';
+import type { BattleState } from './engine';
+import type { BattleConfig, CombatInput, ScriptedInput } from './types';
 import { makeBot, makeNucleo } from './fixtures';
 
 function config(seed: number, overrides: Partial<BattleConfig> = {}): BattleConfig {
@@ -324,5 +326,99 @@ describe('IA por temperamento', () => {
     );
 
     expect(JSON.stringify(aggressive.log)).not.toEqual(JSON.stringify(defensive.log));
+  });
+});
+
+describe('step() — resolver por acción sin cerrar turno (Opción B)', () => {
+  // Plan de 'a' por cada uno de sus turnos (ronda): acciones (SIN el endTurn, que
+  // los caminos encolan a su manera). Reusa habilidades reales con cooldown 0/1.
+  const planFor = (turn: number): CombatInput[] => {
+    const slot = turn % 2 === 0 ? 'leftArm' : 'rightArm'; // alterna para esquivar CD
+    return [{ kind: 'ability', side: 'a', slot, target: 'torso' }];
+  };
+
+  // Vista comparable del estado (sin el `rng`, que es una función no serializable).
+  const comparable = (state: BattleState) => ({
+    tick: state.tick,
+    round: state.round,
+    activeSide: state.activeSide,
+    order: state.order,
+    orderIndex: state.orderIndex,
+    cyclesLeft: state.cyclesLeft,
+    fighters: state.fighters,
+    pending: state.pending,
+    log: state.log,
+    over: state.over,
+    winner: state.winner,
+    loser: state.loser,
+  });
+
+  it('step()*n + cierre explícito ≡ tick() monolítico (mismo estado y RNG)', () => {
+    // Bots tanque: la batalla no termina en pocos turnos, así corremos varias
+    // rondas con ataques reales (daño/HP/cooldown/overclock) por ambos caminos.
+    const tanky = {
+      headHp: 400,
+      torsoHp: 400,
+      leftArmHp: 400,
+      rightArmHp: 400,
+      legsHp: 400,
+      evasion: 10,
+    };
+    const mkCfg = (): BattleConfig => ({
+      botA: makeBot('A', tanky),
+      nucleoA: makeNucleo('nA', { affinities: { shoot: 40, melee: 40 } }),
+      botB: makeBot('B', tanky),
+      nucleoB: makeNucleo('nB', { temperament: 'aggressive' }),
+      seed: 4242,
+    });
+    const TURNS = 6;
+
+    // --- Camino T: tick monolítico (acciones + endTurn, un solo tick por turno). ---
+    const stT = createBattle(mkCfg(), { aiSides: { a: false, b: true } });
+    for (let t = 0; t < TURNS && !stT.over; t += 1) {
+      if (stT.activeSide === 'a') {
+        for (const input of planFor(t)) enqueueInput(stT, input);
+        enqueueInput(stT, { kind: 'endTurn', side: 'a' });
+      }
+      tick(stT);
+    }
+
+    // --- Camino S: step() para resolver + cierre explícito (endTurn + tick). ---
+    const stS = createBattle(mkCfg(), { aiSides: { a: false, b: true } });
+    for (let t = 0; t < TURNS && !stS.over; t += 1) {
+      if (stS.activeSide === 'a') {
+        for (const input of planFor(t)) enqueueInput(stS, input);
+        // Resolución REAL inmediata, turno queda ABIERTO. Llamar step() dos veces
+        // debe ser idempotente tras drenar (la segunda no consume nada).
+        step(stS);
+        step(stS);
+        // Cierre explícito: encola endTurn y tick (cola ya drenada ⇒ solo cierra).
+        enqueueInput(stS, { kind: 'endTurn', side: 'a' });
+        tick(stS);
+      } else {
+        tick(stS); // turno de IA: lo cierra tick() igual que en el camino T.
+      }
+    }
+
+    // Estado observable idéntico: HP/cooldowns/estados/overclock/log/turno.
+    expect(comparable(stS)).toEqual(comparable(stT));
+    // MISMO estado del RNG: el próximo valor extraído coincide ⇒ misma posición
+    // interna del PRNG (mismo orden y cantidad de consumo a lo largo del camino).
+    expect(stS.rng()).toBe(stT.rng());
+  });
+
+  it('step() NO cierra el turno (activeSide no cambia sin endTurn)', () => {
+    const state = createBattle(config(10), { aiSides: { a: false, b: false } });
+    const side = state.activeSide;
+    const tickBefore = state.tick;
+    enqueueInput(state, { kind: 'ability', side, slot: 'rightArm', target: 'head' });
+    step(state);
+
+    // La acción SE resolvió (hay evento ability) pero el turno sigue ABIERTO.
+    expect(state.log.some((e) => e.type === 'ability' && e.part === 'rightArm')).toBe(true);
+    expect(state.activeSide).toBe(side); // no cedió el testigo
+    expect(state.tick).toBe(tickBefore); // no avanzó el turno global
+    expect(state.log.some((e) => e.type === 'turn_end')).toBe(false); // no cerró
+    expect(state.pending).toEqual([]); // drenó lo encolado
   });
 });

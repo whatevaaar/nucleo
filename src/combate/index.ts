@@ -5,6 +5,7 @@
 export {
   createBattle,
   enqueueInput,
+  step,
   tick,
   getState,
   currentTurn,
