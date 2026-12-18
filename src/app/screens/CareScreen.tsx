@@ -1,3 +1,4 @@
+import { Riko } from '../Riko';
 import { medals, chirp } from '../medals';
 import { sanitizeName } from '../../nucleo';
 import { Decks } from '../Decks';
@@ -8,7 +9,8 @@ import { PixelArt } from '../PixelArt';
 import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
 import { DEFAULT_LOADOUT, primaryNucleo } from '../gameState';
-import { Riko } from '../Riko';
+import { Companion, Court } from '../Companion';
+import { captions } from '../companion';
 import { PIECE_BY_ID, LEAGUE_RIVALS } from '../../duelo';
 
 const notes = ['◆', '●', '▲'];
@@ -17,7 +19,7 @@ export function CareScreen() {
     state: { save },
   } = useGameStore();
   const a = useGameActions();
-  const [panel, open] = useState<'play' | 'album' | 'league' | 'repair'>();
+  const [panel, open] = useState<'ball' | 'play' | 'album' | 'league' | 'repair'>();
   const [alias, setAlias] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, say] = useState('');
@@ -33,6 +35,14 @@ export function CareScreen() {
   const asking = friend && save.rhythms?.includes(1) && !n.playerName;
   const parts = save.loadout ?? DEFAULT_LOADOUT;
   const broken = save.damage ?? [];
+  const sprite = { name: n.name, parts, seed: n.seed, damage: broken, happy };
+  const ball = () => {
+    if ((n.life?.spaceUntil ?? 0) > Date.now()) {
+      open(undefined);
+      return;
+    }
+    open('ball');
+  };
   const skill = signalFor(n);
   const trainedCards = [
     ...new Set(Object.values(parts).flatMap((id) => PIECE_BY_ID[id]?.cards ?? [])),
@@ -80,9 +90,7 @@ export function CareScreen() {
             <PixelArt kind="icon" id="heart" /> {n.bond}
           </span>
         </div>
-        <button className="pet" aria-label={'Jugar con ' + n.name} onClick={startPlaying}>
-          <Riko name={n.name} parts={parts} seed={n.seed} damage={broken} happy={happy} />
-        </button>
+        <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
         <button
           className="hot arm"
           onClick={() => (broken.length ? open('repair') : a.navigate('taller'))}
@@ -113,7 +121,8 @@ export function CareScreen() {
           </button>
         )}
       </div>
-      {panel && (
+      {panel === 'ball' && <Court n={n} sprite={sprite} close={() => open(undefined)} />}
+      {panel && panel !== 'ball' && (
         <div className="tray">
           <button
             className="exit"
@@ -176,6 +185,7 @@ export function CareScreen() {
                     : friend.face + '　' + friend.invite}
                 </p>
               )}
+              <button onClick={ball}>Jugar a la pelota</button>
               <h2>Imita a {n.name}</h2>
               <div className="lesson">
                 <strong>
@@ -249,6 +259,11 @@ export function CareScreen() {
           {panel === 'album' && (
             <>
               <h2>Recuerdos de {n.name}</h2>
+              {n.life?.memories.map((m) => (
+                <p key={m.kind}>
+                  <small>{new Date(m.at).toLocaleDateString('es-MX')}</small> · {captions[m.kind]}
+                </p>
+              ))}
               {duel && <button onClick={() => a.navigate('arena')}>Ver último duelo</button>}
               {save.memories?.map((m, i) => (
                 <p key={i}>{m}</p>
