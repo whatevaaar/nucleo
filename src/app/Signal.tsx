@@ -3,7 +3,15 @@ import { cardDef, effectiveCost, type DuelState } from '../duelo';
 import { signalChoices, styles } from '../duelo/signal';
 import { ActionArt } from './Cartridge';
 
-export function Signal({ duel, onCall }: { duel: DuelState; onCall: (uid: string) => void }) {
+export function Signal({
+  duel,
+  onCall,
+  remembered,
+}: {
+  remembered?: string;
+  duel: DuelState;
+  onCall: (uid: string) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const signal = duel.signal;
   if (!signal?.level || signal.used || duel.phase !== 'playerAction') return null;
@@ -46,6 +54,7 @@ export function Signal({ duel, onCall }: { duel: DuelState; onCall: (uid: string
                   {def.name} · {cost} de energía
                 </strong>
                 <small>
+                  {remembered === def.name && '★ Nuestra última señal · '}
                   {c.source === 'leftArm' ? 'Izq. · ' : c.source === 'rightArm' ? 'Der. · ' : ''}
                   {duel.a.deck.includes(c) ? 'Del mazo' : 'Del descarte'}
                   {cost > duel.a.energy ? ' · Energía insuficiente ahora' : ''}
