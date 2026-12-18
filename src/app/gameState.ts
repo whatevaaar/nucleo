@@ -1,3 +1,4 @@
+import { experience, type Experience } from './companion';
 import { library, validDeck, activeDeck, loot, type Deck } from '../duelo/programs';
 import { signalFor } from '../duelo/signal';
 import { cardDef } from '../duelo/cards';
@@ -123,6 +124,7 @@ export type GameAction =
   | { type: 'buildBot'; parts: Record<Slot, Part>; now: number }
   | { type: 'feed'; now: number }
   | { type: 'train'; attack: AttackType; now: number }
+  | { type: 'experience'; event: Experience; now: number }
   | { type: 'play'; now: number; level?: number }
   | { type: 'repair'; now: number }
   | { type: 'applyBattleResult'; result: BattleResult; reward: Part; now: number }
@@ -317,6 +319,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           next.damage.includes('rightArm')
             ? ' · Sin brazos, ' + arena.a.name + ' ganó con Pulso básico.'
             : '';
+        if (nucleo && arena.winner === 'b' && !arena.draw) {
+          next.nucleos = [
+            experience(nucleo, { kind: 'loss' }, action.now),
+            ...save.nucleos.slice(1),
+          ];
+        }
         next.memories = [
           memory +
             coda +
@@ -449,6 +457,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
+    case 'experience': {
+      if (!nucleo || nucleo.stage !== 'hatched') return state;
+      const updated = experience(nucleo, action.event, action.now);
+      return updated === nucleo
+        ? state
+        : { ...state, save: withPrimaryNucleo(save, updated, action.now) };
+    }
     case 'play': {
       const level = action.level;
       if (
