@@ -1,0 +1,206 @@
+.scene .living {
+  transition: left 0.85s ease;
+  max-width: 70%;
+  cursor: pointer;
+}
+.living .bodybot {
+  display: block;
+  transition:
+    rotate 0.4s,
+    translate 0.4s;
+  transform-origin: bottom center;
+}
+.living:is(.rest, .sad) .bodybot {
+  rotate: -9deg;
+  translate: 0 5%;
+}
+.living.inspect .helmet {
+  rotate: 14deg;
+}
+.living.hand .joint {
+  rotate: -32deg;
+}
+.living.ball .bodybot,
+.scene .toy.invite {
+  animation: beckon 1.3s steps(5) infinite;
+}
+@keyframes beckon {
+  50% {
+    translate: 0 -7%;
+  }
+}
+.thought,
+.boundary,
+.tip,
+.courtbar {
+  color: #fff3d1;
+  background: #201d39;
+  font: bold clamp(13px, 2vmin, 19px) monospace;
+  padding: 0.45em 0.7em;
+}
+.thought,
+.boundary {
+  position: absolute;
+  z-index: 4;
+  border: 2px solid #fff3d1;
+  box-shadow: 3px 3px #171629;
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 1%;
+}
+.boundary {
+  top: 54%;
+  pointer-events: none;
+}
+.home .scene button.toy {
+  position: absolute;
+  right: 8%;
+  bottom: 32%;
+  padding: 6px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  z-index: 3;
+  cursor: pointer;
+}
+.home .orb,
+.home .field button.orb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: clamp(37px, 7vmin, 64px);
+  border-radius: 50%;
+  border: 3px solid #201d39;
+  background: radial-gradient(
+    circle at 31% 24%,
+    #fff4c8 0 9%,
+    #ff7253 10% 42%,
+    #d9354c 43% 63%,
+    #922749 64%
+  );
+  box-shadow: 0 5px #21153170;
+  color: #ffe79a;
+  font-size: 22px;
+  padding: 0;
+  cursor: grab;
+}
+.home .court {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: #211d37;
+  user-select: none;
+}
+.courtbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffda75;
+}
+.field {
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(#14133311 50%, #252040c9),
+    url(/taller.png) center/cover;
+  image-rendering: pixelated;
+}
+.field .orb,
+.catcher {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.catcher {
+  width: min(32vw, 36svh);
+  top: 37%;
+  transition: translate 0.12s;
+}
+.tip {
+  text-align: center;
+  min-height: 3.2em;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 640px) {
+  .home .scene button.toy {
+    bottom: 39%;
+    right: 4%;
+  }
+  .scene .living {
+    max-width: min(72%, 44svh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .living,
+  .living.ball .bodybot,
+  .scene .toy.invite {
+    animation: none;
+    transition: none;
+  }
+}
+.field:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 37%;
+  height: min(18vw, 21svh);
+  background: linear-gradient(#45385e77, #45385edd);
+  border-top: 4px solid #ffdd90;
+  box-shadow:
+    0 5px #766284,
+    0 11px #251f3a;
+  transform: skewX(-12deg);
+  scale: 1.4 1;
+}
+.field .request {
+  position: absolute;
+  top: 9%;
+  padding: 8px;
+  background: #201d39;
+  color: #ffde73;
+  border-bottom: 3px solid currentColor;
+  font: bold clamp(12px, 2.4vmin, 18px) monospace;
+}
+.request.left {
+  left: 0;
+  border-left: 5px solid;
+}
+.request.right {
+  right: 0;
+  border-right: 5px solid;
+}
+.scene .living .thought {
+  top: auto;
+  bottom: 100%;
+}
+@media (max-height: 500px) {
+  .scene .living .thought {
+    bottom: 91%;
+  }
+}
+.home .scene button.toy {
+  transition: right 0.85s ease;
+}
+.home .scene button.toy.examine {
+  right: 23%;
+}
+.living.inspect .eyes {
+  translate: 2px 1px;
+}
+.living.rest .eyes {
+  scale: 1 0.18;
+}
+.living.sad .helmet {
+  translate: 0 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .scene button.toy {
+    transition: none;
+  }
+}
