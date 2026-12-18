@@ -19,6 +19,7 @@ export type Affinities = Record<AttackType | 'defense', number>;
 
 /** El "medal": la IA que da identidad y comportamiento al bot. */
 export interface Nucleo {
+  practice?: AttackType;
   id: string;
   name: string;
   seed: number;

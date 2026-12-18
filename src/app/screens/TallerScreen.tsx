@@ -1,3 +1,5 @@
+import { matchesSignal, signalFor, styles } from '../../duelo/signal';
+import { PixelArt } from '../PixelArt';
 // TallerScreen — Taller por CARTAS (NUCLEO_PLAN §4.1 + §6 "Equipar da una vista
 // previa… pasivas, cartas entrantes y salientes"). Elige un modelo de pieza por
 // slot entre los poseídos, previsualiza el bot (drawBot) y el mazo resultante
@@ -72,12 +74,12 @@ export function TallerScreen() {
 
   // Mazo resultante (15 cartas) agrupado por carta, para la curva/lista.
   const deckList = useMemo(() => {
-    if (!models) return [] as { name: string; cost: number; count: number }[];
-    const counts = new Map<string, { name: string; cost: number; count: number }>();
+    if (!models) return [] as { id: string; name: string; cost: number; count: number }[];
+    const counts = new Map<string, { id: string; name: string; cost: number; count: number }>();
     for (const slot of SLOTS) {
       for (const cid of models[slot].cards) {
         const def = cardDef(cid);
-        const e = counts.get(cid) ?? { name: def.name, cost: def.cost, count: 0 };
+        const e = counts.get(cid) ?? { id: cid, name: def.name, cost: def.cost, count: 0 };
         e.count += 1;
         counts.set(cid, e);
       }
@@ -99,6 +101,15 @@ export function TallerScreen() {
   const savedLoadout = save ? playerLoadout(save) : null;
   const isSaved = SLOTS.every((s) => savedLoadout && savedLoadout[s].id === selected[s]);
 
+  const signal = signalFor(nucleo);
+  const previous = savedLoadout ? SLOTS.flatMap((s) => savedLoadout[s].cards) : [];
+  const changes = [...new Set([...previous, ...deckList.map((d) => d.id)])]
+    .map((id) => ({
+      id,
+      delta:
+        (deckList.find((d) => d.id === id)?.count ?? 0) - previous.filter((k) => k === id).length,
+    }))
+    .filter((d) => d.delta);
   const equip = () => {
     actions.setLoadout({ ...selected });
     setSavedPulse(true);
@@ -112,10 +123,23 @@ export function TallerScreen() {
         <div className="taller-preview">
           <Riko parts={selected} seed={nucleo.seed} name={nucleo.name} />
           <div className="deck-preview">
-            <div className="deck-title">Mazo · {deckList.reduce((n, d) => n + d.count, 0)} cartas</div>
+            <div className="deck-title">
+              Mazo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
+            </div>
+            <div className="deck-signal">
+              Señal · {styles[signal.focus]}
+              {!signal.level ? ' · Aprende el primer ritmo en Jugar' : ''}
+              {!deckList.some((d) => matchesSignal(d.id, signal.focus, signal.level))
+                ? ' · Sin cartas compatibles'
+                : ''}
+            </div>
             <ul className="deck-list">
               {deckList.map((d) => (
-                <li key={d.name}>
+                <li
+                  key={d.name}
+                  className={matchesSignal(d.id, signal.focus, signal.level) ? 'compatible' : ''}
+                >
+                  <PixelArt id={d.id} />
                   <span className="deck-cost">{d.cost}</span>
                   <span className="deck-name">{d.name}</span>
                   {d.count > 1 && <span className="deck-count">×{d.count}</span>}
@@ -133,12 +157,15 @@ export function TallerScreen() {
               <div className="slot-block" key={slot}>
                 <div className="slot-head">
                   <span className="slot-name">{SLOT_LABEL[slot]}</span>
-                  <span className="slot-passive">{cur.passive ? PASSIVE_TEXT[cur.passive] : '—'}</span>
+                  <span className="slot-passive">
+                    {cur.passive ? PASSIVE_TEXT[cur.passive] : '—'}
+                  </span>
                 </div>
                 <div className="slot-options">
                   {opts.map((m) => (
                     <button
                       key={m.id}
+                      aria-pressed={selected[slot] === m.id}
                       type="button"
                       className={`slot-opt${selected[slot] === m.id ? ' slot-opt--active' : ''}`}
                       onClick={() => {
@@ -146,6 +173,7 @@ export function TallerScreen() {
                         setSelected((p) => (p ? { ...p, [slot]: m.id } : p));
                       }}
                     >
+                      <PixelArt kind="part" id={m.id} />
                       <span className="slot-opt-name">{m.name}</span>
                       <span className="slot-opt-meta">
                         HP {m.maxHp}
@@ -164,6 +192,16 @@ export function TallerScreen() {
       </div>
 
       <div className="taller-actions">
+        {!!changes.length && (
+          <div className="deck-delta" role="status">
+            {changes.map((d) => (
+              <span className={d.delta > 0 ? 'gain' : 'loss'} key={d.id}>
+                {d.delta > 0 ? '+' : ''}
+                {d.delta} {cardDef(d.id).name}
+              </span>
+            ))}
+          </div>
+        )}
         <button type="button" className="btn btn--primary" disabled={isSaved} onClick={equip}>
           {isSaved ? '✓ Armado guardado' : 'Equipar armado'}
         </button>

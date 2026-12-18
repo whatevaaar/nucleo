@@ -26,7 +26,11 @@ function reload(state: GameState) {
 }
 it('preserva una reacción y rechaza cambiar rival durante el duelo', () => {
   for (let seed = 1; seed <= 100; seed++) {
-    const s = gameReducer(start(seed), { type: 'move', input: { kind: 'pass', side: 'a' }, now: 60002 });
+    const s = gameReducer(start(seed), {
+      type: 'move',
+      input: { kind: 'pass', side: 'a' },
+      now: 60002,
+    });
     if (s.save?.arena?.phase !== 'reactionWindow') continue;
     const loaded = reload(s);
     expect(loaded.screen).toBe('arena');
@@ -64,4 +68,57 @@ it('repetir el mismo ritmo después de volver no da vínculo extra', () => {
   const after = reload(gameReducer(s, play));
   expect(after.save?.nucleos[0].bond).toBeGreaterThan(s.save!.nucleos[0].bond);
   expect(gameReducer(after, play)).toBe(after);
+});
+
+it('el vínculo y la última práctica se mantienen al equipar y recargar', () => {
+  let s = gameReducer(start(32), { type: 'leave', now: 60002 });
+  expect(gameReducer(s, { type: 'play', level: 3, now: 60002 })).toBe(s);
+  s = gameReducer(s, { type: 'play', level: 1, now: 60003 });
+  s = gameReducer(s, { type: 'train', attack: 'melee', now: 60004 });
+  const loadout = { ...s.save!.loadout!, rightArm: 'martillo-hidraulico' };
+  expect(
+    gameReducer(s, {
+      type: 'setLoadout',
+      loadout: { ...loadout, leftArm: 'interceptor' },
+      now: 60004,
+    }),
+  ).toBe(s);
+  s = gameReducer(s, { type: 'setLoadout', loadout, now: 60004 });
+  s = gameReducer(reload(s), { type: 'start', rival: 'fantasma-gris', now: 60005 });
+  expect(s.save!.arena!.signal).toEqual({ focus: 'melee', level: 1 });
+  expect(s.save!.arena!.a.pieces.rightArm.modelId).toBe('martillo-hidraulico');
+});
+
+it('la señal vuelve en la revancha y queda en el recuerdo tras reparar', () => {
+  let s = gameReducer(start(73), { type: 'leave', now: 60002 });
+  for (const level of [1, 2, 3]) s = gameReducer(s, { type: 'play', level, now: 60003 });
+  s = gameReducer(s, { type: 'train', attack: 'aim', now: 60004 });
+  s = gameReducer(s, { type: 'start', rival: 'chatarra-novata', now: 60005 });
+  const duel = s.save!.arena!;
+  const card = duel.a.deck.find(
+    (c) =>
+      c.cardId === 'marcar' ||
+      c.cardId === 'analizar' ||
+      c.cardId === 'perforante' ||
+      c.cardId === 'esquivar',
+  )!;
+  s = gameReducer(s, {
+    type: 'move',
+    input: { kind: 'signal', side: 'a', uid: card.uid },
+    now: 60006,
+  });
+  s = reload(s);
+  expect(s.save!.arena!.signal?.used).toBe(card.cardId);
+  s.save!.arena!.b.pieces.head.hp = 1;
+  s.save!.arena!.a.pieces.leftArm.broken = true;
+  s = gameReducer(s, {
+    type: 'move',
+    input: { kind: 'play', side: 'a', uid: 'core-pulso-basico', target: 'head' },
+    now: 60007,
+  });
+  s = gameReducer(s, { type: 'claim', model: 'interceptor', now: 60008 });
+  s = gameReducer(s, { type: 'mend', now: 60009 });
+  s = gameReducer(s, { type: 'start', rival: 'puno-de-hierro', now: 60010 });
+  expect(s.save!.arena!.signal).toEqual({ level: 3, focus: 'aim' });
+  expect(s.save!.memories?.[0]).toContain('respondió a tu señal');
 });

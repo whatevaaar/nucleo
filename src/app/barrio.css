@@ -1,5 +1,5 @@
 :root {
-  --bg: #130e20;
+  --bg: #191830;
   --fg: #fff2d8;
   --muted: #dbcadd;
   --accent: #ffc768;
@@ -27,17 +27,16 @@
 .barrio.taller {
   background:
     linear-gradient(#150926aa, #150926e6),
-    url(/banco.webp) center/cover fixed;
+    url(/taller.png) center/cover fixed;
   padding: 16px;
 }
 .barrio .card,
 .barrio .deck-preview,
 .barrio .slot-block {
-  background: #23142ef5;
+  background: #282542;
   border-color: #80577a;
 }
 .barrio .btn--primary,
-.home button:not(.pet):hover,
 .home .warning {
   background: #ffce6b;
   color: #28122a;
@@ -50,7 +49,7 @@
 .scene {
   position: relative;
   aspect-ratio: 1.6;
-  background: url(/banco.webp) center / cover;
+  background: url(/taller.png) center / cover;
   isolation: isolate;
 }
 .badge,
@@ -60,13 +59,13 @@
 .hud .fighter-panel,
 .match .intention-banner,
 .tray {
-  background: #21122df5;
+  background: #282542;
   color: #ffefd4;
-  border: 2px solid #ffd797;
+  border: 2px solid #ebdbb4;
   border-radius: 10px;
   box-shadow:
-    0 0 0 3px #190f23,
-    0 6px 0 #110b20;
+    0 0 0 3px #191830,
+    0 6px 0 #191830;
   padding: 0.5em 0.85em;
   font-weight: bold;
 }
@@ -219,16 +218,16 @@
   max-width: 1024px;
 }
 .taller-preview .riko {
-  background: url(/banco.webp) center/cover;
+  background: url(/taller.png) center/cover;
   border-radius: 12px;
 }
 .barrio .slot-opt {
-  background: #35203e;
+  background: #25474a;
   border-color: #916988;
 }
 .barrio .slot-opt--active {
   border-color: #ffd064;
-  background: #563457;
+  background: #315a58;
   box-shadow: inset 0 0 0 1px #ffcd68;
 }
 .barrio .slot-options {
@@ -251,7 +250,7 @@
   padding-bottom: 12px;
 }
 .match {
-  background: url(/azotea.webp) center 56% / cover;
+  background: url(/taller.png) center 56% / cover;
   position: relative;
   height: clamp(360px, 54dvh, 660px);
   padding: 10px;
@@ -288,7 +287,7 @@
   min-width: 0;
   gap: 4px;
   padding: 2px 4px;
-  background: #130e20;
+  background: #191830;
 }
 .hud .piece-label {
   font-size: 11px;
@@ -369,47 +368,6 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   overflow: visible;
   gap: 7px;
-}
-.barrio .card-tile {
-  background: #ffdfaa;
-  color: #291731;
-  min-height: 0;
-  border: 3px solid #8c5f7a;
-  gap: 5px;
-  box-shadow: inset 0 0 0 2px #fff1d0;
-  overflow-wrap: anywhere;
-}
-.barrio .card-tile--disabled {
-  opacity: 0.75;
-}
-.barrio .card-tile--active {
-  border-color: #ffbb29;
-  box-shadow: 0 0 12px #fcaa3a;
-}
-.barrio .card-tile--core {
-  background: #d5bedf;
-}
-.barrio .card-tags,
-.barrio .card-reason,
-.barrio .card-text {
-  color: #432545;
-  font-size: 11px;
-}
-.barrio .card-name {
-  font-size: 14px;
-}
-.emblem {
-  background: repeating-conic-gradient(#5d376f 0deg 10deg, #472758 10deg 20deg);
-  width: 100%;
-  border-radius: 5px;
-  text-align: center;
-  color: #ffcf6e;
-  font-size: 36px;
-  line-height: 1.25;
-  text-shadow: 0 0 10px #ff534e;
-}
-.card-tile:nth-child(2n) .emblem {
-  filter: hue-rotate(90deg);
 }
 .barrio .preview-panel,
 .barrio .target-row {
@@ -568,31 +526,6 @@
     gap: 4px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .barrio .card-tile {
-    padding: 5px;
-    gap: 2px;
-    border-width: 2px;
-  }
-  .barrio .card-name {
-    font-size: 12px;
-  }
-  .barrio .card-tags,
-  .barrio .card-reason {
-    font-size: 9px;
-  }
-  .barrio .card-text {
-    font-size: 10px;
-  }
-  .emblem {
-    display: none;
-  }
-  .barrio .card-cost {
-    width: 16px;
-    height: 16px;
-    font-size: 11px;
-    top: 4px;
-    right: 4px;
-  }
   .arena > :not(.match) {
     margin-inline: 5px;
   }
@@ -602,11 +535,6 @@
     animation: none !important;
     transition: none !important;
   }
-}
-.emblem svg {
-  display: block;
-  height: clamp(36px, 6vh, 64px);
-  width: 100%;
 }
 .fighter {
   position: relative;
@@ -686,44 +614,6 @@
   .match .fighter {
     width: 48%;
   }
-  .barrio .card-tile {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    align-content: start;
-  }
-  .barrio .card-text {
-    display: none;
-  }
-  .barrio .card-tile--disabled .card-reason {
-    font-size: 9px;
-  }
-  .barrio .emblem {
-    display: block;
-  }
-  .emblem svg {
-    height: 27px;
-  }
-  .barrio .hand-cards {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .barrio .card-tags {
-    letter-spacing: 0;
-    font-size: 9px;
-    text-transform: none;
-  }
-  .barrio .card-name {
-    padding-right: 15px;
-    font-size: 11px;
-  }
-  .barrio .card-tile--disabled .card-text {
-    display: block;
-  }
-  .barrio .card-tile--disabled .emblem {
-    display: none;
-  }
-  .barrio .card-tile--disabled .card-reason {
-    display: none;
-  }
   .barrio .arena:has(.chosen) .match {
     height: auto;
     min-height: 0;
@@ -731,23 +621,6 @@
   }
   .barrio .arena:has(.chosen) .ring {
     display: none;
-  }
-}
-@media (max-width: 640px) {
-  .barrio .card-tile--disabled .card-text {
-    display: none;
-  }
-  .barrio .card-tile--disabled .emblem {
-    display: block;
-  }
-  .barrio .card-tile--disabled .card-reason {
-    display: block;
-  }
-  .barrio .card-tile {
-    display: flex;
-  }
-  .barrio .emblem {
-    margin-top: auto;
   }
 }
 .scene.aggressive .joint {
@@ -780,5 +653,271 @@
       transform: translateX(-8%) rotate(-4deg);
       filter: brightness(2.5);
     }
+  }
+}
+
+.barrio {
+  background: #191830;
+}
+.home {
+  width: min(100%, 155svh);
+}
+.scene {
+  height: min(64vw, 100svh);
+  aspect-ratio: auto;
+  background: #23203b url(/taller.png) center top / 100% 73% no-repeat;
+  border: 8px solid #23203b;
+}
+.scene:before {
+  content: 'NÚCLEO';
+  position: absolute;
+  top: 6%;
+  left: 4%;
+  font:
+    1000 italic clamp(30px, 7vw, 110px)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.08em;
+  color: #23203b;
+  text-shadow: 3px 3px #fff1c3;
+}
+.scene:after {
+  content: 'TALLER   /   01';
+  position: absolute;
+  right: 4%;
+  top: 6%;
+  background: #23203b;
+  color: #fff1c3;
+  padding: 8px 12px;
+  letter-spacing: 0.12em;
+  font-weight: 900;
+}
+.scene .pet {
+  width: min(40%, 62svh);
+  left: 50%;
+  top: auto;
+  bottom: 29%;
+  transform: translateX(-50%);
+}
+.scene .badge {
+  left: 4%;
+  top: 20%;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.scene .badge span {
+  color: #ff966a;
+}
+.home .scene .hot {
+  transform: none;
+  top: 77%;
+  width: 21.5%;
+  height: 10%;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 5px #93839e;
+  background: #fff1c3;
+  color: #282542;
+  font:
+    800 clamp(16px, 2vw, 30px) Arial,
+    sans-serif;
+}
+.scene .hot:after {
+  display: none;
+}
+.scene .arm {
+  left: 4%;
+}
+.scene .album {
+  left: 27.5%;
+}
+.scene .meet {
+  left: 51%;
+}
+.home .scene .terminal {
+  left: 74.5%;
+  background: #ff7043;
+  box-shadow: 0 5px #a33b24;
+}
+.home .scene .hot:hover {
+  background: #fff5da;
+}
+.home .scene .warning {
+  bottom: 1%;
+  font-size: 14px;
+  padding: 5px;
+}
+.match {
+  background: #23203b url(/techo.png) center bottom / 100% 80% no-repeat;
+}
+.hud .fighter-panel,
+.round,
+.match .intention-banner {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.barrio .arena {
+  background: #191830;
+}
+@media (max-width: 640px) {
+  .scene {
+    height: max(590px, 100svh);
+    background-size: max(880px, 100%) 65%;
+  }
+  .scene:before {
+    font-size: 14vw;
+    top: 4%;
+  }
+  .scene:after {
+    font-size: 10px;
+    top: 5%;
+    padding: 6px;
+  }
+  .scene .badge {
+    top: 15%;
+  }
+  .scene .pet {
+    width: min(94%, 56svh);
+    bottom: 36%;
+  }
+  .home .scene .hot {
+    width: 44%;
+    height: 9%;
+    font-size: 18px;
+  }
+  .scene .arm,
+  .scene .album {
+    left: 4%;
+  }
+  .scene .meet,
+  .home .scene .terminal {
+    left: 52%;
+  }
+  .home .scene .arm,
+  .home .scene .meet {
+    top: 68%;
+  }
+  .home .scene .album,
+  .home .scene .terminal {
+    top: 79%;
+  }
+  .match {
+    background-size: 640px 48%;
+    height: 410px;
+  }
+  .hud .piece-row {
+    padding: 0 3px;
+  }
+  .hud .piece-hpbar {
+    height: 15px;
+  }
+  .barrio .hand-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .barrio .card-name {
+    font-size: 12px;
+  }
+}
+.riko {
+  filter: none;
+}
+.riko .helmet,
+.riko .joint,
+.pet:hover .helmet {
+  animation: pixel-idle 1.6s steps(1) infinite;
+  transform: none;
+}
+.riko .joint {
+  animation-delay: -0.4s;
+}
+.fighter:first-child .eyes {
+  translate: none;
+}
+.riko .eyes {
+  animation-timing-function: steps(1);
+}
+@keyframes pixel-idle {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .riko .helmet,
+  .riko .joint,
+  .riko .eyes,
+  .pet:hover .helmet {
+    animation: none;
+  }
+}
+.scene,
+.match,
+.taller-preview .riko {
+  image-rendering: pixelated;
+}
+.scene:before {
+  font: 900 clamp(30px, 5vw, 80px)/1 monospace;
+  color: #fff1c3;
+  text-shadow: 3px 3px #b04446;
+  letter-spacing: -0.06em;
+  top: 4%;
+}
+.scene:after {
+  top: 4%;
+  color: #ffcf54;
+}
+.scene .badge {
+  top: 15%;
+  box-shadow: 0 0 0 2px #fff1c3;
+}
+.scene .pet {
+  width: min(36%, 55svh);
+  bottom: 31%;
+}
+.home .scene .hot {
+  font-family: monospace;
+  text-transform: uppercase;
+  border-radius: 0;
+  box-shadow:
+    inset -4px -4px #dcae8c,
+    inset 4px 4px #fffee3,
+    0 4px #100f25;
+}
+.home .scene .terminal {
+  box-shadow:
+    inset -4px -4px #af2843,
+    inset 4px 4px #ffbd68,
+    0 4px #100f25;
+}
+.match {
+  background-size: 100% 78%;
+}
+.barrio .arena {
+  background: #191830;
+}
+@media (max-width: 640px) {
+  .scene {
+    background-size: max(800px, 115svh) 65%;
+  }
+  .scene:before {
+    font-size: 10vw;
+  }
+  .scene .badge {
+    top: 14%;
+    left: 5%;
+  }
+  .scene .pet {
+    width: min(92%, 51svh);
+    bottom: 38%;
+  }
+  .home .scene .hot {
+    font-size: clamp(14px, 4.5vw, 18px);
+  }
+  .match {
+    background-size: 430px 49%;
+  }
+}
+@media (max-width: 350px) {
+  .home .scene .hot {
+    padding: 4px;
   }
 }

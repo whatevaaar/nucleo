@@ -1,3 +1,5 @@
+import { signalFor } from '../duelo/signal';
+import { cardDef } from '../duelo/cards';
 // gameState.ts — núcleo PURO del store de la app (sin React, sin IO).
 //
 // Mantiene el SaveState como fuente única de verdad y expone:
@@ -253,14 +255,25 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const matches = (save.matches ?? 0) + 1;
       const arena = createDuel({
         seed: (nucleo.seed ^ Math.imul(matches, 0x9e3779b1)) >>> 0,
-        sideA: { botId: 'player', nucleoId: nucleo.id, name: nucleo.name, models: playerLoadout(save) },
+        sideA: {
+          botId: 'player',
+          nucleoId: nucleo.id,
+          name: nucleo.name,
+          models: playerLoadout(save),
+        },
         sideB: { botId: rival.id, nucleoId: rival.id, name: rival.name, models: rival.models },
         pattern: rival.pattern,
       });
       return {
         ...state,
         screen: 'arena',
-        save: { ...save, matches, arena, reward: undefined, savedAt: action.now },
+        save: {
+          ...save,
+          matches,
+          arena: { ...arena, signal: signalFor(nucleo) },
+          reward: undefined,
+          savedAt: action.now,
+        },
       };
     }
     case 'move': {
@@ -272,7 +285,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         const last = [...arena.log]
           .reverse()
           .find((e) => e.side === 'a' && e.cardId && e.type === 'card_played');
-        const piece = last?.source && last.source !== 'core' ? arena.a.pieces[last.source].modelId : '';
+        const piece =
+          last?.source && last.source !== 'core' ? arena.a.pieces[last.source].modelId : '';
         const ending = arena.draw ? 'Empate' : arena.winner === 'a' ? 'Victoria' : 'Derrota';
         const memory =
           ending +
@@ -290,13 +304,36 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             ? ' · Perdimos ' +
               next.damage.map((s) => PIECE_BY_ID[arena.a.pieces[s].modelId].name).join(', ')
             : ' · Sin roturas');
-        next.memories = [memory, ...(save.memories ?? [])];
+        const assisted = arena.signal?.used;
+        const finalHit = [...arena.log].reverse().find((e) => e.type === 'hit');
+        const coda =
+          arena.winner === 'a' &&
+          finalHit?.round === arena.round &&
+          finalHit.side === 'a' &&
+          finalHit.target === 'head' &&
+          finalHit.cardId === 'pulso-basico' &&
+          next.damage.includes('leftArm') &&
+          next.damage.includes('rightArm')
+            ? ' · Sin brazos, ' + arena.a.name + ' ganó con Pulso básico.'
+            : '';
+        next.memories = [
+          memory +
+            coda +
+            (assisted
+              ? ' · ' + arena.a.name + ' respondió a tu señal con ' + cardDef(assisted).name + '.'
+              : ''),
+          ...(save.memories ?? []),
+        ];
       }
       return { ...state, save: next };
     }
     case 'leave':
       if (save.arena?.phase === 'finished') return state;
-      return { ...state, screen: 'crianza', save: { ...save, arena: undefined, savedAt: action.now } };
+      return {
+        ...state,
+        screen: 'crianza',
+        save: { ...save, arena: undefined, savedAt: action.now },
+      };
     case 'claim': {
       const owned = ownedModels(save);
       if (
@@ -376,7 +413,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (!nucleo || nucleo.energy < 10) return state;
       return {
         ...state,
-        save: withPrimaryNucleo(save, train(nucleo, action.attack), action.now),
+        save: withPrimaryNucleo(
+          save,
+          { ...train(nucleo, action.attack), practice: action.attack },
+          action.now,
+        ),
       };
     }
 
@@ -387,6 +428,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         nucleo.stage !== 'hatched' ||
         !level ||
         ![1, 2, 3].includes(level) ||
+        level !== (save.rhythms?.length ?? 0) + 1 ||
         save.rhythms?.includes(level)
       )
         return state;
@@ -414,6 +456,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'setLoadout': {
+      if (
+        !BOT_SLOTS.every(
+          (slot) =>
+            ownedModels(save).includes(action.loadout[slot]) &&
+            PIECE_BY_ID[action.loadout[slot]]?.kind === kindForSlot(slot),
+        )
+      )
+        return state;
       if (save.damage?.length || (save.arena && save.arena.phase !== 'finished')) return state;
       const next: SaveState = {
         ...save,
@@ -509,7 +559,11 @@ export function loadWithDecayAndHatching(save: SaveState, now: number): SaveStat
 }
 
 /** v4 mantiene el armado, núcleo e inventario de v3. */
-export function resolveInitialSave(existing: SaveState | null, seed: number, now: number): SaveState {
+export function resolveInitialSave(
+  existing: SaveState | null,
+  seed: number,
+  now: number,
+): SaveState {
   if (existing?.schemaVersion === 3) {
     const bots = existing.bots.filter((b) => b.parts.torso);
     return loadWithDecayAndHatching({ ...existing, bots }, now);

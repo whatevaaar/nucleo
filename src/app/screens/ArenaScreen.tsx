@@ -1,3 +1,6 @@
+import { Signal } from '../Signal';
+import { guardSource, GUARD_REDUCTION } from '../../duelo/guard';
+import { PixelArt } from '../PixelArt';
 import { useMemo, useState } from 'react';
 import type { Slot } from '../../shared';
 import {
@@ -99,6 +102,7 @@ export function ArenaScreen() {
   }
   if (!duel || !rival) return <p className="screen-note">Preparando el duelo…</p>;
 
+  const guard = guardSource(duel);
   const finished = duel.phase === 'finished';
   const myTurn = duel.phase === 'playerAction';
   const reacting = duel.phase === 'reactionWindow';
@@ -113,7 +117,7 @@ export function ArenaScreen() {
   };
 
   const hitIndex = duel.log.map((e) => e.type).lastIndexOf('hit');
-  const impact = duel.log[hitIndex];
+  const impact = duel.log[hitIndex]?.round === duel.round ? duel.log[hitIndex] : undefined;
   const confirmPlay = () => {
     if (previewInput) dispatch(previewInput);
   };
@@ -122,7 +126,7 @@ export function ArenaScreen() {
 
   return (
     <section className="screen arena">
-      <div className="match">
+      <div className={'match' + (guard ? ' guarded' : '')}>
         <div className="hud">
           <FighterPanel
             fighter={duel.a}
@@ -133,6 +137,14 @@ export function ArenaScreen() {
           />
           <div className="round">
             RONDA {duel.round}
+            <Signal
+              duel={duel}
+              onCall={(uid) => {
+                dispatch({ kind: 'signal', side: 'a', uid });
+                if (canPlayCard(applyInput(duel, { kind: 'signal', side: 'a', uid }), uid).ok)
+                  setSelectedUid(uid);
+              }}
+            />
             {!finished && <button onClick={() => askLeave(!leaving)}>Salir</button>}
           </div>
           <FighterPanel
@@ -153,6 +165,19 @@ export function ArenaScreen() {
           </div>
         )}
         <IntentionBanner duel={duel} threat={threat} />
+        {guard && (
+          <div className="guard-tip">
+            <b>Cabeza protegida · −{GUARD_REDUCTION} al primer golpe de coste 2</b>
+            <br />
+            Daña{' '}
+            {guard === 'legs'
+              ? 'las piernas'
+              : guard === 'leftArm'
+                ? 'el brazo izquierdo'
+                : 'el brazo derecho'}{' '}
+            para marcar la cabeza. Pulso básico no cuenta.
+          </div>
+        )}
         <div className="ring">
           {[duel.a, duel.b].map((f, i) => (
             <div
@@ -184,6 +209,7 @@ export function ArenaScreen() {
       </div>
       {myTurn && selectedCard && (
         <div className="chosen">
+          <PixelArt id={selectedCard.cardId} />
           {cardDef(selectedCard.cardId).name} · {cardDef(selectedCard.cardId).text}
           {needsTarget && !selectedTarget && (
             <button onClick={() => setSelectedUid(null)}>Cancelar</button>
@@ -193,6 +219,7 @@ export function ArenaScreen() {
       {/* --- Objetivos enemigos (cuando la carta apunta al rival) --- */}
       {myTurn && needsTarget && selectedCard && (
         <TargetRow
+          guard={selfTarget ? undefined : guard}
           fighter={selfTarget ? duel.a : duel.b}
           legal={legalTargets(duel, selectedCard.uid)}
           selected={selectedTarget}
@@ -219,13 +246,22 @@ export function ArenaScreen() {
       {finished && (
         <div className="arena-result card" role="status">
           <h3 className="card-title">
-            {duel.draw ? 'Empate' : duel.winner === 'a' ? `¡${nucleo.name} gana!` : `${rival.name} gana`}
+            {duel.draw
+              ? 'Empate'
+              : duel.winner === 'a'
+                ? `¡${nucleo.name} gana!`
+                : `${rival.name} gana`}
           </h3>
           <p className="screen-note">
             Ronda {duel.round} ·{' '}
             {SLOT_ORDER.filter((s) => duel.a.pieces[s].broken)
               .map((s) => duel.a.pieces[s].name)
               .join(', ') || 'Sin roturas'}{' '}
+            {duel.signal?.used && (
+              <span className="signal-report">
+                {duel.a.name} respondió a tu señal con {cardDef(duel.signal.used).name}.
+              </span>
+            )}
             {duel.winner === 'b' && 'Repara gratis y vuelve a intentarlo.'}
           </p>
 
@@ -242,6 +278,7 @@ export function ArenaScreen() {
                       actions.dispatch({ type: 'claim', model: m.id, now: Date.now() });
                     }}
                   >
+                    <PixelArt kind="part" id={m.id} />
                     <strong>{m.name}</strong>
                     <span className="reward-cards-list">
                       {m.cards.map((c) => cardDef(c).name).join(' · ')}
@@ -290,7 +327,11 @@ export function ArenaScreen() {
           kept={keepUids}
           onToggle={(uid) =>
             setKeepUids((cur) =>
-              cur.includes(uid) ? cur.filter((u) => u !== uid) : cur.length < 2 ? [...cur, uid] : cur,
+              cur.includes(uid)
+                ? cur.filter((u) => u !== uid)
+                : cur.length < 2
+                  ? [...cur, uid]
+                  : cur,
             )
           }
           onClose={() => {
@@ -328,7 +369,8 @@ export function ArenaScreen() {
                 })
               }
             >
-              ⚡ Overclock ({cardDef(selectedCard.cardId).name} gratis)
+              <PixelArt kind="icon" id="energy" /> Overclock ({cardDef(selectedCard.cardId).name}{' '}
+              gratis)
             </button>
           )}
           <button
@@ -412,7 +454,9 @@ function Meters({ heat, energy }: { heat: number; energy: number }) {
   return (
     <div className="meters">
       <div className="meter meter--heat" title={`Calor ${heat}`}>
-        <span className="meter-label">🔥 {heat}</span>
+        <span className="meter-label">
+          <PixelArt kind="icon" id="heat" /> {heat}
+        </span>
         <span className="meter-track">
           <span
             className={`meter-fill ${heatBand(heat)}`}
@@ -421,7 +465,9 @@ function Meters({ heat, energy }: { heat: number; energy: number }) {
         </span>
       </div>
       <div className="meter meter--energy" title={`Energía ${energy}`}>
-        <span className="meter-label">⚡</span>
+        <span className="meter-label">
+          <PixelArt kind="icon" id="energy" />
+        </span>
         <span className="energy-pips">
           {Array.from({ length: Math.max(3, energy) }, (_, i) => (
             <span key={i} className={`pip${i < energy ? ' pip--on' : ''}`} />
@@ -452,7 +498,9 @@ function IntentionBanner({
           </strong>{' '}
           → {SLOT_LABEL[threat.target ?? 'head']}{' '}
           {threat.predictedDamage != null && '· ' + threat.predictedDamage + ' daño'}
-          {def.tags.length > 0 && <em className="tags"> [{def.tags.map((t) => tags[t]).join(', ')}]</em>}
+          {def.tags.length > 0 && (
+            <em className="tags"> [{def.tags.map((t) => tags[t]).join(', ')}]</em>
+          )}
         </span>
       </div>
     );
@@ -485,6 +533,7 @@ function IntentionBanner({
 }
 
 function TargetRow({
+  guard,
   fighter,
   legal,
   selected,
@@ -492,6 +541,7 @@ function TargetRow({
   label,
 }: {
   fighter: Fighter;
+  guard?: Slot;
   legal: Slot[];
   selected: Slot | null;
   onPick: (slot: Slot) => void;
@@ -507,7 +557,7 @@ function TargetRow({
             <button
               key={slot}
               type="button"
-              className={`target-btn${selected === slot ? ' target-btn--active' : ''}`}
+              className={`target-btn${guard === slot ? ' opening' : ''}${selected === slot ? ' target-btn--active' : ''}`}
               onClick={() => onPick(slot)}
             >
               {SLOT_LABEL[slot]} <span className="target-hp">{p.hp}</span>
@@ -557,53 +607,17 @@ function PreviewPanel({
   );
 }
 
-function CardArt({ id }: { id: string }) {
-  const def = cardDef(id);
-  let shape;
-  if (id === 'aplastar')
-    shape = (
-      <g transform="rotate(35 40 23)">
-        <path d="M37 18h7v28h-7Z" />
-        <rect x="20" y="4" width="41" height="18" rx="2" />
-        <path d="M25 5l9 16m4-16 9 16m4-16 8 16" strokeWidth="5" />
-      </g>
-    );
-  else if (id === 'marcar' || id === 'analizar')
-    shape = (
-      <g stroke="#ff8267" fill="none">
-        <circle cx="40" cy="24" r="16" />
-        <path d="M40 1v14m0 18v14M15 24h16m18 0h16" />
-        <circle cx="40" cy="24" r="4" fill="#ffe080" />
-      </g>
-    );
-  else if (id === 'corte' || id === 'desviar')
-    shape = <path d="M12 39L58 4L54 17L24 37L28 43L22 45L12 31L16 28L25 40Z" />;
-  else if (def.effect?.damage)
-    shape = (
-      <g fill="#ebff92">
-        {[0, 1, 2].map((i) => (
-          <path
-            key={i}
-            transform={'translate(' + i * 7 + ' ' + i * 12 + ')'}
-            d="M6 14L46 3L55 6L49 12Z"
-          />
-        ))}
-      </g>
-    );
-  else if (def.mobility || id === 'ventilar' || id === 'enfriar')
-    shape = <path d="M9 8H30L46 23L30 40H9L26 23ZM37 8H54L72 23L54 40H37L53 23Z" />;
-  else
-    shape = (
-      <g>
-        <path fill="#64d3ec" d="M40 3L62 10Q61 35 40 45Q18 35 18 10Z" />
-        <path d="M40 9V37Q25 27 25 15Z" />
-      </g>
-    );
-  return (
-    <svg viewBox="0 0 80 48" strokeWidth="2.5" stroke="#221332" fill="#ffbd57">
-      {shape}
-    </svg>
-  );
+function shortEffect(def: ReturnType<typeof cardDef>) {
+  const e = def.effect;
+  if (e?.damage) return e.conditional ? 'Daño base ' + e.damage : 'Daño ' + e.damage;
+  if (e?.shield) return 'Escudo ' + e.shield.amount;
+  if (e?.selfCool) return 'Calor −' + e.selfCool;
+  if (e?.energyGain) return 'Energía +' + e.energyGain;
+  if (e?.draw) return 'Roba ' + e.draw;
+  if (e?.mark) return 'Marca';
+  if (e?.immobilize) return 'Inmoviliza';
+  if (e?.disableComponent) return 'Desactiva';
+  return 'Reacción';
 }
 
 function Hand({
@@ -630,20 +644,36 @@ function Hand({
               key={inst.uid}
               type="button"
               className={`card-tile${selectedUid === inst.uid ? ' card-tile--active' : ''}${check.ok ? '' : ' card-tile--disabled'}${isCore ? ' card-tile--core' : ''}`}
+              data-type={
+                isCore
+                  ? 'core'
+                  : def.tags.includes('reaction')
+                    ? 'reaction'
+                    : def.effect?.damage
+                      ? 'attack'
+                      : 'support'
+              }
+              aria-pressed={selectedUid === inst.uid}
               disabled={!check.ok}
               title={check.ok ? def.text : check.reason}
               onClick={() => onSelect(inst.uid)}
             >
               <span className="card-cost">{cost}</span>
+              {duel.signal?.uid === inst.uid && <span className="from-signal">Señal</span>}
               <span className="card-name">{def.name}</span>
               <span className="card-tags">
-                {origin(inst.source)} {def.tags.map((t) => tags[t]).join(' · ')}
+                <span>{origin(inst.source)}</span>{' '}
+                <span className="traits">{def.tags.map((t) => tags[t]).join(' · ')}</span>
               </span>
               <span className="emblem" aria-hidden="true">
-                <CardArt id={def.id} />
+                <PixelArt id={def.id} />
               </span>
               <span className="card-text">{def.text}</span>
-              {!check.ok && <span className="card-reason">{check.reason}</span>}
+              {check.ok ? (
+                <span className="quick-effect">{shortEffect(def)}</span>
+              ) : (
+                <span className="card-reason">{check.reason}</span>
+              )}
             </button>
           );
         })}
@@ -677,6 +707,7 @@ function ReactionBar({
               onClick={() => onReact(inst.uid)}
               title={def.text}
             >
+              <PixelArt id={def.id} />
               {def.name} ({effectiveCost(duel.a, inst.cardId)})
             </button>
           );
@@ -713,6 +744,7 @@ function KeepBar({
               className={`chip${kept.includes(inst.uid) ? ' chip--active' : ''}`}
               onClick={() => onToggle(inst.uid)}
             >
+              <PixelArt id={def.id} />
               {def.name}
             </button>
           );
@@ -769,13 +801,26 @@ function summarize(before: DuelState, after: DuelState): PreviewSummary {
       if (a.disabledTtl > b.disabledTtl) lines.push(SLOT_LABEL[slot] + ' sin conexión');
       if (a.shield > b.shield)
         lines.push(`Escudo +${a.shield - b.shield} en ${SLOT_LABEL[slot]} de ${label}`);
-      if (!b.marked && a.marked) lines.push(`Marca en ${SLOT_LABEL[slot]} de ${label}`);
+      if (
+        !b.marked &&
+        a.marked &&
+        !(
+          side === 'b' &&
+          after.log.slice(before.log.length).some((e) => e.type === 'guard' && e.side === 'a')
+        )
+      )
+        lines.push(`Marca en ${SLOT_LABEL[slot]} de ${label}`);
     }
   }
   for (const step of before.intention?.steps ?? []) {
     if (!stepInvalid(before, step) && stepInvalid(after, step))
       lines.push('Cancela ' + cardDef(step.cardId).name);
   }
+  for (const event of after.log.slice(before.log.length))
+    if (event.type === 'guard' && event.text) lines.push(event.text);
+  if (after.b.heat !== before.b.heat)
+    lines.push('Calor rival ' + before.b.heat + ' → ' + after.b.heat);
+  if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');
   const dh = after.a.heat - before.a.heat;
   if (after.a.overheatedThisRound && !before.a.overheatedThisRound)
     lines.push('Apagado: pierdes tus reacciones');

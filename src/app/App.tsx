@@ -5,6 +5,7 @@ import { TallerScreen } from './screens/TallerScreen';
 import { CareScreen } from './screens/CareScreen';
 import { ArenaScreen } from './screens/ArenaScreen';
 import './barrio.css';
+import './pixel.css';
 
 export function App() {
   return (

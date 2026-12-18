@@ -1,39 +1,87 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
-mkdirSync('scripts/shots', { recursive: true });
+const mobile = process.env.MOBILE === '1';
+const directory = mobile ? 'scripts/shots/mobile' : 'scripts/shots';
+const viewport = mobile ? { width: 360, height: 800 } : { width: 1280, height: 820 };
+mkdirSync(directory, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: process.env.CHROMIUM_PATH ? ['--disable-gpu'] : [],
 });
 async function test(seed, reload) {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  const p = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
   p.setDefaultTimeout(5000);
   const errors = [];
   p.on('pageerror', (e) => errors.push(e));
   const click = (name) => p.getByRole('button', { name }).first().click();
   const shot = async (name) => {
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= window.innerWidth));
-    await p.screenshot({ path: 'scripts/shots/' + name + '.png' });
+    await p.screenshot({ path: directory + '/' + name + '.png' });
   };
   await p.clock.setFixedTime(seed);
   await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
+  await p.waitForSelector('.egg-canvas');
+  await p.evaluate(() => document.fonts.ready);
+  await shot('incubadora');
   await click('Acelerar');
   await p.getByRole('textbox').fill('Riko');
+  await shot('nombre');
   await click(/^Es /);
   await p.waitForSelector('.pet');
+  await shot('casa');
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [360, 800],
+  ]) {
+    await p.setViewportSize({ width, height });
+    const controls = await p.locator('.scene .hot').all();
+    for (const control of controls) {
+      const rect = await control.boundingBox();
+      assert.ok(rect && rect.height >= 44 && rect.x >= 0 && rect.x + rect.width <= width);
+    }
+    await shot(width === 360 ? 'cel' : 'cel' + width);
+  }
+  await p.setViewportSize(viewport);
   await click('Armar');
+  await p.waitForSelector('.slot-opt');
+  await p.evaluate(() => document.fonts.ready);
+  await shot('taller');
+  await p.setViewportSize({ width: 360, height: 800 });
+  await shot('tallerMovil');
+  await p.setViewportSize(viewport);
   await p.getByText('Martillo hidráulico', { exact: true }).last().click();
   await click('Equipar');
   await click('Volver al banco');
   await shot('banco');
   await click('Arena');
+  await p.waitForSelector('.rival');
+  await shot('liga');
   await click('Chatarra');
   await p.waitForSelector('.match');
   await shot('arena');
   await p.setViewportSize({ width: 360, height: 800 });
   await shot('movil');
-  await p.setViewportSize({ width: 1280, height: 820 });
+  const firstPlayable = p.locator('.card-tile:enabled').first();
+  await firstPlayable.click();
+  await p.waitForSelector('.chosen');
+  await shot('accion');
+  await click('Cancelar');
+  for (const width of [320, 390, 768]) {
+    await p.setViewportSize({ width, height: 844 });
+    await shot('arena' + width);
+    assert.ok(
+      await p
+        .locator('.card-name')
+        .evaluateAll((names) =>
+          names.every(
+            (n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1,
+          ),
+        ),
+    );
+  }
+  await p.setViewportSize(viewport);
   const visible = (c) => p.locator(c).first().isVisible();
   let reaction = false;
   for (let i = 0; i < 40; i++) {
@@ -66,6 +114,7 @@ async function test(seed, reload) {
     await p.locator('.target-btn').first().click();
     await click('Confirmar');
   }
+  await shot(reload ? 'derrota' : 'premios');
   console.log('reactionReload', reaction, await p.locator('.arena-result').innerText());
   const win = await visible('.reward-btn');
   if (win) await click('Interceptor');

@@ -1,0 +1,872 @@
+@font-face {
+  font-family: Nucleo;
+  src: url('./nucleo.woff') format('woff');
+  font-display: swap;
+}
+.barrio {
+  --panel: #282643;
+  --line: #8783ae;
+  --gold: #ffcd55;
+  --ice: #75ebd9;
+  --night: #121126;
+  --paper: #fff0cd;
+  --display: Nucleo, monospace;
+  --muted: #cac8e3;
+  color: var(--paper);
+}
+.barrio
+  :is(
+    button,
+    .card,
+    .meter-track,
+    .piece-row,
+    .piece-hpbar,
+    .badge,
+    .pip,
+    .tray,
+    .deck-cost,
+    .deck-preview,
+    .slot-block,
+    .log-panel,
+    .name-input,
+    .taller-preview .riko,
+    .intention-banner,
+    .round,
+    .fighter-panel,
+    .quit,
+    .egg-canvas
+  ) {
+  border-radius: 0;
+}
+.barrio
+  :is(
+    .screen-title,
+    .card-title,
+    .deck-title,
+    .btn,
+    .slot-name,
+    .tray h2,
+    .badge,
+    .round,
+    .fighter-name,
+    .scene:after,
+    .scene:before,
+    .scene .hot,
+    .log-label,
+    .target-label,
+    .reward-label
+  ) {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  font-synthesis: none;
+}
+.barrio .scene:before {
+  font-size: clamp(28px, 5.6vw, 84px);
+  text-shadow:
+    0 4px #bc3d44,
+    3px 6px #17162e;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-family: var(--display);
+}
+.barrio .scene:after {
+  font-size: clamp(14px, 1.7vw, 21px);
+}
+.barrio .scene .hot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px;
+  font-size: clamp(16px, 2.1vw, 29px);
+  font-family: var(--display);
+  font-weight: 400;
+}
+.px-icon {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: middle;
+  flex: none;
+}
+.hot .px-icon {
+  background: #29263f;
+  padding: 2px;
+  width: 1.45em;
+  height: 1.45em;
+}
+.barrio .scene .hot:active {
+  transform: translateY(3px);
+}
+.barrio :is(.tray, .card, .slot-block, .deck-preview, .log-panel, .quit) {
+  border: 2px solid var(--line);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 2px var(--night),
+    inset 0 2px #444168,
+    0 4px var(--night);
+}
+.barrio
+  :is(
+    .btn,
+    .chip,
+    .target-btn,
+    .reward-btn,
+    .tray button,
+    .round button,
+    .quit button,
+    .chosen button
+  ) {
+  border: 2px solid #928fba;
+  color: var(--paper);
+  background: #36345d;
+  box-shadow:
+    inset 0 -3px #242342,
+    0 2px var(--night);
+  padding: 9px 12px;
+  font-size: 15px;
+  min-height: 42px;
+}
+.barrio button:is(.btn--primary, .chip--active, .target-btn--active, .btn--overclock) {
+  color: #1a1832;
+  background: var(--gold);
+  border-color: #fff0ae;
+  box-shadow:
+    inset 0 -3px #da7941,
+    0 2px var(--night);
+}
+.barrio :is(.tray button, .btn, .slot-opt, .chip, .target-btn, .reward-btn):enabled:hover {
+  border-color: var(--ice);
+  outline: 2px solid var(--night);
+  filter: brightness(1.12);
+}
+.barrio :is(.card-title, .screen-title, .tray h2, .slot-name, .deck-title, .reward-label) {
+  color: var(--gold);
+  line-height: 1.3;
+}
+.barrio .tray {
+  padding: 16px;
+  max-height: 80svh;
+}
+.barrio .tray h2 {
+  font-size: 20px;
+}
+.barrio .tray p {
+  font: 14px/1.5 monospace;
+}
+.barrio .tray button.exit {
+  min-width: 40px;
+  padding: 2px;
+  font-size: 21px;
+}
+.barrio .tray .rival {
+  font: 18px var(--display);
+  text-transform: uppercase;
+  padding: 8px;
+  min-height: 78px;
+}
+.rival .riko {
+  width: 64px;
+  float: left;
+  margin-right: 12px;
+  background: #171630;
+}
+.rival small {
+  font: 13px/1.35 monospace;
+  text-transform: none;
+  color: #dddaf4;
+}
+.barrio .screen-title {
+  font-size: clamp(21px, 3vw, 29px);
+  padding: 8px 0;
+  text-shadow: 2px 3px #23162b;
+}
+.barrio.incubadora,
+.barrio.taller {
+  background-color: #191830;
+  background-image: linear-gradient(#191830df, #191830eb), url(/taller.png);
+  image-rendering: pixelated;
+}
+.incubadora .screen {
+  text-align: center;
+}
+.incubadora .preview-stage {
+  background: #191832;
+  border: 3px solid #8482a6;
+  gap: 0;
+  box-shadow: inset 0 0 0 3px #33304f;
+}
+.incubadora .egg-canvas {
+  border: none;
+  background: repeating-linear-gradient(#20203c 0 3px, #282747 3px 6px);
+  width: min(58vw, 34svh, 280px);
+  margin-top: 10px;
+}
+.incubadora .preview-caption {
+  color: var(--ice);
+  font: 17px var(--display);
+  text-transform: uppercase;
+  margin: 12px;
+}
+.incubadora .name-input,
+.incubadora .btn {
+  width: 100%;
+  font-size: 18px;
+  text-align: center;
+}
+.incubadora .card-row {
+  margin-bottom: 12px;
+}
+.barrio .deck-title,
+.barrio .slot-name {
+  font-size: 15px;
+}
+.barrio .slot-opt {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-content: center;
+  column-gap: 5px;
+  row-gap: 3px;
+  padding: 6px;
+  border: 2px solid #55537b;
+  background: #191933;
+  min-width: 0;
+}
+.barrio .slot-opt--active {
+  border-color: var(--gold);
+  background: #3a314b;
+  box-shadow: none;
+}
+.barrio .slot-opt-name {
+  color: var(--paper);
+  font-size: 13px;
+}
+.barrio :is(.slot-opt-cards, .slot-opt-meta, .slot-passive, .reward-cards-list) {
+  font: 12px/1.3 monospace;
+}
+.barrio .slot-opt-cards {
+  grid-column: 1/-1;
+  color: var(--ice);
+}
+.px-part {
+  width: 48px;
+  grid-row: 1/3;
+  align-self: center;
+}
+.deck-list .px-card {
+  width: 48px;
+}
+.barrio .deck-cost {
+  background: var(--gold);
+}
+.barrio .taller-actions {
+  position: sticky;
+  bottom: 0;
+  background: #191830;
+  z-index: 3;
+  padding: 8px 2px;
+  justify-content: center;
+}
+.barrio .reward-btn {
+  align-items: center;
+  flex: 1 1 125px;
+}
+.reward-btn .px-part {
+  width: 72px;
+}
+.barrio .reward-btn strong {
+  font: 16px var(--display);
+  text-transform: uppercase;
+}
+.barrio .round,
+.barrio .fighter-name {
+  font-size: 16px;
+}
+.barrio .round button {
+  min-height: 30px;
+  font: 13px var(--display);
+  text-transform: uppercase;
+  padding: 4px 7px;
+}
+.barrio .hud .fighter-panel,
+.barrio .match .intention-banner,
+.barrio .round {
+  background: #201f3d;
+  border: 2px solid var(--line);
+}
+.barrio .hud .fighter-panel {
+  border-top-color: var(--ice);
+}
+.barrio .hud .fighter-panel--enemy {
+  border-top-color: #ff8467;
+}
+.hud .pip {
+  box-shadow: none;
+  width: 11px;
+  height: 11px;
+}
+.hud .pip--on {
+  background: var(--gold);
+  border-color: #fff1ad;
+  box-shadow: inset 0 -3px #e48832;
+}
+.hud .meter-label {
+  color: #fff;
+}
+.hud .meter-label .px-icon {
+  width: 14px;
+  height: 14px;
+}
+.hud .piece-hpfill {
+  background: #167562;
+  box-shadow: inset 0 2px #49b096;
+}
+.barrio .arena-controls .btn {
+  font-size: 17px;
+  min-height: 44px;
+}
+.barrio .chosen {
+  background: #242342;
+  border-left: 4px solid var(--gold);
+  padding: 8px;
+  text-align: left;
+  line-height: 1.4;
+  display: flow-root;
+}
+.chosen .px-card {
+  float: left;
+  width: 72px;
+  margin: 0 8px 0 0;
+}
+.barrio :is(.keep-cards, .reaction-cards) button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.barrio :is(.chip, .btn--react) .px-card {
+  width: 58px;
+}
+.barrio .card-tile {
+  --stripe: #7be8bb;
+  --field: #223453;
+  --streak: #29566a;
+  border: 2px solid var(--stripe);
+  background: var(--paper);
+  color: #1e1a38;
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  min-width: 0;
+  box-shadow: 0 3px var(--night);
+  font: 12px/1.3 monospace;
+  overflow-wrap: break-word;
+  transition: none;
+  container-type: inline-size;
+}
+.barrio .card-tile[data-type='attack'] {
+  --stripe: #ff9460;
+  --field: #442342;
+  --streak: #81334a;
+}
+.barrio .card-tile[data-type='reaction'] {
+  --stripe: #a4beff;
+  --field: #272657;
+  --streak: #413d88;
+}
+.barrio .card-tile[data-type='core'] {
+  --stripe: #72e6fc;
+  --field: #163058;
+  --streak: #215580;
+}
+.barrio .card-tile .card-name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 3px 24px 3px 5px;
+  font: 16px/1.1 var(--display);
+  text-transform: uppercase;
+  background: var(--stripe);
+  width: 100%;
+  color: #17132f;
+  font-weight: 400;
+  font-size: clamp(13px, 10.5cqw, 17px);
+  overflow-wrap: anywhere;
+}
+.barrio .card-cost {
+  position: absolute;
+  right: 2px;
+  top: 3px;
+  width: 19px;
+  height: 21px;
+  background: #19182e;
+  color: var(--gold);
+  font: 16px var(--display);
+  border-radius: 0;
+  z-index: 1;
+}
+.barrio .emblem {
+  display: block;
+  order: 1;
+  width: 100%;
+  background: var(--field);
+  border-block: 2px solid #19172d;
+}
+.barrio .emblem .px-card {
+  display: block;
+  width: 100%;
+  height: clamp(48px, 5vw, 76px);
+}
+.barrio .card-tags {
+  order: 2;
+  width: 100%;
+  padding: 4px 5px;
+  color: var(--stripe);
+  background: #24213c;
+  font: 11px/1.25 monospace;
+  letter-spacing: 0;
+  text-transform: none;
+  min-height: 36px;
+}
+.card-tags .traits:not(:empty):before {
+  content: '· ';
+}
+.barrio .card-text {
+  order: 3;
+  color: #211932;
+  font-size: 12px;
+  padding: 5px;
+  line-height: 1.3;
+}
+.barrio .card-reason {
+  order: 4;
+  width: 100%;
+  margin-top: auto;
+  padding: 3px 4px;
+  background: #363452;
+  color: #fff;
+  font: bold 11px monospace;
+}
+.barrio .card-tile--disabled {
+  opacity: 1;
+  background: #d1cde0;
+}
+.card-tile--disabled .emblem {
+  filter: saturate(0.55);
+}
+.barrio .card-tile--active,
+.barrio .card-tile:enabled:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+  transform: translateY(-3px);
+}
+.quick-effect {
+  display: none;
+}
+.barrio .hud .fighter-name {
+  letter-spacing: 0;
+}
+.barrio .arena-actions {
+  flex-wrap: wrap;
+}
+.barrio .match .intention-banner {
+  line-height: 1.2;
+}
+@media (max-width: 940px) {
+  .barrio .card-tile .card-name {
+    padding: 2px 3px;
+    min-height: 32px;
+    font-size: clamp(13px, 13cqw, 15px);
+  }
+  .barrio .card-text {
+    display: none;
+  }
+  .barrio .card-tags .traits {
+    display: none;
+  }
+  .barrio .emblem .px-card {
+    height: 40px;
+  }
+  .barrio .card-tags {
+    padding: 2px 4px;
+    font-size: 11px;
+    line-height: 1.1;
+    min-height: 0;
+  }
+  .barrio .card-reason {
+    padding: 2px 3px;
+    color: #eef1ff;
+    background: #434361;
+    font: 10px/1.2 monospace;
+    letter-spacing: -0.4px;
+  }
+  .barrio .card-tile {
+    background: #24213c;
+  }
+  .barrio .card-reason,
+  .barrio .quick-effect {
+    display: block;
+    order: 4;
+    margin-top: auto;
+    width: 100%;
+    padding: 2px 4px;
+    font: bold 11px/1.2 monospace;
+  }
+  .barrio .quick-effect {
+    background: var(--paper);
+    color: #1d1932;
+  }
+  .barrio .card-cost {
+    top: 34px;
+    right: 0;
+    border-left: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+    width: 17px;
+    height: 18px;
+  }
+  .barrio .card-tile .quick-effect {
+    font: bold 11px/1.2 monospace;
+  }
+}
+@media (max-width: 640px) {
+  .barrio .scene:before {
+    font-size: 9vw;
+  }
+  .barrio .scene:after {
+    font-size: 12px;
+  }
+  .barrio .scene .hot {
+    gap: 6px;
+    font-size: clamp(14px, 4.3vw, 20px);
+  }
+  .barrio .scene .badge {
+    font-size: 15px;
+  }
+  .barrio .round,
+  .barrio .fighter-name {
+    font-size: 14px;
+  }
+  .barrio .hand-cards {
+    gap: 5px;
+  }
+  .barrio .card-tile .card-name {
+    font-size: 14px;
+    min-height: 32px;
+    padding: 2px 18px 2px 3px;
+  }
+  .barrio .card-cost {
+    height: 18px;
+    width: 15px;
+    font-size: 14px;
+  }
+  .barrio .emblem .px-card {
+    height: 32px;
+  }
+  .barrio .match {
+    height: clamp(380px, 48svh, 426px);
+  }
+  .barrio .taller-actions .btn {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .barrio .tray {
+    padding: 8px;
+  }
+  .barrio .tray .rival {
+    font-size: 16px;
+  }
+  .barrio .tray .rival small {
+    font-size: 12px;
+  }
+  .barrio .hud .piece-hpbar {
+    height: 14px;
+  }
+  .barrio .tray h2 {
+    font-size: 17px;
+  }
+  .barrio .card-reason,
+  .barrio .quick-effect {
+    font-size: clamp(10px, 3vw, 12px);
+    padding-inline: 2px;
+  }
+  .barrio .arena {
+    gap: 6px;
+  }
+  .barrio .taller-preview .riko {
+    max-height: 26svh;
+  }
+  .barrio .deck-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .barrio .deck-list li {
+    gap: 3px;
+    font-size: 11px;
+  }
+  .barrio .deck-list .px-card {
+    width: 30px;
+  }
+  .barrio .deck-cost {
+    width: 14px;
+    height: 14px;
+  }
+  .barrio .target-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 5px;
+  }
+  .barrio .target-btn {
+    padding: 4px;
+    font: 12px monospace;
+  }
+  .barrio .chosen button {
+    float: right;
+    padding: 5px;
+    font-size: 13px;
+  }
+  .barrio .target-label {
+    font-size: 14px;
+  }
+  .barrio .slot-head {
+    flex-wrap: wrap;
+  }
+  .barrio .slot-passive {
+    text-align: left;
+  }
+}
+
+/* Complicidad */
+.barrio .round .call,
+.barrio .target-btn.opening:not(.target-btn--active) {
+  border-color: var(--ice);
+  color: var(--ice);
+  background: #183549;
+}
+.barrio .round .call {
+  min-height: 36px;
+  font-size: 14px;
+}
+.barrio .signal-sheet {
+  width: min(92vw, 480px);
+  max-height: 80dvh;
+  padding: 16px;
+  background: var(--panel);
+  border: 3px solid var(--ice);
+  color: var(--paper);
+  text-align: left;
+  font: 14px/1.45 monospace;
+  text-transform: none;
+}
+.signal-sheet::backdrop {
+  background: #080823cf;
+}
+.signal-sheet header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 17px var(--display);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.barrio .round .signal-sheet button {
+  margin: 0;
+  min-height: 42px;
+}
+.barrio .round .signal-sheet .offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+  font: 13px/1.35 monospace;
+  text-transform: none;
+  padding: 10px;
+}
+.barrio .round .signal-sheet button:hover {
+  border-color: var(--gold);
+}
+.offer .px-card {
+  width: 72px;
+  flex: none;
+}
+.offer small {
+  display: block;
+  color: var(--ice);
+  margin: 3px 0;
+  font-size: 12px;
+}
+.offer strong {
+  font-size: 14px;
+  color: var(--gold);
+}
+.guard-tip {
+  font: 13px/1.3 monospace;
+  color: var(--paper);
+  background: #201c3a;
+  max-width: 96%;
+  border-left: 4px solid var(--gold);
+  margin: -4px auto 0;
+  padding: 5px 10px;
+  text-align: left;
+}
+.guard-tip b {
+  color: var(--gold);
+}
+.signal-report,
+.compatible,
+.deck-signal,
+.practice strong,
+.gain,
+.lesson strong {
+  color: var(--ice);
+}
+.signal-report {
+  display: block;
+  margin-top: 6px;
+}
+.from-signal {
+  position: absolute;
+  top: 37px;
+  left: 0;
+  background: var(--ice);
+  color: var(--night);
+  font: bold 10px monospace;
+  padding: 1px 2px;
+}
+.barrio .tray .lesson,
+.practice {
+  padding: 8px;
+  background: #1d1c38;
+  border: 2px solid #474868;
+  margin: 8px auto;
+}
+.barrio .tray .lesson p,
+.barrio .tray .practice p {
+  margin: 4px;
+  font: 13px/1.35 monospace;
+}
+.barrio .tray .notes {
+  margin: 12px auto 5px;
+  letter-spacing: 0.3em;
+}
+.barrio .tray .notes ~ button:not(:disabled) {
+  min-width: 54px;
+}
+.learn-dot {
+  padding: 4px 6px;
+  background: #ba3247;
+  color: white;
+  font: bold 15px monospace;
+}
+.deck-signal {
+  font: 12px/1.25 monospace;
+  margin: 5px 0 8px;
+}
+.deck-delta {
+  width: 100%;
+  display: flex;
+  gap: 5px 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  font: 13px monospace;
+}
+.loss {
+  color: #ff998e;
+}
+.barrio .deck-list .compatible .deck-name {
+  border-bottom: 1px dotted currentColor;
+}
+@media (max-width: 640px) {
+  .barrio .round {
+    gap: 8px;
+  }
+  .barrio .guard-tip {
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 4px 6px;
+  }
+  .barrio .match.guarded {
+    height: clamp(394px, 49svh, 442px);
+  }
+  .barrio .deck-delta {
+    max-height: 85px;
+    overflow: auto;
+    font-size: 12px;
+  }
+  .barrio .round .signal-sheet .offer {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .offer .px-card {
+    width: 52px;
+  }
+  .barrio .tray .practice button {
+    margin: 3px;
+    font-size: 14px;
+  }
+  .barrio .scene .hot.meet {
+    gap: 4px;
+  }
+  .barrio .from-signal {
+    top: 34px;
+    font-size: 9px;
+  }
+}
+.barrio .tray .rival .rival-guard {
+  color: var(--ice);
+  font-size: 11px;
+}
+@media (min-width: 941px) {
+  .barrio .hand-cards:has(.card-tile:nth-child(8)) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .barrio .arena:not(:has(.chosen)) .arena-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .barrio .guard-tip {
+    margin-top: 0;
+    font-size: 11px;
+  }
+  .barrio .match.guarded .intention-banner {
+    margin: 3px auto;
+  }
+  .barrio .match.guarded .hud {
+    gap: 4px;
+  }
+  .barrio .arena:has(.guarded) .hand-cards .emblem .px-card {
+    height: 29px;
+  }
+}
+
+.barrio .preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.barrio .preview-cost {
+  color: var(--gold);
+}
+.barrio .guard-tip {
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .barrio .guard-tip {
+    font-size: 11px;
+  }
+  .barrio .deck-delta {
+    padding-inline: 3px;
+  }
+  .barrio .arena:has(.guarded) .hand-cards {
+    row-gap: 4px;
+  }
+}

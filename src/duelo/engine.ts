@@ -1,3 +1,5 @@
+import { callSignal } from './signal';
+import { guardSource, GUARD_REDUCTION } from './guard';
 // duelo/engine.ts — Máquina de estados del duelo por CARTAS (NUCLEO_PLAN §4.2).
 //
 // Flujo de ronda:
@@ -196,14 +198,18 @@ function beginRound(state: DuelState): void {
 
   // Desgaste anti-empate (§4.2.7): desde la ronda 13, daño simultáneo creciente.
   if (state.round >= ATTRITION_START_ROUND) {
-    const amount =
-      ATTRITION_BASE + (state.round - ATTRITION_START_ROUND) * ATTRITION_STEP;
+    const amount = ATTRITION_BASE + (state.round - ATTRITION_START_ROUND) * ATTRITION_STEP;
     for (const f of [state.a, state.b]) {
       const head = f.pieces.head;
       head.hp = Math.max(0, head.hp - amount);
       if (head.hp <= 0) head.broken = true;
     }
-    log(state, { type: 'attrition', side: 'a', damage: amount, text: `Desgaste: ${amount} a ambas cabezas.` });
+    log(state, {
+      type: 'attrition',
+      side: 'a',
+      damage: amount,
+      text: `Desgaste: ${amount} a ambas cabezas.`,
+    });
     if (checkDefeat(state)) return;
   }
 
@@ -217,13 +223,26 @@ function beginRound(state: DuelState): void {
 function commitAiIntention(state: DuelState): void {
   const b = state.b;
   // Puño paga la defensa antes de anunciar sus ataques. El escudo queda a la vista.
-  const guard = b.hand.find(c=>c.cardId==='guardia'&&c.source!=='core'&&!b.pieces[c.source].disabledTtl);
-  if(state.aiPattern.id==='puno' && guard && b.pieces.head.hp<=40 && b.energy>=1 && state.log.filter(e=>e.side==='b'&&e.cardId==='guardia').length<2){
-    b.energy-=cardDef(guard.cardId).cost;
-    b.hand=b.hand.filter(c=>c.uid!==guard.uid);
+  const guard = b.hand.find(
+    (c) => c.cardId === 'guardia' && c.source !== 'core' && !b.pieces[c.source].disabledTtl,
+  );
+  if (
+    state.aiPattern.id === 'puno' &&
+    guard &&
+    b.pieces.head.hp <= 40 &&
+    b.energy >= 1 &&
+    state.log.filter((e) => e.side === 'b' && e.cardId === 'guardia').length < 2
+  ) {
+    b.energy -= cardDef(guard.cardId).cost;
+    b.hand = b.hand.filter((c) => c.uid !== guard.uid);
     b.discard.push(guard);
-    resolveNonDamageCard(state,b,state.a,cardDef(guard.cardId),'head');
-    log(state,{type:'card_played',side:'b',cardId:'guardia',text:'Puño protege la cabeza con Guardia.'});
+    resolveNonDamageCard(state, b, state.a, cardDef(guard.cardId), 'head');
+    log(state, {
+      type: 'card_played',
+      side: 'b',
+      cardId: 'guardia',
+      text: 'Puño protege la cabeza con Guardia.',
+    });
   }
   const intention = decideIntention(b, state.a, state.aiPattern);
   state.intention = intention;
@@ -247,9 +266,9 @@ function commitAiIntention(state: DuelState): void {
   log(state, {
     type: 'intent_committed',
     side: 'b',
-    text: intention.steps
-      .map((s) => `${cardDef(s.cardId).name}→${targetLabel(s.target)}`)
-      .join(', ') || 'sin amenaza',
+    text:
+      intention.steps.map((s) => `${cardDef(s.cardId).name}→${targetLabel(s.target)}`).join(', ') ||
+      'sin amenaza',
   });
 }
 
@@ -311,7 +330,12 @@ function resolveDamageCard(
   let dmg = damage;
   if (mod) {
     if (mod.canceled) {
-      log(state, { type: 'cancel', side: defender.side, cardId: def.id, text: `${def.name} cancelado por reacción.` });
+      log(state, {
+        type: 'cancel',
+        side: defender.side,
+        cardId: def.id,
+        text: `${def.name} cancelado por reacción.`,
+      });
       return;
     }
     dmg = Math.max(0, dmg - mod.reduceBy - mod.absorb);
@@ -325,6 +349,18 @@ function resolveDamageCard(
   }
 
   const ignoreArmor = !!def.effect?.ignoreArmor;
+  const guard = attacker.side === 'a' ? guardSource(state) : undefined;
+  if (guard && target === 'head' && def.cost >= 2) {
+    state.guardRound = state.round;
+    const blocked = Math.min(GUARD_REDUCTION, dmg);
+    dmg -= blocked;
+    log(state, {
+      side: 'b',
+      type: 'guard',
+      source: guard,
+      text: 'Cobertura de ' + targetLabel(guard) + ': bloquea ' + blocked + '.',
+    });
+  }
   const outcome = dealDamage(defender, target, dmg, ignoreArmor, bypassCoverage);
 
   log(state, {
@@ -339,6 +375,17 @@ function resolveDamageCard(
       outcome.covered ? ` (${outcome.redirected} al torso)` : ''
     }.`,
   });
+  if (guard && sourceSlot !== 'core' && target === guard && outcome.targetDamage > 0) {
+    state.guardRound = state.round;
+    defender.pieces.head.marked = true;
+    defender.pieces.head.markTtl = 2;
+    log(state, {
+      side: 'a',
+      type: 'guard',
+      source: guard,
+      text: 'Guardia abierta. Cabeza marcada.',
+    });
+  }
   if (outcome.covered) {
     log(state, { type: 'coverage', side: defender.side, target, redirected: outcome.redirected });
   }
@@ -358,9 +405,22 @@ function resolveNonDamageCard(
   if (!def.effect) return;
   const out = applyNonDamage(attacker, defender, def.effect, chosenTarget);
 
-  if (out.marked) log(state, { type: 'mark', side: defender.side, target: out.marked, text: `Marca en ${targetLabel(out.marked)}.` });
-  if (out.immobilized) log(state, { type: 'immobilize', side: defender.side, text: 'Inmovilizado esta ronda.' });
-  if (out.disabled) log(state, { type: 'disable', side: defender.side, target: out.disabled, text: `${targetLabel(out.disabled)} desactivado 2 rondas.` });
+  if (out.marked)
+    log(state, {
+      type: 'mark',
+      side: defender.side,
+      target: out.marked,
+      text: `Marca en ${targetLabel(out.marked)}.`,
+    });
+  if (out.immobilized)
+    log(state, { type: 'immobilize', side: defender.side, text: 'Inmovilizado esta ronda.' });
+  if (out.disabled)
+    log(state, {
+      type: 'disable',
+      side: defender.side,
+      target: out.disabled,
+      text: `${targetLabel(out.disabled)} desactivado 2 rondas.`,
+    });
 
   // Robo y descarte (mueven cartas de zona; el robo puede reciclar el descarte).
   if (out.draw > 0) {
@@ -386,7 +446,12 @@ function autoDiscard(fighter: Fighter, n: number): void {
 
 /** Marca una pieza como rota: retira sus cartas de TODAS las zonas (§4.1). */
 function onPieceBroken(state: DuelState, fighter: Fighter, slot: Slot): void {
-  log(state, { type: 'piece_broken', side: fighter.side, target: slot, text: `${targetLabel(slot)} rota.` });
+  log(state, {
+    type: 'piece_broken',
+    side: fighter.side,
+    target: slot,
+    text: `${targetLabel(slot)} rota.`,
+  });
   removeCardsOfSource(fighter, slot);
   // Las amenazas pendientes de esa fuente se cancelan al revalidar en la resolución.
 }
@@ -404,7 +469,11 @@ function checkDefeat(state: DuelState): boolean {
     log(state, { type: 'defeat', side: 'a', text: 'Doble KO: empate.' });
   } else {
     state.winner = aDead ? 'b' : 'a';
-    log(state, { type: 'defeat', side: aDead ? 'a' : 'b', text: `${aDead ? state.a.name : state.b.name} cae.` });
+    log(state, {
+      type: 'defeat',
+      side: aDead ? 'a' : 'b',
+      text: `${aDead ? state.a.name : state.b.name} cae.`,
+    });
   }
   state.phase = 'finished';
   return true;
@@ -414,7 +483,11 @@ function checkDefeat(state: DuelState): boolean {
 function checkOverheat(state: DuelState, fighter: Fighter): void {
   if (fighter.heat >= 100 && !fighter.overheatedThisRound) {
     fighter.overheatedThisRound = true;
-    log(state, { type: 'overheat_shutdown', side: fighter.side, text: 'Sobrecalentado: se apaga esta ronda.' });
+    log(state, {
+      type: 'overheat_shutdown',
+      side: fighter.side,
+      text: 'Sobrecalentado: se apaga esta ronda.',
+    });
   }
 }
 
@@ -430,6 +503,9 @@ export function applyInput(state: DuelState, input: DuelInput): DuelState {
   if (state.phase === 'finished') return state;
   const ns = clone(state);
   switch (input.kind) {
+    case 'signal':
+      if (!callSignal(ns, input.uid)) return state;
+      break;
     case 'play':
       playCard(ns, input.uid, input.target, false);
       break;
@@ -473,7 +549,14 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
   }
   if (def.mobility) a.mobilityUsedThisRound = true;
 
-  log(state, { type: 'card_played', side: 'a', cardId: def.id, source: inst.source, target, text: `Juegas ${def.name}.` });
+  log(state, {
+    type: 'card_played',
+    side: 'a',
+    cardId: def.id,
+    source: inst.source,
+    target,
+    text: `Juegas ${def.name}.`,
+  });
 
   applyCardBody(state, a, state.b, def, inst.source, target);
 
@@ -496,6 +579,7 @@ function applyCardBody(
     resolveDamageCard(state, attacker, defender, def, source, tgt, null);
     // Efectos secundarios de una carta de ataque (calor/enfriar rival etc.).
     resolveSideEffects(attacker, defender, def);
+    checkOverheat(state, defender);
   } else if (effect) {
     resolveNonDamageCard(state, attacker, defender, def, target);
     if (def.id === 'sobrecarga') attacker.sobrecargaUsedThisRound = true;
@@ -524,7 +608,12 @@ function overclock(state: DuelState, uid: string, target: Slot | undefined): voi
   if (def.tags.includes('reaction') || def.cost > OVERCLOCK_MAX_COST) return;
 
   a.overclockUsed = true;
-  log(state, { type: 'overclock', side: 'a', cardId: def.id, text: `Overclock: ${def.name} gratis.` });
+  log(state, {
+    type: 'overclock',
+    side: 'a',
+    cardId: def.id,
+    text: `Overclock: ${def.name} gratis.`,
+  });
   playCard(state, uid, target, true);
   // +15 calor tras resolver (puede provocar apagado). Solo si el duelo sigue vivo.
   if (!state.a.defeated && !state.b.defeated) {
@@ -563,7 +652,12 @@ function advanceResolution(state: DuelState): void {
     if (state.b.overheatedThisRound) {
       step.resolved = true;
       step.canceled = true;
-      log(state, { type: 'cancel', side: 'b', cardId: step.cardId, text: `${cardDef(step.cardId).name} cortado por apagado.` });
+      log(state, {
+        type: 'cancel',
+        side: 'b',
+        cardId: step.cardId,
+        text: `${cardDef(step.cardId).name} cortado por apagado.`,
+      });
       state.resolvingStep += 1;
       continue;
     }
@@ -572,7 +666,13 @@ function advanceResolution(state: DuelState): void {
     if (invalid) {
       step.resolved = true;
       step.canceled = true;
-      log(state, { type: 'cancel', side: 'b', cardId: step.cardId, source: step.source, text: `Amenaza cancelada: ${invalid}.` });
+      log(state, {
+        type: 'cancel',
+        side: 'b',
+        cardId: step.cardId,
+        source: step.source,
+        text: `Amenaza cancelada: ${invalid}.`,
+      });
       state.resolvingStep += 1;
       continue;
     }
@@ -591,6 +691,8 @@ function advanceResolution(state: DuelState): void {
 
 /** Devuelve un motivo si el paso de intención es inválido (o null si es legal). */
 export function stepInvalid(state: DuelState, step: IntentionStep): string | null {
+  if (state.b.overheatedThisRound) return 'apagado';
+  if (state.b.immobilized && cardDef(step.cardId).mobility) return 'inmovilizado';
   if (step.source !== 'core') {
     const src = state.b.pieces[step.source];
     if (!src || src.broken) return 'fuente rota';
@@ -668,7 +770,11 @@ function react(state: DuelState, uid: string): void {
   // Pasivas de reacción.
   if (canceled) {
     // Interceptor: al cancelar una amenaza, enfría 10 (1/ronda).
-    if (legal.source !== 'core' && a.pieces[legal.source]?.passive === 'interceptor-cool' && !a.interceptorCooledThisRound) {
+    if (
+      legal.source !== 'core' &&
+      a.pieces[legal.source]?.passive === 'interceptor-cool' &&
+      !a.interceptorCooledThisRound
+    ) {
       addHeat(a, -10);
       a.interceptorCooledThisRound = true;
     }
@@ -719,7 +825,7 @@ function resolveThreatStep(
     if (reaction && !reaction.mod.canceled) {
       const r = reaction.reactionDef.reaction!;
       const absorbed = reaction.mod.absorb > 0;
-      const reflectDmg = (absorbed ? r.reflect ?? 0 : 0) + (r.damageToSource ?? 0);
+      const reflectDmg = (absorbed ? (r.reflect ?? 0) : 0) + (r.damageToSource ?? 0);
       if (reflectDmg > 0 && step.source !== 'core') {
         const broke = reflectToSource(state.b.pieces[step.source], reflectDmg);
         log(state, { type: 'reaction', side: 'a', text: `Reflejo: ${reflectDmg} a la fuente.` });
@@ -747,7 +853,7 @@ function toEndRound(state: DuelState): void {
 function keepCards(state: DuelState, uids: string[]): void {
   if (state.phase !== 'endRound') return;
   const a = state.a;
-  const chosen = uids.slice(0, MAX_KEEP);
+  const chosen = [...new Set(uids)].slice(0, MAX_KEEP);
   const kept: CardInstance[] = [];
   for (const uid of chosen) {
     const inst = a.hand.find((c) => c.uid === uid);
@@ -779,7 +885,11 @@ function closeRound(state: DuelState): void {
       const piece = !f.pieces.torso.broken ? f.pieces.torso : f.pieces.head;
       piece.hp = Math.max(0, piece.hp - CLOSE_HEAT_PENALTY);
       if (piece.hp <= 0) piece.broken = true;
-      log(state, { type: 'heat', side: f.side, text: `Cierre caliente: −${CLOSE_HEAT_PENALTY} integridad.` });
+      log(state, {
+        type: 'heat',
+        side: f.side,
+        text: `Cierre caliente: −${CLOSE_HEAT_PENALTY} integridad.`,
+      });
     }
     // Apagado: vuelve a 40 al cierre.
     if (f.overheatedThisRound) f.heat = OVERHEAT_RESET;
@@ -813,9 +923,10 @@ export function currentThreat(state: DuelState): IntentionStep | null {
 /** HP final por pieza de cada lado (snapshot). */
 export function finalHp(state: DuelState): Record<Side, Record<Slot, number>> {
   const snap = (f: Fighter) =>
-    Object.fromEntries(
-      (Object.keys(f.pieces) as Slot[]).map((s) => [s, f.pieces[s].hp]),
-    ) as Record<Slot, number>;
+    Object.fromEntries((Object.keys(f.pieces) as Slot[]).map((s) => [s, f.pieces[s].hp])) as Record<
+      Slot,
+      number
+    >;
   return { a: snap(state.a), b: snap(state.b) };
 }
 
@@ -828,7 +939,8 @@ export function canPlayCard(state: DuelState, uid: string): { ok: boolean; reaso
   if (!inst) return { ok: false, reason: 'Carta no disponible' };
   const def = cardDef(inst.cardId);
   if (def.tags.includes('reaction')) return { ok: false, reason: 'Solo como reacción' };
-  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return { ok: false, reason: 'Sobrecarga ya usada esta ronda' };
+  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound)
+    return { ok: false, reason: 'Sobrecarga ya usada esta ronda' };
   const cost = effectiveCost(a, inst.cardId);
   if (cost > a.energy) return { ok: false, reason: `Falta energía (${cost})` };
   return { ok: true };

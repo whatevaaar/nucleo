@@ -1,3 +1,7 @@
+import { supportName } from '../../duelo/guard';
+import { signalFor, styles, disciplines, lessons, matchesSignal } from '../../duelo/signal';
+import { cardDef } from '../../duelo';
+import { PixelArt } from '../PixelArt';
 import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
 import { DEFAULT_LOADOUT, ownedModels, primaryNucleo } from '../gameState';
@@ -23,6 +27,10 @@ export function CareScreen() {
   if (!save || !n) return null;
   const parts = save.loadout ?? DEFAULT_LOADOUT;
   const broken = save.damage ?? [];
+  const skill = signalFor(n);
+  const trainedCards = [
+    ...new Set(Object.values(parts).flatMap((id) => PIECE_BY_ID[id]?.cards ?? [])),
+  ].filter((id) => matchesSignal(id, skill.focus, skill.level));
   const level = Math.min(3, (save.rhythms?.length ?? 0) + 1);
   const pattern = Array.from(
     { length: level + 2 },
@@ -30,7 +38,9 @@ export function CareScreen() {
   );
   const duel = save.arena;
   const prize =
-    duel?.winner === 'a' && !save.reward && PIECE_MODELS.some((m) => !ownedModels(save).includes(m.id));
+    duel?.winner === 'a' &&
+    !save.reward &&
+    PIECE_MODELS.some((m) => !ownedModels(save).includes(m.id));
   function play(i: number) {
     if (i !== pattern[progress]) {
       say('Otra vez, desde el inicio.');
@@ -40,7 +50,11 @@ export function CareScreen() {
     }
     if (progress + 1 === pattern.length) {
       a.dispatch({ type: 'play', level, now: Date.now() });
-      say('¡Al mismo ritmo!');
+      say(
+        skill.level === 3
+          ? 'Ya dominan los tres ritmos.'
+          : '¡Al mismo ritmo! ' + lessons[skill.level],
+      );
       setProgress(0);
       smile(true);
     } else {
@@ -53,7 +67,10 @@ export function CareScreen() {
     <section className="home">
       <div className={'scene ' + n.temperament}>
         <div className="badge">
-          <strong>{n.name}</strong> <span>♥ {n.bond}</span>
+          <strong>{n.name}</strong>{' '}
+          <span>
+            <PixelArt kind="icon" id="heart" /> {n.bond}
+          </span>
         </div>
         <button className="pet" aria-label={'Jugar con ' + n.name} onClick={() => open('play')}>
           <Riko name={n.name} parts={parts} seed={n.seed} damage={broken} happy={happy} />
@@ -62,16 +79,25 @@ export function CareScreen() {
           className="hot arm"
           onClick={() => (broken.length ? open('repair') : a.navigate('taller'))}
         >
+          <PixelArt kind="icon" id="arm" />
           {broken.length ? 'Reparar' : 'Armar'}
         </button>
         <button className="hot album" onClick={() => open('album')}>
+          <PixelArt kind="icon" id="album" />
           Recuerdos
         </button>
         <button className="hot terminal" onClick={() => open('league')}>
+          <PixelArt kind="icon" id="terminal" />
           Arena
         </button>
         <button className="hot meet" onClick={() => open('play')}>
+          <PixelArt kind="icon" id="meet" />
           Jugar
+          {!skill.level && (
+            <span className="learn-dot" aria-hidden="true">
+              !
+            </span>
+          )}
         </button>
         {broken.length > 0 && (
           <button className="warning" onClick={() => open('repair')}>
@@ -110,10 +136,23 @@ export function CareScreen() {
           {panel === 'play' && (
             <>
               <h2>Imita a {n.name}</h2>
+              <div className="lesson">
+                <strong>
+                  Vínculo {n.bond} ·{' '}
+                  {skill.level === 3 ? 'Ritmos dominados' : 'Ritmo ' + level + ' de 3'}
+                </strong>
+                <p>
+                  {skill.level === 0
+                    ? 'Aprendan esta señal para pedir una carta en combate.'
+                    : skill.level < 3
+                      ? 'Siguiente ritmo · ' + lessons[skill.level]
+                      : 'Puedes pedir una carta del mazo o del descarte, incluidas reacciones.'}
+                </p>
+              </div>
               <div className="notes">
                 {pattern.map((v, i) => (
                   <span key={i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
-                    {notes[v]}
+                    {progress === 0 || i < progress ? notes[v] : '·'}
                   </span>
                 ))}
               </div>
@@ -122,22 +161,39 @@ export function CareScreen() {
                   {v}
                 </button>
               ))}
-              <p role="status">{message || 'Repite la secuencia de izquierda a derecha.'}</p>
-              <details>
-                <summary>Entrenar · 10 de energía</summary>
-                {(['shoot', 'aim', 'melee'] as const).map((skill, i) => (
-                  <button
-                    key={skill}
-                    disabled={n.energy < 10}
-                    onClick={() => {
-                      a.train(skill);
-                      smile(true);
-                    }}
-                  >
-                    {['Tiro', 'Puntería', 'Cuerpo a cuerpo'][i]} · {n.affinities[skill]}
-                  </button>
-                ))}
-              </details>
+              <p role="status">{message || 'Memoriza la secuencia. Se oculta al primer toque.'}</p>
+              <div className="practice">
+                <strong>Señal · {styles[skill.focus]}</strong>
+                <p>
+                  {trainedCards.length
+                    ? trainedCards.map((id) => cardDef(id).name).join(' · ')
+                    : 'Sin cartas compatibles. Cambia de entrenamiento o de piezas.'}
+                </p>
+                <details>
+                  <summary>Entrenar · 10 de energía</summary>
+                  <p>
+                    El último entrenamiento elige la especialidad. Tiro busca ataques a distancia,
+                    Puntería busca cartas de precisión y Cuerpo a cuerpo busca golpes cercanos.
+                  </p>
+                  {disciplines.map((skill) => (
+                    <button
+                      key={skill}
+                      disabled={n.energy < 10}
+                      onClick={() => {
+                        a.train(skill);
+                        say(
+                          'Practicaron ' +
+                            styles[skill] +
+                            '. La señal cambia para el próximo duelo.',
+                        );
+                        smile(true);
+                      }}
+                    >
+                      {styles[skill]} · {n.affinities[skill]}
+                    </button>
+                  ))}
+                </details>
+              </div>
               <button
                 disabled={n.energy >= 100}
                 onClick={() => {
@@ -162,6 +218,13 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Liga de barrio</h2>
+              <p>
+                {skill.level && !trainedCards.length
+                  ? 'Señal sin cartas compatibles. Cambia el armado o el entrenamiento.'
+                  : skill.level
+                    ? 'Señal preparada · ' + styles[skill.focus]
+                    : 'En Jugar puedes aprender una señal para pedir una carta por duelo.'}
+              </p>
               {prize ? (
                 <button onClick={() => a.navigate('arena')}>Elegir recompensa pendiente</button>
               ) : broken.length ? (
@@ -173,8 +236,23 @@ export function CareScreen() {
                     className="rival"
                     onClick={() => a.dispatch({ type: 'start', rival: r.id, now: Date.now() })}
                   >
+                    <Riko
+                      parts={{
+                        head: r.models.head.id,
+                        torso: r.models.torso.id,
+                        leftArm: r.models.leftArm.id,
+                        rightArm: r.models.rightArm.id,
+                        legs: r.models.legs.id,
+                      }}
+                      name=""
+                      seed={0}
+                      enemy
+                    />
                     {r.name}
                     <small>{r.teaches}</small>
+                    <small className="rival-guard">
+                      Cobertura en rondas pares · {supportName(r.pattern.id)}
+                    </small>
                   </button>
                 ))
               )}
