@@ -9,8 +9,8 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: process.env.CHROMIUM_PATH ? ['--disable-gpu'] : [],
 });
-async function test(seed, reload) {
-  const p = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile });
+async function test(seed, lose) {
+  const p = await browser.newPage({ viewport, reducedMotion: 'reduce', hasTouch: mobile, isMobile: mobile });
   p.setDefaultTimeout(5000);
   const errors = [];
   p.on('pageerror', (e) => errors.push(e));
@@ -46,17 +46,19 @@ async function test(seed, reload) {
     await shot(width === 360 ? 'cel' : 'cel' + width);
   }
   await p.setViewportSize(viewport);
-  await click('Armar');
-  await p.waitForSelector('.slot-opt');
-  await p.evaluate(() => document.fonts.ready);
-  await shot('taller');
-  await p.setViewportSize({ width: 360, height: 800 });
-  await shot('tallerMovil');
-  await p.setViewportSize(viewport);
-  await p.getByText('Martillo hidráulico', { exact: true }).last().click();
-  await click('Equipar');
-  await click('Volver al banco');
-  await shot('banco');
+  if (lose) {
+    await click('Armar');
+    await p.waitForSelector('.slot-opt');
+    await p.evaluate(() => document.fonts.ready);
+    await shot('taller');
+    await p.setViewportSize({ width: 360, height: 800 });
+    await shot('tallerMovil');
+    await p.setViewportSize(viewport);
+    await p.getByText('Martillo hidráulico', { exact: true }).last().click();
+    await click('Equipar');
+    await click('Volver al banco');
+    await shot('banco');
+  }
   await click('Arena');
   await p.waitForSelector('.rival');
   await shot('liga');
@@ -65,89 +67,102 @@ async function test(seed, reload) {
   await shot('arena');
   await p.setViewportSize({ width: 360, height: 800 });
   await shot('movil');
-  const firstPlayable = p.locator('.card-tile:enabled').first();
-  await firstPlayable.click();
-  await p.waitForSelector('.chosen');
+  await click('Pulso básico');
+  await p.locator('.brief').waitFor();
   await shot('accion');
   await click('Cancelar');
   for (const width of [320, 390, 768]) {
     await p.setViewportSize({ width, height: 844 });
     await shot('arena' + width);
-    assert.ok(
-      await p
-        .locator('.card-name')
-        .evaluateAll((names) =>
-          names.every(
-            (n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1,
-          ),
-        ),
-    );
+    const cards = p.locator('.drawn .cart');
+    assert.ok(await cards.count());
+    assert.ok(await cards.evaluateAll(nodes => nodes.every(el => {
+      const box = el.getBoundingClientRect();
+      return box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1;
+    })));
   }
   await p.setViewportSize(viewport);
-  const visible = (c) => p.locator(c).first().isVisible();
-  let reaction = false;
-  for (let i = 0; i < 40; i++) {
-    if (await visible('.arena-result')) break;
-    if (await visible('.keep-bar')) {
-      await click('Cerrar ronda');
-      continue;
+  await playDuel(p, click, lose);
+  await shot(lose ? 'derrota' : 'premios');
+  const outcome = lose ? 'Derrota' : 'Victoria';
+  assert.equal(await p.locator('.reward-btn').count(), lose ? 0 : 3);
+  if (!lose) await claim(p, click);
+  await click('Al taller');
+  await p.locator('.home').waitFor();
+  await p.reload();
+  await click('Recuerdos');
+  assert.ok((await p.locator('.tray').innerText()).includes(outcome + ' ante Chatarra Novata'));
+  await click('Volver al banco');
+  await p.locator('.warning').click();
+  await p.locator('.tray').getByText('Reparar gratis').click();
+  await click('Arena');
+  if (!lose) {
+    await click('Mazos ·');
+    await p.getByText(/Colección.*16/i).first().waitFor({ state: 'attached' });
+    await p.locator('.binder .deck-tools button').first().click();
+  }
+  await click('Chatarra');
+  await p.locator('.match').waitFor();
+  assert.deepEqual(errors, []);
+  console.log(outcome, viewport.width, 'OK');
+  await p.close();
+}
+
+async function claim(p, click) {
+  const choices = p.locator('.reward-btn');
+  const offered = await choices.allTextContents();
+  await p.reload();
+  await click('Arena');
+  await click('Elegir recompensa pendiente');
+  assert.deepEqual(await choices.allTextContents(), offered);
+  await choices.first().click();
+  await p.locator('.reward-done').waitFor();
+  await p.reload();
+  await click('Recuerdos');
+  await click('Ver último duelo');
+  await p.locator('.reward-done').waitFor();
+  assert.equal(await choices.count(), 0);
+}
+
+async function playDuel(p, click, lose) {
+  let restored = false;
+  for (let step = 0; step < 90; step++) {
+    if (await p.locator('.arena-result').isVisible()) {
+      if (lose) assert.ok(restored, 'Faltó recargar durante una reacción');
+      return;
     }
-    if (await visible('.reaction-bar')) {
-      if (!reaction) {
-        const t = await p.locator('.intention-banner').innerText();
+    if (await p.locator('.keep-bar').isVisible()) {
+      await click('Cerrar ronda');
+    } else if (await p.locator('.reaction-bar').isVisible()) {
+      if (!restored) {
+        const intent = p.locator('.intention-banner');
+        const before = await intent.innerText();
         await p.reload();
-        await p.waitForSelector('.reaction-bar');
-        if (t !== (await p.locator('.intention-banner').innerText())) throw Error('reaction lost');
-        reaction = true;
+        await p.locator('.reaction-bar').waitFor();
+        assert.equal(await intent.innerText(), before);
+        restored = true;
       }
       await p.locator('.btn--react').first().click();
-      continue;
+    } else {
+      await act(p, click, lose);
     }
-    let card;
-    for (const text of ['Aplastar', 'Perforante', 'Ráfaga', 'Pulso básico']) {
-      card = p.locator('.card-tile:enabled').filter({ hasText: text }).first();
-      if (await card.isVisible()) break;
-    }
-    if (!(await card.isVisible()) || (reload && !reaction && i === 0)) {
-      await click('Pasar turno');
-      continue;
-    }
-    await card.click();
-    await p.locator('.target-btn').first().click();
-    await click('Confirmar');
   }
-  await shot(reload ? 'derrota' : 'premios');
-  console.log('reactionReload', reaction, await p.locator('.arena-result').innerText());
-  const win = await visible('.reward-btn');
-  if (win) await click('Interceptor');
-  await click('Al taller');
-  await p.waitForSelector('.home');
-  await p.reload();
-  await p.waitForSelector('.home');
-  if (await visible('.warning')) {
-    await p.locator('.warning').click();
-    await p.locator('.tray').getByText('Reparar gratis').click();
-  }
-  await click('Recuerdos');
-  console.log(await p.locator('.tray').innerText());
-  assert.deepEqual(errors, []);
-  if (reload) assert.ok(reaction);
-  if (win) {
-    await click('Volver al banco');
-    await click('Armar');
-    await p.getByText('Interceptor', { exact: true }).first().click();
-    await click('Equipar');
-    await click('Volver al banco');
-    await click('Arena');
-    await click('Chatarra');
-    await p.waitForSelector('.match');
-  }
-  await p.close();
-  return win;
+  assert.fail('Duelo sin resolver');
+}
+
+async function act(p, click, lose) {
+  const card = p.locator('.card-tile:enabled').filter({
+    hasText: /Arranque|Inyección|Frecuencia|Ráfaga|Pistón|Perforante|Corte|Refrigeración|Replegarse|Guardia|Pulso básico/i,
+  }).first();
+  if (lose || !(await card.isVisible())) return click('Pasar turno');
+  await card.click();
+  const target = p.locator('.target-btn').first();
+  if (await target.isVisible()) await target.click();
+  await click('Confirmar');
 }
 try {
-  await test(1800000000000, true);
-  assert.ok(await test(1800000000001, false));
+  await test(1800000000005, true);
+  await test(1800000000002, false);
 } finally {
   await browser.close();
 }
