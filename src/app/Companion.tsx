@@ -1,3 +1,4 @@
+import { Invitation } from './Invitation';
 import { Prop } from './Props';
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from 'react';
 import type { Nucleo } from '../shared';
@@ -51,17 +52,32 @@ export function Companion({
     };
   }, [suspended]);
   const broken = sprite.damage ?? [];
-  const decision = choose(n, broken);
+  const picked = choose(n, broken);
+  const [held, hold] = useState<number>();
+
+  const count = l.history?.count ?? 0;
+  const decision =
+    held === count && !suspended ? { ...picked, pose: 'invite' as const, duration: 9200 } : picked;
   const cue = immediate(n, now, broken);
   const mood = cue ?? decision.pose;
-  const count = l.history?.count ?? 0;
+  useEffect(() => {
+    if (suspended && held === count) {
+      dispatch({ type: 'observed', pose: 'invite', count, now: Date.now() });
+      hold(undefined);
+    }
+  }, [suspended, held, count, dispatch]);
+
   useEffect(() => {
     if (suspended || cue) return;
     const timer = setTimeout(() => {
-      if (!document.hidden) dispatch({ type: 'observed', count, now: Date.now() });
+      if (!document.hidden)
+        dispatch({ type: 'observed', pose: decision.pose, count, now: Date.now() });
     }, decision.duration);
     return () => clearTimeout(timer);
   }, [dispatch, suspended, cue, count, decision.duration, decision.pose]);
+  useEffect(() => {
+    if (mood === 'invite' && !cue) hold(count);
+  }, [mood, cue, count]);
   const tune = l.keepsakes?.tune;
   const medal = n.medal;
   useEffect(() => {
@@ -102,6 +118,7 @@ export function Companion({
   };
   return (
     <>
+      {!suspended && mood === 'invite' && <Invitation key={count} n={n} />}
       <button
         className={
           'pet living ' + mood + (stroked ? ' pleased' : '') + (suspended ? ' frozen' : '')

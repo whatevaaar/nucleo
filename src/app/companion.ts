@@ -3,6 +3,9 @@ import type { Nucleo } from '../shared';
 
 export type Side = 'left' | 'right' | 'center';
 export type Moment =
+  | 'pass'
+  | 'ending'
+  | 'palm'
   | 'touch'
   | 'loss'
   | 'comfort'
@@ -16,6 +19,7 @@ export type Moment =
   | 'mended'
   | 'greeting';
 export type Experience =
+  | { kind: 'reply'; direction: Side; note: number }
   | Ritual
   | { kind: 'touch' }
   | { kind: 'loss' }
@@ -45,6 +49,9 @@ export const initialLife: Life = {
   memories: [],
 };
 export const captions: Record<Moment, string> = {
+  pass: 'Te pasó la pelota sin que se lo pidieras. Se la devolviste.',
+  ending: 'Dejó un silencio y tú le diste un final a su compás.',
+  palm: 'Se quedó con tu mano entre las suyas hasta que entró en calor.',
   tune: 'Guardó una melodía tuya en la medalla.',
   nap: 'Se durmió a tu lado con el ventilador casi en silencio.',
   mended: 'Probó la pieza recién ajustada. Luego te ofreció chocar los cinco.',
@@ -62,6 +69,23 @@ export function experience(n: Nucleo, e: Experience, now: number): Nucleo {
   const l = { ...(n.life ?? initialLife) };
   function remember(kind: Moment) {
     if (!l.memories.some((m) => m.kind === kind)) l.memories = [{ kind, at: now }, ...l.memories];
+  }
+  if (e.kind === 'reply') {
+    if (now < l.spaceUntil || !n.medal) return n;
+    if (n.medal === 'Gato') {
+      l.sides = { ...l.sides, [e.direction]: l.sides[e.direction] + 1 };
+      remember('pass');
+    } else if (n.medal === 'Abeja') {
+      if (![0, 1, 2].includes(e.note)) return n;
+      const prior = l.keepsakes?.tune ?? [0, 1, 0, 1];
+      l.keepsakes = { ...l.keepsakes, tune: [...prior.slice(0, 3), e.note] };
+      remember('ending');
+    } else {
+      remember('palm');
+      if (l.sadUntil > now) remember('comfort');
+      l.sadUntil = 0;
+    }
+    return { ...n, life: l };
   }
   if (e.kind === 'loss') {
     l.sadUntil = now + 90000;

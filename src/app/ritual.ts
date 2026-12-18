@@ -29,6 +29,7 @@ function reaction(k: Keepsakes | undefined, now: number) {
   )[recent.kind];
 }
 type Routine =
+  | 'invite'
   | 'watch'
   | 'rest'
   | 'stretch'
@@ -60,6 +61,7 @@ export function eligible(n: Nucleo, broken: readonly Slot[]) {
   const arms = !broken.includes('leftArm') && !broken.includes('rightArm');
   const mobile = !broken.includes('legs');
   const weights: Partial<Record<Routine, number>> = {
+    invite: n.medal && arms && (mobile || n.medal !== 'Gato') ? 10 : 0,
     watch: n.medal === 'Gato' ? 4 : 2,
     rest: n.energy < 25 ? 8 : 2,
     inspect: l.catches >= 5 ? 4 : 1,
@@ -101,13 +103,25 @@ export function choose(n: Nucleo, broken: readonly Slot[]) {
   }
   const [minimum, spread] =
     pose === 'watch' ? [1000, 2000] : pose === 'rest' ? [3000, 9000] : [4000, 6000];
-  const duration = Math.round(minimum + spread * sample(n.seed, count * 2 + 1));
+  const duration =
+    pose === 'invite' ? 9200 : Math.round(minimum + spread * sample(n.seed, count * 2 + 1));
   return { pose, duration, trace: import.meta.env.DEV ? candidates : undefined };
 }
 export function immediate(n: Nucleo, now: number, broken: readonly Slot[]) {
   const l = n.life ?? initialLife;
   if (now < l.spaceUntil) return 'space';
-  if (now < l.sadUntil)
+  const sinceLoss = now - (l.sadUntil - 90000);
+  const recovering = l.sadUntil > 0 && sinceLoss >= 0 && sinceLoss < 15000;
+  if (
+    n.medal === 'Oso' &&
+    recovering &&
+    sinceLoss < 9200 &&
+    !broken.includes('leftArm') &&
+    !broken.includes('rightArm')
+  )
+    return 'invite';
+  if (n.medal === 'Oso' && recovering) return 'rest';
+  if (recovering)
     return l.memories.some((m) => m.kind === 'comfort') && !broken.includes('leftArm')
       ? 'hand'
       : 'sad';
