@@ -110,17 +110,18 @@ export function choose(n: Nucleo, broken: readonly Slot[]) {
 export function immediate(n: Nucleo, now: number, broken: readonly Slot[]) {
   const l = n.life ?? initialLife;
   if (now < l.spaceUntil) return 'space';
+  const sinceLoss = now - (l.sadUntil - 90000);
+  const recovering = l.sadUntil > 0 && sinceLoss >= 0 && sinceLoss < 15000;
   if (
     n.medal === 'Oso' &&
-    now < l.sadUntil &&
-    now >= l.sadUntil - 90000 &&
-    now < l.sadUntil - 80800 &&
+    recovering &&
+    sinceLoss < 9200 &&
     !broken.includes('leftArm') &&
     !broken.includes('rightArm')
   )
     return 'invite';
-  if (n.medal === 'Oso' && now < l.sadUntil) return 'rest';
-  if (now < l.sadUntil)
+  if (n.medal === 'Oso' && recovering) return 'rest';
+  if (recovering)
     return l.memories.some((m) => m.kind === 'comfort') && !broken.includes('leftArm')
       ? 'hand'
       : 'sad';
