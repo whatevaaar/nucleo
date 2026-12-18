@@ -5,23 +5,10 @@
 // disponibles (ver engine).
 
 import type { Slot } from '../shared';
-import type {
-  CardInstance,
-  DuelPiece,
-  Fighter,
-  FighterSetup,
-  PieceModel,
-  Side,
-} from './types';
+import type { CardInstance, DuelPiece, Fighter, FighterSetup, PieceModel, Side } from './types';
 
 /** Orden estable de slots (parte del contrato determinista del mazo). */
-export const DUEL_SLOTS: readonly Slot[] = [
-  'head',
-  'torso',
-  'leftArm',
-  'rightArm',
-  'legs',
-];
+export const DUEL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 
 /**
  * Retira de TODAS las zonas las cartas cuya fuente es `slot` (rotura de pieza,
@@ -30,6 +17,10 @@ export const DUEL_SLOTS: readonly Slot[] = [
  */
 export function removeCardsOfSource(fighter: Fighter, slot: Slot): void {
   const keep = (c: CardInstance) => c.source !== slot;
+  const lost = [...fighter.hand, ...fighter.deck, ...fighter.discard, ...fighter.reserved].filter(
+    (c) => !keep(c),
+  );
+  (fighter.exile ??= []).push(...lost);
   fighter.hand = fighter.hand.filter(keep);
   fighter.deck = fighter.deck.filter(keep);
   fighter.discard = fighter.discard.filter(keep);
@@ -80,7 +71,11 @@ export function buildFighter(setup: FighterSetup, side: Side): Fighter {
     if (hp > 0) deck.push(...pieceCards(model, slot, side));
   }
 
+  setup.programs?.forEach((cardId, i) =>
+    deck.push({ uid: side + '-program-' + i, cardId, source: 'core', sourceModelId: 'program' }),
+  );
   return {
+    exile: [],
     side,
     botId: setup.botId,
     nucleoId: setup.nucleoId,

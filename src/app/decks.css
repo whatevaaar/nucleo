@@ -1,0 +1,80 @@
+.deck-book {
+  width: min(900px, 95vw);
+  box-sizing: border-box;
+  max-height: 90dvh;
+  background: #17192f;
+  color: #fff2cd;
+  border: 3px solid #ffbf65;
+  padding: 14px;
+  font: 16px/1.35 system-ui;
+  border-radius: 8px;
+}
+.deck-book::backdrop {
+  background: #090c22dc;
+}
+.deck-tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.deck-tools :is(button, input, select),
+.deck-open,
+.program-grid button {
+  background: #303354;
+  color: #fff4d7;
+  border: 2px solid #72759a;
+  border-radius: 5px;
+  font: inherit;
+  padding: 7px;
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.deck-tools button[aria-pressed='true'],
+.deck-open,
+.deck-tools button:enabled:hover,
+.program-grid button:enabled:hover {
+  color: #152036;
+  background: #ffce77;
+}
+.deck-tools button:disabled {
+  opacity: 0.55;
+}
+.program-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.program-grid button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  align-items: stretch;
+  font-size: 14px;
+}
+.program-grid button:disabled {
+  cursor: default;
+  border-color: #474861;
+}
+.program-grid button:enabled {
+  border-color: #5ad6bd;
+}
+.program-grid svg {
+  width: 100%;
+  height: 60px;
+}
+.piles {
+  padding: 6px;
+  background: #191932;
+  color: #ffefce;
+  font: 14px/1.4 system-ui;
+  overflow-wrap: anywhere;
+}
+.piles summary {
+  cursor: pointer;
+  color: #ffce77;
+}

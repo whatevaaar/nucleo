@@ -1,3 +1,4 @@
+import { prizes } from './gameState';
 import { it, expect } from 'vitest';
 import {
   bootstrapNewGame,
@@ -53,8 +54,11 @@ it('una victoria persiste, otorga una sola pieza y reparar conserva el informe',
     now: 60002,
   });
   expect(won.save?.arena?.winner).toBe('a');
-  const claimed = reload(gameReducer(won, { type: 'claim', model: 'interceptor', now: 60003 }));
-  expect(claimed.save?.reward).toBe('interceptor');
+  const claimed = reload(
+    gameReducer(won, { type: 'claim', model: prizes(won.save!).cards[0].id, now: 60003 }),
+  );
+  expect(claimed.save?.reward).toBe(prizes(won.save!).cards[0].id);
+  expect(claimed.save?.library?.collection).toHaveLength(16);
   expect(gameReducer(claimed, { type: 'claim', model: 'lanzallamas', now: 60005 })).toBe(claimed);
   expect(claimed.save?.damage).toEqual(['leftArm']);
   const repaired = gameReducer(claimed, { type: 'mend', now: 60006 });
@@ -116,9 +120,19 @@ it('la señal vuelve en la revancha y queda en el recuerdo tras reparar', () => 
     input: { kind: 'play', side: 'a', uid: 'core-pulso-basico', target: 'head' },
     now: 60007,
   });
-  s = gameReducer(s, { type: 'claim', model: 'interceptor', now: 60008 });
+  s = gameReducer(s, { type: 'claim', model: 'skip', now: 60008 });
   s = gameReducer(s, { type: 'mend', now: 60009 });
   s = gameReducer(s, { type: 'start', rival: 'puno-de-hierro', now: 60010 });
   expect(s.save!.arena!.signal).toEqual({ level: 3, focus: 'aim' });
   expect(s.save!.memories?.[0]).toContain('respondió a tu señal');
+});
+it('guardar otro mazo conserva el duelo en curso y sobrevive a recargar', () => {
+  const s = start(72);
+  const deck = { name: 'Personal', cards: ['bunker', 'placa', 'vigia', 'asedio', 'iman'] };
+  const t = reload(gameReducer(s, { type: 'saveDeck', deck, now: 60002 }));
+  expect(t.save?.library?.active).toBe('Personal');
+  expect(t.save?.library?.decks).toHaveLength(4);
+  expect(t.save?.arena).toEqual(s.save?.arena);
+  const u = gameReducer(t, { type: 'saveDeck', deck: { ...deck, cards: [] }, now: 60003 });
+  expect(u).toBe(t);
 });

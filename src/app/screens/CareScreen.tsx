@@ -1,12 +1,13 @@
+import { Decks } from '../Decks';
 import { supportName } from '../../duelo/guard';
 import { signalFor, styles, disciplines, lessons, matchesSignal } from '../../duelo/signal';
 import { cardDef } from '../../duelo';
 import { PixelArt } from '../PixelArt';
 import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
-import { DEFAULT_LOADOUT, ownedModels, primaryNucleo } from '../gameState';
+import { DEFAULT_LOADOUT, primaryNucleo } from '../gameState';
 import { Riko } from '../Riko';
-import { PIECE_BY_ID, PIECE_MODELS, LEAGUE_RIVALS } from '../../duelo';
+import { PIECE_BY_ID, LEAGUE_RIVALS } from '../../duelo';
 
 const notes = ['◆', '●', '▲'];
 export function CareScreen() {
@@ -37,10 +38,7 @@ export function CareScreen() {
     (_, i) => ((n.seed % 3) + [0, 1, 2, 1, 0][i] + level) % 3,
   );
   const duel = save.arena;
-  const prize =
-    duel?.winner === 'a' &&
-    !save.reward &&
-    PIECE_MODELS.some((m) => !ownedModels(save).includes(m.id));
+  const prize = duel?.winner === 'a' && !save.reward;
   function play(i: number) {
     if (i !== pattern[progress]) {
       say('Otra vez, desde el inicio.');
@@ -218,6 +216,7 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Liga de barrio</h2>
+              <Decks />
               <p>
                 {skill.level && !trainedCards.length
                   ? 'Señal sin cartas compatibles. Cambia el armado o el entrenamiento.'

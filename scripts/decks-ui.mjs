@@ -1,0 +1,66 @@
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--disable-gpu'],
+});
+const url = process.env.URL ?? pathToFileURL(resolve('Nucleo-Mazos.html')).href;
+mkdirSync('scripts/shots', { recursive: true });
+try {
+  for (const width of [360, 1280]) {
+    const p = await browser.newPage({
+      viewport: { width, height: width === 360 ? 800 : 820 },
+      hasTouch: width === 360,
+      isMobile: width === 360,
+    });
+    p.setDefaultTimeout(4000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const click = (name) => p.getByRole('button', { name }).first().click();
+    const shot = async (name) => {
+      await p.evaluate(() => window.scrollTo(0, 0));
+      assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth), name);
+      await p.screenshot({ path: 'scripts/shots/' + name + width + '.png' });
+    };
+    await p.clock.setFixedTime(1800000000001);
+    await p.goto(url);
+    await click('Acelerar');
+    await p.locator('input').fill('Tuerca');
+    await click(/^Es /);
+    await p.locator('.meet').click();
+    for (let i = 1; i <= 3; i++) {
+      const pattern = await p.locator('.notes span').allTextContents();
+      assert.equal(pattern.length, i + 2);
+      for (const c of pattern) await click(c);
+      await p.getByText('Vínculo ' + (10 + 8 * i), { exact: false }).waitFor();
+      if (i === 1) await shot('ritmo');
+    }
+    await p.locator('.practice summary').click();
+    await click('Puntería');
+    await click('Volver al banco');
+    await click('Armar');
+    await click('Mazos ·');
+    await p.getByLabel('Cargar mazo').selectOption('Chatarrero');
+    await p.getByLabel('Nombre del mazo').fill('Mi taller');
+    await click('Metralla ×');
+    await p.locator('.program-grid button:enabled').first().click();
+    await shot('mazos');
+    await click('Guardar y usar');
+    await click('Volver al banco');
+    await p.reload();
+    await click('Arena');
+    await p.getByText('Mazos · Mi taller', { exact: false }).waitFor();
+    await click('Chatarra');
+    await p.locator('.piles summary').click();
+    await shot('pilas');
+    await p.locator('.piles summary').click();
+    await click('Pasar turno');
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

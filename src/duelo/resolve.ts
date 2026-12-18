@@ -14,9 +14,9 @@ import type { CardDef, CardEffect, DuelPiece, Fighter } from './types';
 import type { Slot } from '../shared';
 import { cardDef } from './cards';
 
-/** Banda de calor con bono ofensivo (+20% directo): 50–99. */
+/** Banda de calor con bono ofensivo (por tramos directo): 40–99. */
 export function heatBonusActive(heat: number): boolean {
-  return heat >= 50 && heat <= 99;
+  return heat >= 40 && heat <= 99;
 }
 
 /** ¿La pieza puede cubrir (torso vivo y funcional)? */
@@ -27,7 +27,7 @@ function torsoCovers(defender: Fighter): boolean {
 
 /**
  * Daño directo tras MODIFICADORES OFENSIVOS: bonos planos de pasivas + bono de
- * calor (+20%). `sourceSlot` identifica la pieza fuente (para pasivas por-pieza).
+ * calor (por tramos). `sourceSlot` identifica la pieza fuente (para pasivas por-pieza).
  * Muta `attacker` solo para consumir banderas de pasiva (bladeBonusReady) y
  * contar ataques; el calor extra de pasivas se devuelve aparte (lo aplica el motor).
  */
@@ -64,11 +64,7 @@ export function computeDirectDamage(
   const headPassive = attacker.pieces.head?.passive;
 
   // Óptica Scout: primer ataque contra marca suma 4 (la cabeza debe estar viva).
-  if (
-    headPassive === 'scout-mark-bonus' &&
-    !attacker.pieces.head.broken &&
-    targetPiece?.marked
-  ) {
+  if (headPassive === 'scout-mark-bonus' && !attacker.pieces.head.broken && targetPiece?.marked) {
     dmg += 4;
   }
   // Visor de guerra: primer ataque de cada ronda +2 daño (+5 calor, lo añade abajo).
@@ -81,7 +77,10 @@ export function computeDirectDamage(
     extraSelfHeat += 5;
   }
   // Blaster MkI: segundo ataque DEL BRAZO en la ronda suma 4.
-  if (source?.passive === 'blaster-second-shot' && (sourceSlot === 'leftArm' || sourceSlot === 'rightArm')) {
+  if (
+    source?.passive === 'blaster-second-shot' &&
+    (sourceSlot === 'leftArm' || sourceSlot === 'rightArm')
+  ) {
     if (attacker.armAttacks[sourceSlot] === 1) dmg += 4;
   }
   // Hoja: tras esquivar, el próximo Corte del duelo suma 5 (sin acumular).
@@ -102,9 +101,9 @@ export function computeDirectDamage(
     extraSelfHeat += 5;
   }
 
-  // --- Bono de calor: +20% directo, redondeo hacia abajo. Usa el calor PREVIO. ---
+  // --- Bono de calor: por tramos directo, redondeo hacia abajo. Usa el calor PREVIO. ---
   if (heatBonusActive(attacker.heat)) {
-    dmg = Math.floor(dmg * 1.2);
+    dmg = Math.floor((dmg * (attacker.heat >= 90 ? 140 : attacker.heat >= 70 ? 125 : 110)) / 100);
   }
 
   return { damage: Math.max(0, dmg), extraSelfHeat, extraRivalHeat };
@@ -128,11 +127,7 @@ interface PieceApply {
  * Aplica `amount` a UNA pieza: armadura (salvo ignoreArmor) → escudo → integridad.
  * Devuelve el excedente (lo que sobrepasa el HP). Muta la pieza. No reflejado aquí.
  */
-export function applyToPiece(
-  piece: DuelPiece,
-  amount: number,
-  ignoreArmor: boolean,
-): PieceApply {
+export function applyToPiece(piece: DuelPiece, amount: number, ignoreArmor: boolean): PieceApply {
   if (amount <= 0 || piece.broken) {
     return { toIntegrity: 0, excess: 0, brokeNow: false, shieldUsed: 0, armorMitigated: 0 };
   }
@@ -186,8 +181,7 @@ export function dealDamage(
     return { targetDamage: 0, redirected: 0, broken, covered: false };
   }
 
-  const coverageApplies =
-    target === 'head' && torsoCovers(defender);
+  const coverageApplies = target === 'head' && torsoCovers(defender);
 
   if (!coverageApplies) {
     const r = applyToPiece(targetPiece, amount, ignoreArmor);
@@ -300,9 +294,7 @@ export function applyNonDamage(
 
 /** ¿Algún slot vivo del fighter tiene la pasiva dada? */
 export function hasPassive(fighter: Fighter, passive: DuelPiece['passive']): boolean {
-  return Object.values(fighter.pieces).some(
-    (p) => p.passive === passive && !p.broken,
-  );
+  return Object.values(fighter.pieces).some((p) => p.passive === passive && !p.broken);
 }
 
 /** Helper: la definición de carta por id (re-export cómodo para el motor). */
