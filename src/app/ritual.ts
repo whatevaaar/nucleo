@@ -60,16 +60,17 @@ export function eligible(n: Nucleo, broken: readonly Slot[]) {
   const k = l.keepsakes;
   const arms = !broken.includes('leftArm') && !broken.includes('rightArm');
   const mobile = !broken.includes('legs');
+  const inviteWeight = n.medal === 'Abeja' ? 7 : n.medal === 'Oso' ? 4 : 5;
   const weights: Partial<Record<Routine, number>> = {
-    invite: n.medal && arms && (mobile || n.medal !== 'Gato') ? 10 : 0,
+    invite: n.medal && arms && (mobile || n.medal !== 'Gato') ? inviteWeight : 0,
     watch: n.medal === 'Gato' ? 4 : 2,
-    rest: n.energy < 25 ? 8 : 2,
+    rest: n.energy < 25 ? 8 : n.medal === 'Oso' ? 4 : 2,
     inspect: l.catches >= 5 ? 4 : 1,
     ball: mobile && arms ? 2 + Math.min(l.catches, 6) : 0,
     retry: mobile && arms && l.misses >= 2 ? 7 : 0,
-    hand: arms ? 2 + Math.min(l.affection, 6) : 0,
+    hand: arms ? (n.medal === 'Oso' ? 5 : 2) + Math.min(l.affection, 6) : 0,
     stretch: arms ? 2 : 0,
-    hum: k?.tune ? 6 : 0,
+    hum: k?.tune ? (n.medal === 'Abeja' ? 9 : 5) : 0,
     practice: k?.battle && arms ? 5 : 0,
     salute: k?.greetings && arms ? 5 : 0,
     repair: broken.length ? 9 : 0,
@@ -88,6 +89,7 @@ export function choose(n: Nucleo, broken: readonly Slot[]) {
     .map((pose) => {
       const family = (name: Routine) => (name === 'retry' ? 'ball' : name);
       const age = history?.recent.findIndex((item) => family(item) === family(pose)) ?? -1;
+      if (pose === 'invite' && age >= 0 && age < 3) return { pose, weight: 0 };
       return { pose, weight: (weights[pose] ?? 0) * ([0, 0.16, 0.38, 0.68][age] ?? 1) };
     })
     .filter((item) => item.weight > 0);
