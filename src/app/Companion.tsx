@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from 'react';
 import type { Nucleo } from '../shared';
-import { habit, initiative, initialLife, type Experience } from './companion';
+import { act, voice, type Act } from './ritual';
+import './motions.css';
+import { habit, initialLife, type Experience } from './companion';
 import { launch, ready, step } from './ball';
 import { useGameStore } from './GameStore';
 import { chirp, medals } from './medals';
@@ -27,7 +29,9 @@ export function Companion({
     if (paused) return;
     time(Date.now());
     const clock = setInterval(() => time(Date.now()), 500);
-    const change = setInterval(() => setTick((t) => t + 1), 6500);
+    const change = setInterval(() => {
+      if (!document.hidden) setTick((t) => t + 1);
+    }, 6500);
     function follow(e: globalThis.PointerEvent) {
       turn(Math.sign(e.clientX - window.innerWidth / 2));
     }
@@ -38,10 +42,24 @@ export function Companion({
       window.removeEventListener('pointermove', follow);
     };
   }, [paused]);
-  const mood = initiative(n, now, tick);
+  const mood = act(n, now, tick, !!sprite.damage?.length);
+  const tune = l.keepsakes?.tune;
+  const medal = n.medal;
+  useEffect(() => {
+    if (paused || mood !== 'hum' || !tune || !medal || document.hidden) return;
+    const timers = tune.map((note, i) =>
+      setTimeout(
+        () => {
+          if (!document.hidden) chirp(medal, note);
+        },
+        240 + i * 320,
+      ),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [paused, mood, tune, medal]);
   const stroked = l.touched !== undefined && now - l.touched < 1900 && mood !== 'space';
   const friend = medals[n.medal ?? 'Oso'];
-  const faces = {
+  const faces: Partial<Record<Act, string>> = {
     hand: n.playerName ? n.playerName + '…?' : '(っ·ᴗ·)っ',
     sad: ':(',
     ball: '● ?',
@@ -51,7 +69,7 @@ export function Companion({
     inspect: 'o.o',
     retry: '!!',
   };
-  const move = {
+  const move: Partial<Record<Act, number>> = {
     hand: 0,
     sad: -1,
     ball: habit(l),
@@ -60,26 +78,53 @@ export function Companion({
     rest: -1,
     inspect: 1,
     retry: 0,
-  }[mood];
+    stalk: 1,
+    practice: -1,
+  };
   return (
     <>
       <button
-        className={'pet living ' + mood}
-        style={{ left: 50 + move * 9 + '%' }}
+        className={'pet living ' + mood + (stroked ? ' pleased' : '') + (paused ? ' frozen' : '')}
+        style={{ left: 50 + (move[mood] ?? 0) * 9 + '%' }}
         aria-label={'Acariciar a ' + n.name}
         onClick={() => {
           const at = Date.now();
           if (l.spaceUntil > at) return;
           time(at);
+          const offered =
+            ['test', 'warm', 'juggle', 'stalk', 'salute'].includes(mood) ||
+            (mood === 'hand' && !!l.touched);
           record({ kind: 'touch' });
+          if (offered && !stroked && l.sadUntil <= at) record({ kind: 'greeting' });
           if (n.medal) chirp(n.medal, 1);
         }}
       >
         <span className="thought" role="status">
-          {stroked ? friend.smile : faces[mood]}
+          {stroked ? friend.smile : (voice(n, mood) ?? faces[mood])}
         </span>
         <span className="bodybot" style={{ scale: mood === 'space' ? '-1 1' : '1 1' }}>
-          <Riko {...sprite} happy={sprite.happy || stroked} />
+          <Riko {...sprite} happy={sprite.happy || stroked || mood === 'victory'} />
+          {mood === 'juggle' && (
+            <span className="bolt" aria-hidden>
+              ✦
+            </span>
+          )}
+          {mood === 'warm' && (
+            <span className="steam" aria-hidden>
+              ≈
+            </span>
+          )}
+          {mood === 'hum' && (
+            <span className="song" aria-hidden>
+              ♫
+            </span>
+          )}
+          {mood === 'stalk' && <span className="dot" aria-hidden />}
+          {mood === 'victory' && (
+            <span className="sparkle" aria-hidden>
+              ✦　✧　✦
+            </span>
+          )}
         </span>
       </button>
       <button
@@ -92,6 +137,11 @@ export function Companion({
       >
         <span className="orb">{l.catches >= 5 ? '★' : ''}</span>
       </button>
+      {tune && (
+        <span className="tape" aria-hidden>
+          {tune.map((i) => ['▂', '▄', '▇'][i]).join('')}
+        </span>
+      )}
       {mood === 'space' && <span className="boundary">Un ratito a solas…</span>}
     </>
   );
