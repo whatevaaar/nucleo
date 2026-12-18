@@ -99,7 +99,7 @@ const parts: Record<string, string> = {
   'piernas-aracnidas': a.claw,
   'piernas-orugas': a.track,
 };
-const palette: Record<string, string> = {
+export const palette: Record<string, string> = {
   '#': '#100f25',
   b: '#292542',
   s: '#585680',
@@ -365,6 +365,9 @@ export function pixelPaths(id: string, kind: 'card' | 'part' | 'icon') {
       Math.floor((size - rows.length) / 2),
     );
   }
+  return cells(grid);
+}
+export function cells(grid: string[][]) {
   const paths: Record<string, string> = {};
   grid.forEach((row, y) => {
     for (const m of row.join('').matchAll(/([^.])\1*/g)) {

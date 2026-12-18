@@ -69,19 +69,10 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  width: clamp(37px, 7vmin, 64px);
-  border-radius: 50%;
-  border: 3px solid #201d39;
-  background: radial-gradient(
-    circle at 31% 24%,
-    #fff4c8 0 9%,
-    #ff7253 10% 42%,
-    #d9354c 43% 63%,
-    #922749 64%
-  );
-  box-shadow: 0 5px #21153170;
-  color: #ffe79a;
-  font-size: 22px;
+  width: clamp(44px, 7vmin, 64px);
+  border: none;
+  background: transparent;
+  box-shadow: none;
   padding: 0;
   cursor: grab;
 }
@@ -203,4 +194,43 @@
   .home .scene button.toy {
     transition: none;
   }
+}
+
+.object {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+.orb .object {
+  width: 32px;
+}
+@media (min-width: 480px) and (min-height: 480px) {
+  .orb .object {
+    width: 48px;
+  }
+}
+.toy .orb:after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  background: #292542;
+  width: 32px;
+  height: 4px;
+  z-index: -1;
+}
+.scene .living .dot {
+  box-shadow: none;
+  background: none;
+  width: 12px;
+  height: 12px;
+}
+.living :is(.bolt, .steam, .song, .sparkle) {
+  width: 28px;
+}
+.home .scene .musicBox .object {
+  width: 40px;
+  margin: auto;
+}
+.scene .tape {
+  width: 34px;
 }

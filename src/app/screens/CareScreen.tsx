@@ -1,3 +1,4 @@
+import { Prop } from '../Props';
 import { Radio, Repair, Scrapbook } from '../Bench';
 import { Riko } from '../Riko';
 import { medals, chirp } from '../medals';
@@ -97,7 +98,7 @@ export function CareScreen() {
           aria-label="Cajita de música y cuidados"
           onClick={() => open('radio')}
         >
-          ♫
+          <Prop id="music" />
         </button>
         <button
           className="hot arm"
