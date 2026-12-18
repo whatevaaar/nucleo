@@ -9,6 +9,7 @@ interface Props {
   name: string;
 }
 
+import { chassis } from './chassis';
 import * as art from './sprites';
 
 const stamps = new Map<string, Record<string, string>>();
@@ -31,16 +32,22 @@ function stamp(template: string) {
 }
 
 export function Riko({ parts, damage = [], seed, enemy, happy, name }: Props) {
+  const look = chassis(seed);
+  const shoulder = enemy ? art.shoulder : look.shoulder;
+  const boot = enemy ? art.boot : look.boot;
+  const war = parts.head === 'visor-guerra';
+  const helmet = war
+    ? { sprite: art.visor, y: 5 }
+    : enemy ? { sprite: art.scout, y: 5 } : look.helmet;
   const colors: Record<string, string> = {
     '#': '#16132c',
     b: '#282344',
     s: '#51537e',
     c: '#a1bdd4',
     w: '#fffbe4',
-    y: enemy ? '#9fbaff' : '#ffce46',
-    o: enemy ? '#6579d4' : '#f46227',
-    r: enemy ? '#443885' : '#af2843',
-    t: enemy ? '#ff643b' : ['#63ffbc', '#51f5ff', '#fff65c'][seed % 3],
+    ...(enemy
+      ? { y: '#9fbaff', o: '#6579d4', r: '#443885', t: '#ff643b' }
+      : look.colors),
   };
   function draw(template: string, x: number, y: number, flip = false) {
     return (
@@ -66,14 +73,13 @@ export function Riko({ parts, damage = [], seed, enemy, happy, name }: Props) {
       </>
     );
   }
-  const war = parts.head === 'visor-guerra';
   const eye = happy
     ? ' .tt..tt\nt..tt..t'.trim()
     : damage.length
       ? 'ttt..tt'
       : enemy
         ? 'tttttttt\n..tttt'
-        : 'wttt..wt\n.ttt..tt\n..tt..t';
+        : look.eye;
   return (
     <svg
       viewBox="0 0 64 60"
@@ -109,15 +115,15 @@ export function Riko({ parts, damage = [], seed, enemy, happy, name }: Props) {
             </>
           ) : (
             <>
-              {draw(art.boot, 46, 35, true)}
-              {draw(art.boot, 17, 39)}
+              {draw(boot, 46, 35, true)}
+              {draw(boot, 17, 39)}
             </>
           )}
         </g>
       )}
       {!damage.includes('leftArm') && (
         <g data-slot="leftArm">
-          {draw(art.shoulder, 49, 20, true)}
+          {draw(shoulder, 49, 20, true)}
           <g transform="translate(41 0)">
             <g className="joint">{weapon(parts.leftArm)}</g>
           </g>
@@ -128,19 +134,19 @@ export function Riko({ parts, damage = [], seed, enemy, happy, name }: Props) {
           ? '##ss##\n#sbbbs#\n#sbbbs#\n##ss##'
           : parts.torso === 'torso-reactor'
             ? art.reactor
-            : art.chest,
+            : enemy ? art.chest : look.chest,
         24,
         25,
       )}
-      {draw(art.scarf, 12, 20)}
+      {draw(enemy ? art.scarf : look.scarf, 12, 20)}
       <g className="helmet">
-        {draw(war ? art.visor : art.scout, 23, 5)}
+        {draw(helmet.sprite, 23, helmet.y)}
         <g className="eyes">{draw(eye, 33, war ? 16 : 15)}</g>
       </g>
       {!damage.includes('rightArm') && (
         <g data-slot="rightArm">
           {draw('....###\n...#scs#\n..#scs#\n.#scs#\n#sss#\n.###', 11, 29)}
-          {draw(art.shoulder, 14, 22)}
+          {draw(shoulder, 14, 22)}
           <g transform="translate(23 0) scale(-1 1)">
             <g className="joint">{weapon(parts.rightArm)}</g>
           </g>
