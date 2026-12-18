@@ -9,8 +9,11 @@ export { createNucleo } from './birth';
 export { getStage, advanceHatching, skipHatch } from './hatching';
 
 // --- Mutadores puros con invariantes (0–100) ---
-export { withEnergy, withBond, withAffinity, withStage } from './mutators';
+export { withEnergy, withBond, withAffinity, withStage, withName } from './mutators';
 export type { AffinityKey } from './mutators';
+
+// --- Nombres sugeridos para el primer contacto (§3.2) ---
+export { suggestName, needsNaming, sanitizeName, SUGGESTED_NAMES } from './names';
 
 // --- Constantes de diseño (tunables, reutilizables por crianza/tests) ---
 export {

@@ -17,7 +17,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
-import type { AttackType, SaveState } from '../shared';
+import type { AttackType, SaveState, Slot } from '../shared';
 import type { SaveRepository } from '../persistence';
 import { createIndexedDbRepository } from '../persistence';
 import {
@@ -146,6 +146,7 @@ export function useGameActions() {
       navigate: (screen: GameState['screen']) =>
         dispatch({ type: 'navigate', screen }),
       skipHatch: () => dispatch({ type: 'skipHatch', now: now() }),
+      rename: (name: string) => dispatch({ type: 'rename', name, now: now() }),
       resetHatch: () => dispatch({ type: 'resetHatch', now: now() }),
       advanceHatching: () => dispatch({ type: 'advanceHatching', now: now() }),
       feed: () => dispatch({ type: 'feed', now: now() }),
@@ -153,6 +154,10 @@ export function useGameActions() {
         dispatch({ type: 'train', attack, now: now() }),
       play: () => dispatch({ type: 'play', now: now() }),
       repair: () => dispatch({ type: 'repair', now: now() }),
+      setLoadout: (loadout: Record<Slot, string>) =>
+        dispatch({ type: 'setLoadout', loadout, now: now() }),
+      unlockModel: (modelId: string) =>
+        dispatch({ type: 'unlockModel', modelId, now: now() }),
       dispatch,
     }),
     [dispatch, now],

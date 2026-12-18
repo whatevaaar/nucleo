@@ -1,0 +1,119 @@
+// duelo/ai.ts — Intención del rival (NUCLEO_PLAN §4.2 paso 2 y §7).
+//
+// La IA COMPROMETE una secuencia legal con sus cartas y recursos, y la PUBLICA
+// (fuente, objetivo, orden, daño previsto). No consulta elecciones futuras ni la
+// mano oculta del jugador. Determinista: no consume RNG; los desempates son por
+// orden estable. Cada rival tiene un `AiPattern` que modula prioridad y objetivo.
+
+import type { Slot } from '../shared';
+import type {
+  AiPattern,
+  CardInstance,
+  Fighter,
+  Intention,
+  IntentionStep,
+} from './types';
+import { cardDef } from './cards';
+import { computeDirectDamage } from './resolve';
+
+export type { AiPattern };
+
+/** Patrón por defecto: agresivo, presiona la cabeza. */
+export const DEFAULT_PATTERN: AiPattern = {
+  id: 'default',
+  focus: 'head',
+  prefer: [],
+};
+
+/** Slots de brazo del jugador, no rotos, ordenados por HP ascendente (más frágil primero). */
+function vulnerableArms(defender: Fighter): Slot[] {
+  return (['leftArm', 'rightArm'] as const)
+    .map((slot) => defender.pieces[slot])
+    .filter((p) => p && !p.broken)
+    .sort((a, b) => a.hp - b.hp)
+    .map((p) => p.slot);
+}
+
+/** Elige el objetivo de un ataque según el foco del patrón. */
+function chooseTarget(defender: Fighter, focus: AiPattern['focus']): Slot {
+  const arms = vulnerableArms(defender);
+  if (focus === 'arm' && arms.length > 0) return arms[0];
+  if (focus === 'mixed' && arms.length > 0) return arms[0];
+  // Por defecto, o si no hay brazos: apunta a la cabeza (condición de derrota).
+  return 'head';
+}
+
+/** ¿La carta es un ataque (inflige daño)? */
+function isAttackCard(cardId: string): boolean {
+  const def = cardDef(cardId);
+  return !!def.effect && def.effect.damage != null;
+}
+
+/**
+ * Ordena las cartas atacantes de la mano por preferencia del patrón y coste desc.
+ * Determinista: sin RNG; empates por índice de mano.
+ */
+function orderedAttacks(hand: CardInstance[], pattern: AiPattern): CardInstance[] {
+  return hand
+    .map((card, idx) => ({ card, idx }))
+    .filter(({ card }) => isAttackCard(card.cardId))
+    .sort((a, b) => {
+      const pa = pattern.prefer.indexOf(a.card.cardId);
+      const pb = pattern.prefer.indexOf(b.card.cardId);
+      const ra = pa === -1 ? Number.MAX_SAFE_INTEGER : pa;
+      const rb = pb === -1 ? Number.MAX_SAFE_INTEGER : pb;
+      if (ra !== rb) return ra - rb;
+      const ca = cardDef(a.card.cardId).cost;
+      const cb = cardDef(b.card.cardId).cost;
+      if (ca !== cb) return cb - ca; // coste desc (golpes grandes primero)
+      return a.idx - b.idx;
+    })
+    .map(({ card }) => card);
+}
+
+/**
+ * Decide la intención del `attacker` contra el `defender`: una secuencia legal de
+ * ataques que quepa en su energía. Publica source/target/predictedDamage por paso.
+ * NO muta estado (computeDirectDamage recibe clones ligeros para la predicción).
+ */
+export function decideIntention(
+  attacker: Fighter,
+  defender: Fighter,
+  pattern: AiPattern,
+): Intention {
+  const steps: IntentionStep[] = [];
+  let energy = attacker.energy;
+
+  // La fuente de cada carta es su slot; una pieza rota/desactivada no puede atacar.
+  const usableHand = attacker.hand.filter((card) => {
+    const src = card.source;
+    if (src === 'core') return true;
+    const piece = attacker.pieces[src];
+    return piece && !piece.broken && piece.disabledTtl === 0;
+  });
+
+  for (const card of orderedAttacks(usableHand, pattern)) {
+    const def = cardDef(card.cardId);
+    if (def.cost > energy) continue;
+    const target = chooseTarget(defender, pattern.focus);
+    const targetPiece = defender.pieces[target];
+    // Predicción informativa (no muta: computeDirectDamage solo lee salvo bladeBonus).
+    const { damage } = computeDirectDamage(
+      { ...attacker, bladeBonusReady: false },
+      defender,
+      def,
+      card.source,
+      targetPiece,
+    );
+    steps.push({
+      cardId: card.cardId,
+      source: card.source,
+      target,
+      predictedDamage: damage,
+      resolved: false,
+    });
+    energy -= def.cost;
+  }
+
+  return { side: attacker.side, steps };
+}

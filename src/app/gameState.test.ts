@@ -12,6 +12,7 @@ import {
   currentBot,
   gameReducer,
   INITIAL_STATE,
+  isSameAsBuiltBot,
   loadWithDecayAndHatching,
   NEW_GAME_HATCH_DELAY_MS,
   primaryNucleo,
@@ -183,6 +184,46 @@ describe('gameReducer — buildBot', () => {
     const state = hydratedState();
     const partial = { head: state.save!.inventory[0] } as never;
     expect(() => gameReducer(state, { type: 'buildBot', parts: partial, now: T0 })).toThrow();
+  });
+});
+
+describe('isSameAsBuiltBot (comparación del Taller por id de pieza)', () => {
+  /** Arma un bot y devuelve su save + la selección (slot→id) equivalente. */
+  function builtState() {
+    const state = hydratedState();
+    const parts = fullPartsFrom(state.save!.inventory);
+    const after = gameReducer(state, { type: 'buildBot', parts, now: T0 });
+    const bot = currentBot(after.save!)!;
+    const slots: Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
+    const selection: Partial<Record<Slot, string>> = {};
+    for (const slot of slots) selection[slot] = bot.parts[slot].id;
+    return { bot, selection, inventory: after.save!.inventory };
+  }
+
+  it('selección IGUAL al bot guardado ⇒ true (nada que ensamblar)', () => {
+    const { bot, selection } = builtState();
+    expect(isSameAsBuiltBot(bot, selection)).toBe(true);
+  });
+
+  it('cambiar una pieza ⇒ false (hay cambio pendiente)', () => {
+    const { bot, selection, inventory } = builtState();
+    // Elige OTRA pieza de head distinta de la actual (si el inventario tiene >=2).
+    const heads = partsForSlot(inventory, 'head');
+    const other = heads.find((p) => p.id !== selection.head);
+    const changed = { ...selection, head: other ? other.id : 'otra-id-cualquiera' };
+    expect(isSameAsBuiltBot(bot, changed)).toBe(false);
+  });
+
+  it('sin bot guardado ⇒ false (no hay con qué comparar)', () => {
+    const { selection } = builtState();
+    expect(isSameAsBuiltBot(undefined, selection)).toBe(false);
+  });
+
+  it('selección incompleta ⇒ false (no se puede afirmar igualdad)', () => {
+    const { bot, selection } = builtState();
+    const incomplete = { ...selection };
+    delete incomplete.legs;
+    expect(isSameAsBuiltBot(bot, incomplete)).toBe(false);
   });
 });
 

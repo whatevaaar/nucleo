@@ -50,3 +50,11 @@ export function withAffinity(
 export function withStage(nucleo: Nucleo, stage: NucleoStage): Nucleo {
   return { ...nucleo, stage };
 }
+
+/**
+ * Copia con el `name` fijado (nombre elegido por el jugador en el primer contacto).
+ * No valida ni sanea: el saneo (recorte/longitud) vive en names.ts; aquí solo fija.
+ */
+export function withName(nucleo: Nucleo, name: string): Nucleo {
+  return { ...nucleo, name };
+}

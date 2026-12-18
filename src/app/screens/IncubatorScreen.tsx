@@ -6,7 +6,7 @@
 // El reloj real (Date.now) vive aquí: un intervalo de 1s refresca la cuenta.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getStage, HATCH_DURATION_MS } from '../../nucleo';
+import { getStage, HATCH_DURATION_MS, needsNaming, suggestName } from '../../nucleo';
 import {
   drawNucleoEgg,
   hatchVisual,
@@ -29,6 +29,8 @@ export function IncubatorScreen() {
   const actions = useGameActions();
   // Tick de reloj local (1s) solo para refrescar la cuenta regresiva visible.
   const [now, setNow] = useState(() => Date.now());
+  // Borrador del nombre en el primer contacto (null = aún usa la sugerencia).
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -95,6 +97,7 @@ export function IncubatorScreen() {
 
   const remaining = hatchRemainingMs(nucleo, now);
   const hatched = stage === 'hatched';
+  const unnamed = needsNaming(nucleo.name, nucleo.id);
 
   return (
     <section className="screen screen--left">
@@ -118,59 +121,78 @@ export function IncubatorScreen() {
         </p>
       </div>
 
-      <div className="card">
-        <div className="card-row">
-          <span className="label">Núcleo</span>
-          <span className="value">{nucleo.name}</span>
-        </div>
-        <div className="card-row">
-          <span className="label">Stage</span>
-          <span className={`badge badge--${stage}`}>{stage}</span>
-        </div>
-        <div className="card-row">
-          <span className="label">Temperamento</span>
-          <span className="value">{nucleo.temperament}</span>
-        </div>
-      </div>
-
-      <div className="card">
-        <h3 className="card-title">Afinidades</h3>
-        {(['shoot', 'aim', 'melee', 'defense'] as const).map((key) => (
-          <div className="card-row" key={key}>
-            <span className="label">{key}</span>
-            <StatBar value={nucleo.affinities[key]} />
+      {/* Primer contacto: nombrar (§3.2). NO revelamos la ficha de personalidad;
+          los rasgos se descubren por conducta (el diagnóstico va en modo dev). */}
+      {hatched ? (
+        unnamed ? (
+          <div className="card naming-card">
+            <h3 className="card-title">Te está mirando…</h3>
+            <p className="screen-note naming-note">
+              El núcleo responde a tu voz. ¿Cómo lo llamarás?
+            </p>
+            <input
+              className="name-input"
+              type="text"
+              maxLength={16}
+              value={nameDraft ?? suggestName(nucleo.seed)}
+              onChange={(e) => setNameDraft(e.target.value)}
+              aria-label="Nombre del núcleo"
+            />
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => actions.rename(nameDraft ?? suggestName(nucleo.seed))}
+            >
+              Es {(nameDraft ?? suggestName(nucleo.seed)).trim() || suggestName(nucleo.seed)}
+            </button>
           </div>
-        ))}
-      </div>
-
-      <div className="card">
-        {hatched ? (
-          <>
-            <p className="screen-note">El núcleo eclosionó. ¡Arma tu bot!</p>
+        ) : (
+          <div className="card">
+            <p className="screen-note greeting-note">
+              <strong>{nucleo.name}</strong> gira su visor hacia ti y emite su sonido.
+            </p>
             <button
               type="button"
               className="btn btn--primary"
               onClick={() => actions.navigate('taller')}
             >
-              Ir al Taller
+              Ir al Taller con {nucleo.name}
             </button>
-          </>
-        ) : (
-          <>
-            <div className="card-row">
-              <span className="label">Eclosiona en</span>
-              <span className="value value--mono">{formatCountdown(remaining)}</span>
+          </div>
+        )
+      ) : (
+        <div className="card">
+          <div className="card-row">
+            <span className="label">Eclosiona en</span>
+            <span className="value value--mono">{formatCountdown(remaining)}</span>
+          </div>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => actions.skipHatch()}
+          >
+            Acelerar eclosión
+          </button>
+        </div>
+      )}
+
+      {/* Diagnóstico de personalidad: SOLO en dev (el plan pide no revelar la
+          ficha al jugador; los rasgos se infieren por conducta). */}
+      {import.meta.env.DEV && (
+        <div className="card">
+          <h3 className="card-title">🐛 Diagnóstico (dev)</h3>
+          <div className="card-row">
+            <span className="label">Temperamento</span>
+            <span className="value">{nucleo.temperament}</span>
+          </div>
+          {(['shoot', 'aim', 'melee', 'defense'] as const).map((key) => (
+            <div className="card-row" key={key}>
+              <span className="label">{key}</span>
+              <StatBar value={nucleo.affinities[key]} />
             </div>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => actions.skipHatch()}
-            >
-              Skip hatching
-            </button>
-          </>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/*
         Panel de debug SOLO en dev: reinicia la eclosión para volver a verla.

@@ -22,7 +22,9 @@ import {
   advanceHatching,
   createNucleo,
   HATCH_DURATION_MS,
+  sanitizeName,
   skipHatch,
+  withName,
   withStage,
 } from '../nucleo';
 import {
@@ -33,17 +35,47 @@ import {
   type Inventory,
 } from '../taller';
 import { applyEnergyDecay, feed, play, repairBot, train } from '../crianza';
+import {
+  DUEL_SLOTS,
+  PIECE_BY_ID,
+  STARTER_PLAYER,
+  type Loadout,
+} from '../duelo';
 import type { ScreenId } from './screens';
 
 /**
  * Versión de esquema que escribe esta capa de app.
  *
  * v2: el modelo de bot pasó de 4 a 5 slots (se añadió `torso`) + `tinpet`.
- * Saves de v1 (bots de 4 piezas, sin `torso`) son INCOMPATIBLES: `resolveInitialSave`
- * los descarta y bootea partida nueva (ver más abajo). Subir esta constante es lo
- * que invalida los saves viejos.
+ * v3: combate por CARTAS (`duelo/`): el save guarda `loadout` (armado de duelo por
+ * id de modelo) + `ownedModels` (piezas desbloqueadas). Additivo, pero subimos la
+ * versión por la regla del proyecto (todo cambio de SaveState sube schemaVersion).
  */
-export const APP_SCHEMA_VERSION = 2;
+export const APP_SCHEMA_VERSION = 3;
+
+/**
+ * Armado de duelo inicial por slot (ids de modelo del catálogo `duelo/`).
+ * Deriva de STARTER_PLAYER para no duplicar la decisión de diseño.
+ */
+export const DEFAULT_LOADOUT: Record<Slot, string> = Object.fromEntries(
+  DUEL_SLOTS.map((slot) => [slot, STARTER_PLAYER[slot].id]),
+) as Record<Slot, string>;
+
+/**
+ * Pool inicial de modelos poseídos: variedad suficiente para experimentar (≥1 por
+ * slot, con alternativas de brazo/cabeza/piernas). El resto se desbloquea como
+ * recompensa de victoria (§7).
+ */
+export const DEFAULT_OWNED_MODELS: readonly string[] = [
+  'optica-scout',
+  'visor-guerra',
+  'torso-fortaleza',
+  'blaster-mki',
+  'hoja',
+  'martillo-hidraulico',
+  'piernas-zancudas',
+  'piernas-orugas',
+];
 
 /**
  * Cuánto se adelanta `hatchAt` al crear una partida nueva para que la cuenta
@@ -80,6 +112,7 @@ export type GameAction =
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
   | { type: 'navigate'; screen: ScreenId }
   | { type: 'skipHatch'; now: number }
+  | { type: 'rename'; name: string; now: number } // nombre elegido (primer contacto)
   | { type: 'resetHatch'; now: number } // debug (dev-only): reinicia la eclosión
   | { type: 'advanceHatching'; now: number }
   | { type: 'buildBot'; parts: Record<Slot, Part>; now: number }
@@ -88,7 +121,9 @@ export type GameAction =
   | { type: 'play'; now: number }
   | { type: 'repair'; now: number }
   | { type: 'applyBattleResult'; result: BattleResult; reward: Part; now: number }
-  | { type: 'setPendingResult'; result: BattleResult | null };
+  | { type: 'setPendingResult'; result: BattleResult | null }
+  | { type: 'setLoadout'; loadout: Record<Slot, string>; now: number } // equipar duelo
+  | { type: 'unlockModel'; modelId: string; now: number }; // recompensa: desbloquea pieza
 
 /** El núcleo primario de la partida es el primero del save (v1 = un solo perfil). */
 export function primaryNucleo(save: SaveState): Nucleo | undefined {
@@ -98,6 +133,54 @@ export function primaryNucleo(save: SaveState): Nucleo | undefined {
 /** El bot armado actual es el primero del save (v1 = un solo bot activo). */
 export function currentBot(save: SaveState): Bot | undefined {
   return save.bots[0];
+}
+
+/** Los 5 slots en orden estable (para comparar armados pieza por pieza). */
+const BOT_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
+
+/** Familia de ranura que acepta cada slot (los brazos aceptan modelos 'arm'). */
+function kindForSlot(slot: Slot): 'head' | 'torso' | 'arm' | 'legs' {
+  if (slot === 'leftArm' || slot === 'rightArm') return 'arm';
+  return slot;
+}
+
+/**
+ * Resuelve el armado de duelo del jugador (Loadout de PieceModels) desde el save.
+ * Un id ausente/incompatible cae al modelo STARTER de ese slot (armado siempre válido).
+ */
+export function playerLoadout(save: SaveState): Loadout {
+  const ids = save.loadout;
+  const out = {} as Loadout;
+  for (const slot of DUEL_SLOTS) {
+    const id = ids?.[slot];
+    const model = id ? PIECE_BY_ID[id] : undefined;
+    out[slot] = model && model.kind === kindForSlot(slot) ? model : STARTER_PLAYER[slot];
+  }
+  return out;
+}
+
+/** Ids de modelos poseídos (con default si el save es previo a v3). */
+export function ownedModels(save: SaveState): string[] {
+  return save.ownedModels ?? [...DEFAULT_OWNED_MODELS];
+}
+
+/**
+ * ¿La selección del Taller (slot → id de pieza) es IGUAL al bot ya guardado?
+ * Compara las 5 piezas por id contra las piezas del `bot`. Pura y determinista:
+ * la UI la usa para deshabilitar "Ensamblar" cuando no hay cambios que guardar.
+ *
+ * Devuelve false si falta el bot o si falta elegir alguna pieza (no hay "igualdad"
+ * posible si la selección está incompleta).
+ */
+export function isSameAsBuiltBot(
+  bot: Bot | undefined,
+  selected: Partial<Record<Slot, string>>,
+): boolean {
+  if (!bot) return false;
+  return BOT_SLOTS.every((slot) => {
+    const picked = selected[slot];
+    return picked !== undefined && bot.parts[slot]?.id === picked;
+  });
 }
 
 /**
@@ -145,9 +228,25 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   switch (action.type) {
+    case 'rename': {
+      if (!nucleo) return state;
+      const name = sanitizeName(action.name);
+      if (!name) return state; // nombre vacío: no-op (conserva el actual)
+      return { ...state, save: withPrimaryNucleo(save, withName(nucleo, name), action.now) };
+    }
+
     case 'skipHatch': {
       if (!nucleo) return state;
-      return { ...state, save: withPrimaryNucleo(save, skipHatch(nucleo), action.now) };
+      // Saltar: además de forzar el stage, retrocede `hatchAt` para que
+      // getStage(now) también calcule 'hatched'. Sin esto, el efecto de la
+      // Incubadora que sincroniza stage↔reloj revertía el salto al instante.
+      // Margen amplio (2× duración) para que incluso un reloj local algo atrasado
+      // (el tick de 1s de la Incubadora) calcule 'hatched' y no revierta el salto.
+      const hatched: Nucleo = {
+        ...skipHatch(nucleo),
+        hatchAt: action.now - HATCH_DURATION_MS * 2,
+      };
+      return { ...state, save: withPrimaryNucleo(save, hatched, action.now) };
     }
 
     case 'resetHatch': {
@@ -202,6 +301,28 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, save: withCurrentBot(save, bot, action.now) };
     }
 
+    case 'setLoadout': {
+      const next: SaveState = {
+        ...save,
+        loadout: { ...action.loadout },
+        savedAt: action.now,
+        lastSeenAt: action.now,
+      };
+      return { ...state, save: next };
+    }
+
+    case 'unlockModel': {
+      const owned = ownedModels(save);
+      if (owned.includes(action.modelId)) return state; // ya poseído: no-op
+      const next: SaveState = {
+        ...save,
+        ownedModels: [...owned, action.modelId],
+        savedAt: action.now,
+        lastSeenAt: action.now,
+      };
+      return { ...state, save: next };
+    }
+
     case 'applyBattleResult': {
       // Añade la recompensa al inventario y deja el result listo para Resultado.
       const inventory: Inventory = addPart(save.inventory, action.reward);
@@ -246,6 +367,8 @@ export function bootstrapNewGame(seed: number, now: number): SaveState {
     bots: [],
     inventory: [...inventory],
     ghostSeeds: [],
+    loadout: { ...DEFAULT_LOADOUT },
+    ownedModels: [...DEFAULT_OWNED_MODELS],
   };
 }
 

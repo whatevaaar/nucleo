@@ -1,0 +1,844 @@
+// duelo/engine.ts — Máquina de estados del duelo por CARTAS (NUCLEO_PLAN §4.2).
+//
+// Flujo de ronda:
+//   upkeep → la IA compromete intención → el jugador juega/pasa → ventanas de
+//   reacción ante cada amenaza → cierre (conservar ≤2). Determinista: el único
+//   RNG es el barajado. Toda transición es PURA: `applyInput` clona el estado,
+//   lo muta en la copia y devuelve el nuevo estado (requisito de previsualización
+//   "con copias del estado y RNG sin consumo" del §4.2).
+
+import type { Slot } from '../shared';
+import type {
+  CardDef,
+  CardInstance,
+  DuelConfig,
+  DuelEvent,
+  DuelInput,
+  DuelState,
+  Fighter,
+  IntentionStep,
+  Side,
+} from './types';
+import { buildFighter, removeCardsOfSource } from './setup';
+import { cardDef, CORE_CARDS } from './cards';
+import { rngSeed, shuffle } from './rng';
+import {
+  addHeat,
+  applyNonDamage,
+  computeDirectDamage,
+  dealDamage,
+  hasPassive,
+  reflectToSource,
+} from './resolve';
+import { decideIntention, DEFAULT_PATTERN } from './ai';
+
+// --- Constantes de diseño (§4.2 / §4.3) ---
+export const BASE_ENERGY = 3;
+export const HAND_SIZE = 5;
+export const HEAT_COOLDOWN_PER_ROUND = 10;
+export const MAX_KEEP = 2;
+export const REACTOR_STORE_MAX = 1;
+export const OVERHEAT_RESET = 40;
+export const CLOSE_HEAT_PENALTY = 5;
+export const OVERCLOCK_HEAT_ADD = 15;
+export const OVERCLOCK_MAX_COST = 2;
+export const ATTRITION_START_ROUND = 13;
+export const ATTRITION_WARN_ROUND = 11;
+export const ATTRITION_BASE = 5;
+export const ATTRITION_STEP = 5;
+/** Tope de seguridad de rondas (el desgaste debería terminar mucho antes). */
+export const MAX_ROUNDS = 60;
+
+/** Clona el estado en profundidad (plano de datos ⇒ structuredClone es exacto). */
+function clone(state: DuelState): DuelState {
+  return structuredClone(state);
+}
+
+/** Pseudo-instancias de las cartas de respaldo del núcleo (siempre disponibles). */
+export function coreHand(): CardInstance[] {
+  return CORE_CARDS.map((cardId) => ({
+    uid: `core-${cardId}`,
+    cardId,
+    source: 'core' as const,
+    sourceModelId: 'core' as const,
+  }));
+}
+
+/** Mano jugable del lado (cartas en mano + respaldo del núcleo). */
+export function playableHand(fighter: Fighter): CardInstance[] {
+  return [...fighter.hand, ...coreHand()];
+}
+
+/** Coste efectivo de una carta para un lado (Zancudas: 1er Replegarse gratis). */
+export function effectiveCost(fighter: Fighter, cardId: string): number {
+  const def = cardDef(cardId);
+  if (
+    cardId === 'replegarse' &&
+    !fighter.freeRetreatUsed &&
+    hasPassive(fighter, 'legs-free-retreat')
+  ) {
+    return 0;
+  }
+  return def.cost;
+}
+
+/** Busca una instancia jugable por uid (mano o respaldo). */
+function findPlayable(fighter: Fighter, uid: string): CardInstance | undefined {
+  return playableHand(fighter).find((c) => c.uid === uid);
+}
+
+function log(state: DuelState, ev: Omit<DuelEvent, 'round'>): void {
+  state.log.push({ round: state.round, ...ev });
+}
+
+// ---------------------------------------------------------------------------
+// Barajado / robo
+// ---------------------------------------------------------------------------
+
+/** Roba hasta `n` cartas al `fighter`, reciclando el descarte si hace falta. */
+function drawTo(fighter: Fighter, target: number, rngState: number): number {
+  let state = rngState;
+  while (fighter.hand.length < target) {
+    if (fighter.deck.length === 0) {
+      if (fighter.discard.length === 0) break; // nada que robar
+      const sh = shuffle(fighter.discard, state);
+      fighter.deck = sh.items;
+      fighter.discard = [];
+      state = sh.state;
+    }
+    const card = fighter.deck.pop();
+    if (card) fighter.hand.push(card);
+  }
+  return state;
+}
+
+/** Roba exactamente `n` (Analizar/Ventilar); devuelve el nuevo rngState. */
+function drawN(fighter: Fighter, n: number, rngState: number): number {
+  return drawTo(fighter, fighter.hand.length + n, rngState);
+}
+
+// ---------------------------------------------------------------------------
+// Creación del duelo
+// ---------------------------------------------------------------------------
+
+export function createDuel(config: DuelConfig): DuelState {
+  const a = buildFighter(config.sideA, 'a');
+  const b = buildFighter(config.sideB, 'b');
+
+  // Barajado inicial único (pila de robo persistente; recicla descartes al vaciarse).
+  let rng = rngSeed(config.seed);
+  const sa = shuffle(a.deck, rng);
+  a.deck = sa.items;
+  rng = sa.state;
+  const sb = shuffle(b.deck, rng);
+  b.deck = sb.items;
+  rng = sb.state;
+
+  const state: DuelState = {
+    seed: config.seed,
+    rngState: rng,
+    round: 0,
+    phase: 'upkeep',
+    a,
+    b,
+    aiPattern: config.pattern ?? DEFAULT_PATTERN,
+    intention: null,
+    resolvingStep: 0,
+    winner: null,
+    draw: false,
+    log: [],
+  };
+
+  beginRound(state);
+  return state;
+}
+
+// ---------------------------------------------------------------------------
+// Inicio de ronda (upkeep + intención de la IA)
+// ---------------------------------------------------------------------------
+
+function expireAndRecharge(fighter: Fighter): void {
+  for (const slot of Object.keys(fighter.pieces) as Slot[]) {
+    const p = fighter.pieces[slot];
+    if (p.markTtl > 0) {
+      p.markTtl -= 1;
+      if (p.markTtl <= 0) p.marked = false;
+    }
+    if (p.disabledTtl > 0) p.disabledTtl -= 1;
+    p.shield = 0;
+  }
+  fighter.immobilized = false;
+  fighter.overheatedThisRound = false;
+  fighter.sobrecargaUsedThisRound = false;
+  fighter.interceptorCooledThisRound = false;
+  fighter.mobilityUsedThisRound = false;
+  fighter.attacksThisRound = 0;
+  fighter.armAttacks = { leftArm: 0, rightArm: 0 };
+  addHeat(fighter, -HEAT_COOLDOWN_PER_ROUND);
+  fighter.energy = BASE_ENERGY + fighter.storedEnergy;
+  fighter.storedEnergy = 0;
+  // Reservas → mano.
+  fighter.hand.push(...fighter.reserved);
+  fighter.reserved = [];
+}
+
+function beginRound(state: DuelState): void {
+  state.round += 1;
+  let rng = state.rngState;
+
+  expireAndRecharge(state.a);
+  rng = drawTo(state.a, HAND_SIZE, rng);
+  expireAndRecharge(state.b);
+  rng = drawTo(state.b, HAND_SIZE, rng);
+  state.rngState = rng;
+
+  log(state, { type: 'round_start', side: 'a' });
+
+  // Desgaste anti-empate (§4.2.7): desde la ronda 13, daño simultáneo creciente.
+  if (state.round >= ATTRITION_START_ROUND) {
+    const amount =
+      ATTRITION_BASE + (state.round - ATTRITION_START_ROUND) * ATTRITION_STEP;
+    for (const f of [state.a, state.b]) {
+      const head = f.pieces.head;
+      head.hp = Math.max(0, head.hp - amount);
+      if (head.hp <= 0) head.broken = true;
+    }
+    log(state, { type: 'attrition', side: 'a', damage: amount, text: `Desgaste: ${amount} a ambas cabezas.` });
+    if (checkDefeat(state)) return;
+  }
+
+  // La IA compromete su intención y reserva sus recursos.
+  commitAiIntention(state);
+
+  state.phase = 'playerAction';
+}
+
+/** La IA (lado B) compromete una secuencia legal y gasta sus recursos. */
+function commitAiIntention(state: DuelState): void {
+  const b = state.b;
+  const intention = decideIntention(b, state.a, state.aiPattern);
+  state.intention = intention;
+  state.resolvingStep = 0;
+
+  // Reserva recursos: descuenta energía y mueve las cartas comprometidas al descarte.
+  const consumed = new Set<string>();
+  for (const step of intention.steps) {
+    const inst = b.hand.find(
+      (c) => !consumed.has(c.uid) && c.cardId === step.cardId && c.source === step.source,
+    );
+    if (inst) {
+      consumed.add(inst.uid);
+      b.hand = b.hand.filter((c) => c.uid !== inst.uid);
+      b.discard.push(inst);
+    }
+    b.energy -= cardDef(step.cardId).cost;
+  }
+  b.energy = Math.max(0, b.energy);
+
+  log(state, {
+    type: 'intent_committed',
+    side: 'b',
+    text: intention.steps
+      .map((s) => `${cardDef(s.cardId).name}→${targetLabel(s.target)}`)
+      .join(', ') || 'sin amenaza',
+  });
+}
+
+function targetLabel(slot?: Slot): string {
+  const labels: Record<Slot, string> = {
+    head: 'cabeza',
+    torso: 'torso',
+    leftArm: 'brazo izq.',
+    rightArm: 'brazo der.',
+    legs: 'piernas',
+  };
+  return slot ? labels[slot] : '—';
+}
+
+// ---------------------------------------------------------------------------
+// Resolución de una carta (compartida por jugador, overclock y pasos de IA)
+// ---------------------------------------------------------------------------
+
+/** Modificador que una reacción aplica a un impacto entrante. */
+interface IncomingMod {
+  canceled: boolean;
+  reduceBy: number;
+  absorb: number;
+}
+
+/**
+ * Resuelve el DAÑO de una carta atacante del `attacker` sobre `defender[target]`.
+ * Aplica modificadores ofensivos (computeDirectDamage), la reacción (si la hay),
+ * el reparto por cobertura y la armadura/escudo/integridad. Muta ambos fighters.
+ */
+function resolveDamageCard(
+  state: DuelState,
+  attacker: Fighter,
+  defender: Fighter,
+  def: CardDef,
+  sourceSlot: Slot | 'core',
+  target: Slot,
+  mod: IncomingMod | null,
+): void {
+  const targetPiece = defender.pieces[target];
+  if (!targetPiece) return;
+
+  const { damage, extraSelfHeat, extraRivalHeat } = computeDirectDamage(
+    attacker,
+    defender,
+    def,
+    sourceSlot,
+    targetPiece,
+  );
+  if (extraSelfHeat) addHeat(attacker, extraSelfHeat);
+  if (extraRivalHeat) addHeat(defender, extraRivalHeat);
+
+  // Contadores de ataque (para pasivas): se incrementan TRAS leer el estado previo.
+  attacker.attacksThisRound += 1;
+  if (sourceSlot === 'leftArm' || sourceSlot === 'rightArm') {
+    attacker.armAttacks[sourceSlot] += 1;
+  }
+
+  let dmg = damage;
+  if (mod) {
+    if (mod.canceled) {
+      log(state, { type: 'cancel', side: defender.side, cardId: def.id, text: `${def.name} cancelado por reacción.` });
+      return;
+    }
+    dmg = Math.max(0, dmg - mod.reduceBy - mod.absorb);
+  }
+
+  // Marca: el próximo impacto directo ignora cobertura y consume la marca.
+  const bypassCoverage = targetPiece.marked;
+  if (targetPiece.marked) {
+    targetPiece.marked = false;
+    targetPiece.markTtl = 0;
+  }
+
+  const ignoreArmor = !!def.effect?.ignoreArmor;
+  const outcome = dealDamage(defender, target, dmg, ignoreArmor, bypassCoverage);
+
+  log(state, {
+    type: 'hit',
+    side: attacker.side,
+    cardId: def.id,
+    source: sourceSlot,
+    target,
+    damage: outcome.targetDamage,
+    redirected: outcome.redirected || undefined,
+    text: `${def.name}: ${outcome.targetDamage} a ${targetLabel(target)}${
+      outcome.covered ? ` (${outcome.redirected} al torso)` : ''
+    }.`,
+  });
+  if (outcome.covered) {
+    log(state, { type: 'coverage', side: defender.side, target, redirected: outcome.redirected });
+  }
+  for (const slot of outcome.broken) {
+    onPieceBroken(state, defender, slot);
+  }
+}
+
+/** Aplica los efectos no-daño de una carta (muta; mueve cartas por robo/descarte). */
+function resolveNonDamageCard(
+  state: DuelState,
+  attacker: Fighter,
+  defender: Fighter,
+  def: CardDef,
+  chosenTarget: Slot | undefined,
+): void {
+  if (!def.effect) return;
+  const out = applyNonDamage(attacker, defender, def.effect, chosenTarget);
+
+  if (out.marked) log(state, { type: 'mark', side: defender.side, target: out.marked, text: `Marca en ${targetLabel(out.marked)}.` });
+  if (out.immobilized) log(state, { type: 'immobilize', side: defender.side, text: 'Inmovilizado esta ronda.' });
+  if (out.disabled) log(state, { type: 'disable', side: defender.side, target: out.disabled, text: `${targetLabel(out.disabled)} desactivado 2 rondas.` });
+
+  // Robo y descarte (mueven cartas de zona; el robo puede reciclar el descarte).
+  if (out.draw > 0) {
+    state.rngState = drawN(attacker, out.draw, state.rngState);
+    log(state, { type: 'draw', side: attacker.side, text: `Roba ${out.draw}.` });
+  }
+  if (out.discard > 0) autoDiscard(attacker, out.discard);
+}
+
+/** Descarta `n` cartas de la mano de forma determinista (coste desc; empate por índice). */
+function autoDiscard(fighter: Fighter, n: number): void {
+  for (let k = 0; k < n && fighter.hand.length > 0; k++) {
+    let worst = 0;
+    for (let i = 1; i < fighter.hand.length; i++) {
+      if (cardDef(fighter.hand[i].cardId).cost > cardDef(fighter.hand[worst].cardId).cost) {
+        worst = i;
+      }
+    }
+    const [card] = fighter.hand.splice(worst, 1);
+    fighter.discard.push(card);
+  }
+}
+
+/** Marca una pieza como rota: retira sus cartas de TODAS las zonas (§4.1). */
+function onPieceBroken(state: DuelState, fighter: Fighter, slot: Slot): void {
+  log(state, { type: 'piece_broken', side: fighter.side, target: slot, text: `${targetLabel(slot)} rota.` });
+  removeCardsOfSource(fighter, slot);
+  // Las amenazas pendientes de esa fuente se cancelan al revalidar en la resolución.
+}
+
+/** ¿La cabeza de algún lado cayó? Fija winner/draw/phase. Devuelve true si terminó. */
+function checkDefeat(state: DuelState): boolean {
+  const aDead = state.a.pieces.head.hp <= 0;
+  const bDead = state.b.pieces.head.hp <= 0;
+  if (!aDead && !bDead) return false;
+  state.a.defeated = aDead;
+  state.b.defeated = bDead;
+  if (aDead && bDead) {
+    state.draw = true;
+    state.winner = null;
+    log(state, { type: 'defeat', side: 'a', text: 'Doble KO: empate.' });
+  } else {
+    state.winner = aDead ? 'b' : 'a';
+    log(state, { type: 'defeat', side: aDead ? 'a' : 'b', text: `${aDead ? state.a.name : state.b.name} cae.` });
+  }
+  state.phase = 'finished';
+  return true;
+}
+
+/** Tras aplicar calor, marca apagado si cruzó 100 (corta acciones/reacciones). */
+function checkOverheat(state: DuelState, fighter: Fighter): void {
+  if (fighter.heat >= 100 && !fighter.overheatedThisRound) {
+    fighter.overheatedThisRound = true;
+    log(state, { type: 'overheat_shutdown', side: fighter.side, text: 'Sobrecalentado: se apaga esta ronda.' });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Entradas interactivas
+// ---------------------------------------------------------------------------
+
+/**
+ * Transición PURA: clona el estado, aplica la entrada y devuelve el nuevo estado.
+ * Entradas ilegales devuelven el mismo estado sin cambios (la UI valida antes).
+ */
+export function applyInput(state: DuelState, input: DuelInput): DuelState {
+  if (state.phase === 'finished') return state;
+  const ns = clone(state);
+  switch (input.kind) {
+    case 'play':
+      playCard(ns, input.uid, input.target, false);
+      break;
+    case 'overclock':
+      overclock(ns, input.uid, input.target);
+      break;
+    case 'pass':
+      if (input.side === 'a') dispatchPass(ns);
+      break;
+    case 'react':
+      react(ns, input.uid);
+      break;
+    case 'keep':
+      keepCards(ns, input.uids);
+      break;
+    default:
+      return state;
+  }
+  return ns;
+}
+
+/** El jugador (lado A) juega una carta durante playerAction. */
+function playCard(state: DuelState, uid: string, target: Slot | undefined, free: boolean): void {
+  if (state.phase !== 'playerAction') return;
+  const a = state.a;
+  if (a.overheatedThisRound) return; // apagado: no puede actuar
+  const inst = findPlayable(a, uid);
+  if (!inst) return;
+  const def = cardDef(inst.cardId);
+  if (def.tags.includes('reaction')) return; // las reacciones no se juegan aquí
+
+  const cost = free ? 0 : effectiveCost(a, inst.cardId);
+  if (!free && cost > a.energy) return;
+
+  // Pago y consumo de zona.
+  if (!free) a.energy -= cost;
+  if (inst.cardId === 'replegarse' && cost === 0) a.freeRetreatUsed = true;
+  if (inst.source !== 'core') {
+    a.hand = a.hand.filter((c) => c.uid !== inst.uid);
+    a.discard.push(inst);
+  }
+  if (def.mobility) a.mobilityUsedThisRound = true;
+
+  log(state, { type: 'card_played', side: 'a', cardId: def.id, source: inst.source, target, text: `Juegas ${def.name}.` });
+
+  applyCardBody(state, a, state.b, def, inst.source, target);
+
+  if (checkDefeat(state)) return;
+  checkOverheat(state, a);
+}
+
+/** Aplica el cuerpo de una carta (daño + no-daño) según su definición. */
+function applyCardBody(
+  state: DuelState,
+  attacker: Fighter,
+  defender: Fighter,
+  def: CardDef,
+  source: Slot | 'core',
+  target: Slot | undefined,
+): void {
+  const effect = def.effect;
+  if (effect?.damage != null) {
+    const tgt: Slot = target ?? 'head';
+    resolveDamageCard(state, attacker, defender, def, source, tgt, null);
+    // Efectos secundarios de una carta de ataque (calor/enfriar rival etc.).
+    resolveSideEffects(attacker, defender, def);
+  } else if (effect) {
+    resolveNonDamageCard(state, attacker, defender, def, target);
+    if (def.id === 'sobrecarga') attacker.sobrecargaUsedThisRound = true;
+    checkOverheat(state, attacker);
+  }
+}
+
+/** Calor/enfriar que acompañan a una carta de DAÑO (selfHeat/rivalHeat/cool). */
+function resolveSideEffects(attacker: Fighter, defender: Fighter, def: CardDef): void {
+  const e = def.effect;
+  if (!e) return;
+  if (e.selfHeat) addHeat(attacker, e.selfHeat);
+  if (e.selfCool) addHeat(attacker, -e.selfCool);
+  if (e.rivalHeat) addHeat(defender, e.rivalHeat);
+  if (e.rivalCool) addHeat(defender, -e.rivalCool);
+}
+
+/** Overclock (§4.3): a 80–99, 1 vez por duelo, ejecuta una carta coste ≤2 gratis +15 calor. */
+function overclock(state: DuelState, uid: string, target: Slot | undefined): void {
+  if (state.phase !== 'playerAction') return;
+  const a = state.a;
+  if (a.overclockUsed || a.heat < 80 || a.heat > 99 || a.overheatedThisRound) return;
+  const inst = findPlayable(a, uid);
+  if (!inst) return;
+  const def = cardDef(inst.cardId);
+  if (def.tags.includes('reaction') || def.cost > OVERCLOCK_MAX_COST) return;
+
+  a.overclockUsed = true;
+  log(state, { type: 'overclock', side: 'a', cardId: def.id, text: `Overclock: ${def.name} gratis.` });
+  playCard(state, uid, target, true);
+  // +15 calor tras resolver (puede provocar apagado). Solo si el duelo sigue vivo.
+  if (!state.a.defeated && !state.b.defeated) {
+    addHeat(a, OVERCLOCK_HEAT_ADD);
+    checkOverheat(state, a);
+  }
+}
+
+/** El jugador pasa: cede la acción y comienza la resolución de la intención rival. */
+function passAction(state: DuelState, side: Side): void {
+  if (side !== 'a') return;
+  if (state.phase !== 'playerAction') return;
+  state.resolvingStep = 0;
+  state.phase = 'reactionWindow';
+  advanceResolution(state);
+}
+
+/**
+ * Avanza la resolución de la intención de la IA desde `resolvingStep`. Revalida
+ * cada paso; si el jugador tiene una reacción legal, se DETIENE (reactionWindow);
+ * si no, resuelve el paso sin modal y continúa. Al agotar los pasos → endRound.
+ */
+function advanceResolution(state: DuelState): void {
+  const intention = state.intention;
+  if (!intention) {
+    toEndRound(state);
+    return;
+  }
+  while (state.resolvingStep < intention.steps.length) {
+    const step = intention.steps[state.resolvingStep];
+    if (step.resolved) {
+      state.resolvingStep += 1;
+      continue;
+    }
+    // La IA apagada corta sus pasos restantes.
+    if (state.b.overheatedThisRound) {
+      step.resolved = true;
+      step.canceled = true;
+      log(state, { type: 'cancel', side: 'b', cardId: step.cardId, text: `${cardDef(step.cardId).name} cortado por apagado.` });
+      state.resolvingStep += 1;
+      continue;
+    }
+    // Revalidar fuente (rota/desactivada) y objetivo (roto).
+    const invalid = stepInvalid(state, step);
+    if (invalid) {
+      step.resolved = true;
+      step.canceled = true;
+      log(state, { type: 'cancel', side: 'b', cardId: step.cardId, source: step.source, text: `Amenaza cancelada: ${invalid}.` });
+      state.resolvingStep += 1;
+      continue;
+    }
+    // ¿El jugador tiene una reacción legal ante esta amenaza? → ventana interactiva.
+    if (legalReactions(state).length > 0) {
+      state.phase = 'reactionWindow';
+      return; // espera input 'react' o 'pass'
+    }
+    // Sin reacción posible: resuelve sin modal.
+    resolveThreatStep(state, step, null);
+    state.resolvingStep += 1;
+    if (checkDefeat(state)) return;
+  }
+  toEndRound(state);
+}
+
+/** Devuelve un motivo si el paso de intención es inválido (o null si es legal). */
+function stepInvalid(state: DuelState, step: IntentionStep): string | null {
+  if (step.source !== 'core') {
+    const src = state.b.pieces[step.source];
+    if (!src || src.broken) return 'fuente rota';
+    if (src.disabledTtl > 0) return 'fuente desactivada';
+  }
+  if (step.target) {
+    const tgt = state.a.pieces[step.target];
+    if (!tgt || tgt.broken) return 'objetivo ya roto';
+  }
+  return null;
+}
+
+/** Reacciones legales del jugador ante la amenaza actual (reactionWindow). */
+export function legalReactions(state: DuelState): CardInstance[] {
+  const intention = state.intention;
+  if (!intention) return [];
+  const step = intention.steps[state.resolvingStep];
+  if (!step) return [];
+  const a = state.a;
+  if (a.overheatedThisRound) return []; // apagado: pierde reacciones
+  const threat = cardDef(step.cardId);
+  return a.hand.filter((inst) => {
+    const def = cardDef(inst.cardId);
+    if (!def.tags.includes('reaction')) return false;
+    if (!def.reaction) return false;
+    if (effectiveCost(a, inst.cardId) > a.energy) return false;
+    // Movilidad bloqueada por inmovilización (Esquivar).
+    if (def.mobility && a.immobilized) return false;
+    // Fuente viva.
+    if (inst.source !== 'core') {
+      const src = a.pieces[inst.source];
+      if (!src || src.broken || src.disabledTtl > 0) return false;
+    }
+    // ¿Puede afectar a esta amenaza?
+    const r = def.reaction;
+    if (r.cancels) return threat.tags.includes(r.cancels);
+    if (r.meleeOnly) return threat.tags.includes('melee');
+    // Absorción genérica (Blindaje) aplica a cualquier ataque dañino.
+    if (r.absorb != null) return threat.effect?.damage != null;
+    return false;
+  });
+}
+
+/** El jugador reacciona ante la amenaza actual con la carta `uid`. */
+function react(state: DuelState, uid: string): void {
+  if (state.phase !== 'reactionWindow') return;
+  const intention = state.intention;
+  if (!intention) return;
+  const step = intention.steps[state.resolvingStep];
+  if (!step) return;
+  const a = state.a;
+  const legal = legalReactions(state).find((c) => c.uid === uid);
+  if (!legal) return;
+  const def = cardDef(legal.cardId);
+  const r = def.reaction!;
+
+  // Pago y consumo.
+  a.energy -= effectiveCost(a, legal.cardId);
+  if (legal.source !== 'core') {
+    a.hand = a.hand.filter((c) => c.uid !== legal.uid);
+    a.discard.push(legal);
+  }
+  if (def.mobility) a.mobilityUsedThisRound = true;
+
+  const threat = cardDef(step.cardId);
+  const canceled = !!r.cancels && threat.tags.includes(r.cancels);
+  const mod: IncomingMod = {
+    canceled,
+    reduceBy: r.reduce ?? 0,
+    absorb: r.absorb ?? 0,
+  };
+
+  log(state, { type: 'reaction', side: 'a', cardId: def.id, text: `Reaccionas: ${def.name}.` });
+
+  // Pasivas de reacción.
+  if (canceled) {
+    // Interceptor: al cancelar una amenaza, enfría 10 (1/ronda).
+    if (legal.source !== 'core' && a.pieces[legal.source]?.passive === 'interceptor-cool' && !a.interceptorCooledThisRound) {
+      addHeat(a, -10);
+      a.interceptorCooledThisRound = true;
+    }
+    // Hoja: tras esquivar, el próximo Corte del duelo +5.
+    if (def.id === 'esquivar' && hasPassive(a, 'blade-evade-bonus')) {
+      a.bladeBonusReady = true;
+    }
+  }
+
+  // Resuelve el paso con el modificador de reacción.
+  resolveThreatStep(state, step, { mod, reactionDef: def, reactionSource: legal.source });
+  state.resolvingStep += 1;
+  if (checkDefeat(state)) return;
+  advanceResolution(state);
+}
+
+/** Pasa la reacción ante la amenaza actual (resuelve sin reacción). */
+function passReaction(state: DuelState): void {
+  const intention = state.intention;
+  if (!intention) {
+    toEndRound(state);
+    return;
+  }
+  const step = intention.steps[state.resolvingStep];
+  if (step) {
+    resolveThreatStep(state, step, null);
+    state.resolvingStep += 1;
+    if (checkDefeat(state)) return;
+  }
+  advanceResolution(state);
+}
+
+/** Resuelve un paso de amenaza de la IA (ataque), con reacción opcional. */
+function resolveThreatStep(
+  state: DuelState,
+  step: IntentionStep,
+  reaction: { mod: IncomingMod; reactionDef: CardDef; reactionSource: Slot | 'core' } | null,
+): void {
+  step.resolved = true;
+  const def = cardDef(step.cardId);
+  const target: Slot = step.target ?? 'head';
+
+  if (def.effect?.damage != null) {
+    resolveDamageCard(state, state.b, state.a, def, step.source, target, reaction?.mod ?? null);
+    resolveSideEffects(state.b, state.a, def);
+    checkOverheat(state, state.b);
+    // Reflejo de la reacción a la FUENTE (no se re-refleja).
+    if (reaction && !reaction.mod.canceled) {
+      const r = reaction.reactionDef.reaction!;
+      const absorbed = reaction.mod.absorb > 0;
+      const reflectDmg = (absorbed ? r.reflect ?? 0 : 0) + (r.damageToSource ?? 0);
+      if (reflectDmg > 0 && step.source !== 'core') {
+        const broke = reflectToSource(state.b.pieces[step.source], reflectDmg);
+        log(state, { type: 'reaction', side: 'a', text: `Reflejo: ${reflectDmg} a la fuente.` });
+        if (broke) onPieceBroken(state, state.b, step.source);
+      }
+    }
+  } else if (def.effect) {
+    // Amenaza no-daño (p.ej. Sujetar): se aplica salvo que la reacción la cancele.
+    if (!reaction?.mod.canceled) {
+      resolveNonDamageCard(state, state.b, state.a, def, step.target);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cierre de ronda
+// ---------------------------------------------------------------------------
+
+function toEndRound(state: DuelState): void {
+  state.phase = 'endRound';
+  // La IA conserva 0 cartas (su mano va al descarte en el cierre).
+}
+
+/** El jugador conserva ≤2 cartas; cierra la ronda y arranca la siguiente. */
+function keepCards(state: DuelState, uids: string[]): void {
+  if (state.phase !== 'endRound') return;
+  const a = state.a;
+  const chosen = uids.slice(0, MAX_KEEP);
+  const kept: CardInstance[] = [];
+  for (const uid of chosen) {
+    const inst = a.hand.find((c) => c.uid === uid);
+    if (inst) kept.push(inst);
+  }
+  const keptUids = new Set(kept.map((c) => c.uid));
+  a.discard.push(...a.hand.filter((c) => !keptUids.has(c.uid)));
+  a.hand = [];
+  a.reserved = kept;
+  if (kept.length) log(state, { type: 'keep', side: 'a', text: `Conservas ${kept.length}.` });
+
+  closeRound(state);
+}
+
+/** Aplica efectos de cierre a ambos lados y arranca la próxima ronda. */
+function closeRound(state: DuelState): void {
+  // La IA descarta su mano (conserva 0).
+  state.b.discard.push(...state.b.hand);
+  state.b.hand = [];
+  state.b.reserved = [];
+
+  for (const f of [state.a, state.b]) {
+    // Reactor: guarda hasta 1 energía sin usar para la próxima ronda.
+    if (hasPassive(f, 'reactor-store-energy') && f.energy > 0) {
+      f.storedEnergy = Math.min(REACTOR_STORE_MAX, f.energy);
+    }
+    // Penalización por cerrar en 80–99: −5 integridad (torso, o cabeza si roto).
+    if (f.heat >= 80 && f.heat <= 99) {
+      const piece = !f.pieces.torso.broken ? f.pieces.torso : f.pieces.head;
+      piece.hp = Math.max(0, piece.hp - CLOSE_HEAT_PENALTY);
+      if (piece.hp <= 0) piece.broken = true;
+      log(state, { type: 'heat', side: f.side, text: `Cierre caliente: −${CLOSE_HEAT_PENALTY} integridad.` });
+    }
+    // Apagado: vuelve a 40 al cierre.
+    if (f.overheatedThisRound) f.heat = OVERHEAT_RESET;
+    // La energía restante expira (salvo lo guardado por el reactor).
+    f.energy = 0;
+  }
+
+  log(state, { type: 'round_end', side: 'a' });
+  if (checkDefeat(state)) return;
+  if (state.round >= MAX_ROUNDS) {
+    state.phase = 'finished';
+    state.winner = null;
+    return;
+  }
+  // Limpia la intención previa y arranca la próxima ronda.
+  state.intention = null;
+  state.resolvingStep = 0;
+  beginRound(state);
+}
+
+// ---------------------------------------------------------------------------
+// Selectores / vistas (para la UI; puros)
+// ---------------------------------------------------------------------------
+
+/** Amenaza actual en resolución (reactionWindow), o null. */
+export function currentThreat(state: DuelState): IntentionStep | null {
+  if (state.phase !== 'reactionWindow' || !state.intention) return null;
+  return state.intention.steps[state.resolvingStep] ?? null;
+}
+
+/** HP final por pieza de cada lado (snapshot). */
+export function finalHp(state: DuelState): Record<Side, Record<Slot, number>> {
+  const snap = (f: Fighter) =>
+    Object.fromEntries(
+      (Object.keys(f.pieces) as Slot[]).map((s) => [s, f.pieces[s].hp]),
+    ) as Record<Slot, number>;
+  return { a: snap(state.a), b: snap(state.b) };
+}
+
+/** ¿Puede el jugador jugar esta carta ahora? (para deshabilitar con razón en la UI). */
+export function canPlayCard(state: DuelState, uid: string): { ok: boolean; reason?: string } {
+  if (state.phase !== 'playerAction') return { ok: false, reason: 'No es tu fase de acción' };
+  const a = state.a;
+  if (a.overheatedThisRound) return { ok: false, reason: 'Apagado por calor' };
+  const inst = findPlayable(a, uid);
+  if (!inst) return { ok: false, reason: 'Carta no disponible' };
+  const def = cardDef(inst.cardId);
+  if (def.tags.includes('reaction')) return { ok: false, reason: 'Solo como reacción' };
+  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return { ok: false, reason: 'Sobrecarga ya usada esta ronda' };
+  const cost = effectiveCost(a, inst.cardId);
+  if (cost > a.energy) return { ok: false, reason: `Falta energía (${cost})` };
+  return { ok: true };
+}
+
+/** Objetivos legales de una carta del jugador (piezas no rotas del lado correspondiente). */
+export function legalTargets(state: DuelState, uid: string): Slot[] {
+  const a = state.a;
+  const inst = findPlayable(a, uid);
+  if (!inst) return [];
+  const def = cardDef(inst.cardId);
+  if (!def.needsTarget) return [];
+  const side = def.selfTarget ? state.a : state.b;
+  return (Object.keys(side.pieces) as Slot[]).filter((s) => !side.pieces[s].broken);
+}
+
+/** Despacho de `pass` según la fase (acción, reacción o cierre sin conservar). */
+function dispatchPass(state: DuelState): void {
+  if (state.phase === 'playerAction') passAction(state, 'a');
+  else if (state.phase === 'reactionWindow') passReaction(state);
+  else if (state.phase === 'endRound') keepCards(state, []);
+}

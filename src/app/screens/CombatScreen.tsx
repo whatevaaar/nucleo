@@ -50,7 +50,16 @@ interface ChosenOpponent {
   seed: number;
 }
 
-export function CombatScreen() {
+/** Props de la pantalla. El delay del revelado se expone SOLO para tests. */
+export interface CombatScreenProps {
+  /**
+   * Delay (ms) entre revelaciones de turnos de la IA. En producción se omite y usa
+   * el valor por defecto (~750ms); los tests lo bajan a 0 para no esperar de verdad.
+   */
+  aiRevealDelayMs?: number;
+}
+
+export function CombatScreen({ aiRevealDelayMs }: CombatScreenProps = {}) {
   const { state } = useGameStore();
   const actions = useGameActions();
   const save = state.save;
@@ -156,6 +165,7 @@ export function CombatScreen() {
       playerNucleo={nucleo}
       chosen={chosen}
       onExit={() => setChosen(null)}
+      aiRevealDelayMs={aiRevealDelayMs}
     />
   );
 }
@@ -165,6 +175,8 @@ interface ActiveBattleProps {
   playerNucleo: Nucleo;
   chosen: ChosenOpponent;
   onExit: () => void;
+  /** Delay del revelado de IA (solo tests); se pasa al controlador. */
+  aiRevealDelayMs?: number;
 }
 
 /** Pips de un recurso 0..max: ◉ lleno (gastado=false) / ○ gastado. */
@@ -179,6 +191,7 @@ function ActiveBattle({
   playerNucleo,
   chosen,
   onExit,
+  aiRevealDelayMs,
 }: ActiveBattleProps) {
   const actions = useGameActions();
   // El oponente (preset IA o fantasma) y su seed ya vienen resueltos.
@@ -217,6 +230,7 @@ function ActiveBattle({
     enemyNucleo: opponent.nucleo,
     seed,
     onFinished,
+    aiRevealDelayMs,
   });
 
   const canvasRefLocal = useRef<HTMLCanvasElement | null>(null);
@@ -237,13 +251,25 @@ function ActiveBattle({
 
   const turnText = view.over
     ? resultText(view.winner)
-    : view.playerTurn
-      ? 'Tu turno'
-      : 'Turno del rival';
+    : view.phase === 'enemy'
+      ? 'Turno del rival…'
+      : 'Tu turno';
+  // Clase del banner según la fase: resalta de quién es el turno (feedback de playtest).
+  const bannerClass =
+    view.phase === 'over'
+      ? 'combat-banner combat-banner--over'
+      : view.phase === 'enemy'
+        ? 'combat-banner combat-banner--enemy'
+        : 'combat-banner combat-banner--you';
 
   return (
     <section className="screen screen--left combat-screen">
       <h2 className="screen-title">Combate</h2>
+
+      {/* --- Banner de turno PROMINENTE: de quién es el turno + la transición --- */}
+      <div className={bannerClass} role="status" aria-live="polite">
+        {turnText}
+      </div>
 
       {/* --- Barra superior: ronda + turno + Cycles (pips) + Overclock --- */}
       <div className="combat-topbar">
@@ -254,12 +280,13 @@ function ActiveBattle({
               view.playerTurn ? 'combat-turn combat-turn--you' : 'combat-turn'
             }
           >
-            ● {turnText}
+            ● {view.phase === 'enemy' ? 'Turno del rival' : 'Tu turno'}
           </span>
         </div>
         <div className="combat-topbar-row">
           <span className="combat-cycles">
-            <Pips filled={view.cycles} total={view.cyclesMax} /> Cycles
+            Te quedan <Pips filled={view.cycles} total={view.cyclesMax} />{' '}
+            {view.cycles} Cycles
           </span>
           <span
             className={
@@ -273,6 +300,22 @@ function ActiveBattle({
           </span>
         </div>
       </div>
+
+      {/* --- Log de combate: últimos eventos traducidos (legible en turno rival) --- */}
+      {view.log.length > 0 && (
+        <ul className="combat-log" aria-label="Registro de combate">
+          {view.log.map((line) => (
+            <li
+              key={line.key}
+              className={
+                line.mine ? 'combat-log-line combat-log-line--mine' : 'combat-log-line'
+              }
+            >
+              {line.text}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* --- Escenario: bots grandes + HP/estados diegéticos (canvas) --- */}
       <canvas
@@ -320,21 +363,34 @@ function ActiveBattle({
             </div>
           </div>
 
+          {/* Guía corta del loop (reduce el "picar aleatorio" del playtest). */}
+          <p className="combat-guide">
+            Gasta Cycles en habilidades y luego <strong>Termina el turno</strong>.
+          </p>
+
           {/* --- Mano de cartas (DOM), scrollable horizontal --- */}
           <div className="combat-hand" aria-label="Tu mano">
             {view.abilities.map((ab) => {
-              const stateText = ab.broken
-                ? 'rota'
+              // Texto de estado de la carta: usable ⇒ "listo"; si no, la RAZÓN.
+              const stateText = ab.usable ? 'listo' : ab.disabledReason;
+              const stateClass = ab.broken
+                ? 'combat-card-state combat-card-state--broken'
                 : ab.cooldown > 0
-                  ? `CD ${ab.cooldown}`
-                  : 'listo';
+                  ? 'combat-card-state combat-card-state--cd'
+                  : ab.usable
+                    ? 'combat-card-state combat-card-state--ready'
+                    : 'combat-card-state combat-card-state--off';
               return (
                 <button
                   key={ab.slot}
                   type="button"
-                  className="combat-card"
+                  className={
+                    ab.usable ? 'combat-card' : 'combat-card combat-card--off'
+                  }
                   disabled={!ab.usable}
+                  // El aria-label lleva la RAZÓN para que ningún disabled sea mudo.
                   aria-label={`${ab.name}, ${ab.cost} Cycles, ${stateText}`}
+                  title={ab.usable ? ab.effect : `No disponible: ${ab.disabledReason}`}
                   onClick={() => useAbility(ab.slot)}
                 >
                   <span className="combat-card-name">{ab.name}</span>
@@ -342,41 +398,42 @@ function ActiveBattle({
                     <Pips filled={ab.cost} total={ab.cost} /> {ab.cost}cy
                   </span>
                   <span className="combat-card-effect">{ab.effect}</span>
-                  <span
-                    className={
-                      ab.broken
-                        ? 'combat-card-state combat-card-state--broken'
-                        : ab.cooldown > 0
-                          ? 'combat-card-state combat-card-state--cd'
-                          : 'combat-card-state combat-card-state--ready'
-                    }
-                  >
-                    [{stateText}]
-                  </span>
+                  <span className={stateClass}>[{stateText}]</span>
                 </button>
               );
             })}
           </div>
 
-          {/* --- Acciones --- */}
+          {/* --- Habilidad especial: Overclock (aparte de las cartas) --- */}
           <div className="combat-actions">
             <button
               type="button"
               className="btn btn--primary"
               disabled={!view.overclockReady}
               onClick={releaseOverclock}
+              title={
+                view.overclockReady
+                  ? 'Overclock: aturde + escudo'
+                  : 'Overclock: aún no está llena'
+              }
             >
               ⚡ OVERCLOCK: aturde + escudo
             </button>
+          </div>
+
+          {/* --- CIERRE del turno: sección aparte, distinta de las cartas --- */}
+          <div className="combat-end">
             <button
               type="button"
-              className="btn btn--primary"
+              className="btn combat-end-btn"
               disabled={!view.playerTurn}
               onClick={endTurn}
             >
-              Terminar turno ▶
+              {view.phase === 'enemy'
+                ? 'Turno del rival…'
+                : 'Terminar turno ▶'}
             </button>
-            <button type="button" className="btn" onClick={surrender}>
+            <button type="button" className="btn combat-surrender" onClick={surrender}>
               Rendirse
             </button>
           </div>

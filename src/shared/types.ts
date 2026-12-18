@@ -98,6 +98,14 @@ export interface SaveState {
   lastSeenAt: number; // para calcular decaimiento de energía al cargar
   nucleos: Nucleo[];
   bots: Bot[];
-  inventory: Part[]; // piezas disponibles en el taller
+  inventory: Part[]; // piezas disponibles en el taller (modelo heredado)
   ghostSeeds: number[]; // seeds de los fantasmas sembrados localmente
+  /**
+   * Armado de duelo del jugador: id de modelo de pieza (catálogo `duelo/`) por
+   * slot. Es el armado que usa la Arena por cartas. Additivo: un save sin este
+   * campo cae al armado inicial (STARTER).
+   */
+  loadout?: Record<Slot, string>;
+  /** Ids de modelos de pieza (catálogo `duelo/`) desbloqueados/poseídos. */
+  ownedModels?: string[];
 }

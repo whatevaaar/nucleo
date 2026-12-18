@@ -4,6 +4,7 @@ export type ScreenId =
   | 'incubadora'
   | 'taller'
   | 'crianza'
+  | 'arena'
   | 'combate'
   | 'resultado';
 
@@ -17,6 +18,6 @@ export const SCREENS: ScreenMeta[] = [
   { id: 'incubadora', label: 'Incubadora' },
   { id: 'taller', label: 'Taller' },
   { id: 'crianza', label: 'Crianza' },
-  { id: 'combate', label: 'Combate' },
+  { id: 'arena', label: 'Arena' },
   { id: 'resultado', label: 'Resultado' },
 ];

@@ -35,6 +35,17 @@ import {
   withBattleHp,
 } from '../render';
 import { attackInputFor, buildBattleResult } from './opponents';
+import {
+  AI_REVEAL_DELAY_MS,
+  shouldRevealAiTurn,
+  turnPhaseFor,
+  type TurnPhase,
+} from './turnReveal';
+import {
+  translateCombatLog,
+  COMBAT_LOG_LINES,
+  type CombatLogLine,
+} from './combatLog';
 
 /** El lado del jugador (inputs manuales). El enemigo es el otro (IA). */
 const PLAYER_SIDE: Side = 'a';
@@ -63,6 +74,12 @@ export interface AbilityView {
   usable: boolean;
   /** Texto corto del efecto de la carta (p.ej. "daño alto", "-50% daño"). */
   effect: string;
+  /**
+   * RAZÓN por la que la carta está deshabilitada (vacío si es usable). Textos:
+   * "rota", "enfriando N", "sin Cycles", "no es tu turno". Para que ningún disabled
+   * quede mudo (feedback de playtest).
+   */
+  disabledReason: string;
 }
 
 /** HP de una pieza enemiga, para el selector de objetivo del DOM. */
@@ -77,6 +94,12 @@ export interface EnemyPieceView {
 export interface BattleView {
   /** Ronda actual (1-based). */
   round: number;
+  /**
+   * Fase del turno para el banner: 'player' (puedes actuar), 'enemy' (se está
+   * revelando el turno del rival) u 'over' (terminó). Mientras se revela el turno
+   * del rival, `playerTurn` es false aunque el motor ya haya pasado el testigo.
+   */
+  phase: TurnPhase;
   /** true si es el turno del jugador. */
   playerTurn: boolean;
   /** Cycles disponibles del jugador en su turno. */
@@ -99,6 +122,8 @@ export interface BattleView {
   over: boolean;
   /** 'a' si ganó el jugador, 'b' si ganó la IA, null si empate/sin desenlace. */
   winner: Side | null;
+  /** Log de combate traducido (últimas líneas legibles, más reciente al final). */
+  log: CombatLogLine[];
 }
 
 export interface UseBattleControllerArgs {
@@ -109,6 +134,12 @@ export interface UseBattleControllerArgs {
   seed: number;
   /** Se invoca una sola vez cuando la batalla termina (entrega al store). */
   onFinished: (battle: BattleState) => void;
+  /**
+   * Delay (ms) entre revelaciones de turnos de la IA. Por defecto
+   * AI_REVEAL_DELAY_MS (~750ms). Inyectable para tests (p.ej. 0, revelado inmediato
+   * pero aún asíncrono, para asertar con timers reales sin esperar de verdad).
+   */
+  aiRevealDelayMs?: number;
 }
 
 export interface BattleController {
@@ -154,13 +185,26 @@ function effectTextFor(slot: Slot): string {
 
 /**
  * Deriva la vista de UI a partir del BattleState (solo lectura).
- * @param aimed Pieza enemiga apuntada actualmente (se mantiene en el controller).
+ * @param aimed     Pieza enemiga apuntada actualmente (se mantiene en el controller).
+ * @param revealing true si la UI está revelando el turno del rival (timer en vuelo):
+ *                  bloquea las cartas y marca la fase 'enemy' aunque el testigo del
+ *                  motor ya haya vuelto al jugador entre pasos.
  */
-function deriveView(battle: BattleState, aimed: Slot): BattleView {
+function deriveView(
+  battle: BattleState,
+  aimed: Slot,
+  revealing: boolean,
+): BattleView {
   const player = battle.fighters[PLAYER_SIDE];
   const enemy = battle.fighters[ENEMY_SIDE];
   const turn = currentTurn(battle);
-  const playerTurn = !battle.over && turn.side === PLAYER_SIDE;
+  const phase = turnPhaseFor(
+    { over: battle.over, activeSide: battle.activeSide },
+    PLAYER_SIDE,
+    revealing,
+  );
+  // Es "mi turno jugable" solo si la fase es 'player' (ni revelando ni IA ni fin).
+  const playerTurn = phase === 'player';
   const cycles = playerTurn ? turn.cyclesLeft : 0;
 
   const abilities: AbilityView[] = ALL_SLOTS.flatMap((slot) => {
@@ -170,6 +214,15 @@ function deriveView(battle: BattleState, aimed: Slot): BattleView {
     const cooldown = player.cooldowns[slot];
     const usable =
       playerTurn && !piece.broken && cooldown <= 0 && cycles >= ability.cost;
+    // Razón del disabled (prioridad: no-turno → rota → enfriando → sin Cycles).
+    // El orden refleja "lo más bloqueante primero": ni siquiera es tu turno, etc.
+    let disabledReason = '';
+    if (!usable) {
+      if (!playerTurn) disabledReason = 'turno del rival';
+      else if (piece.broken) disabledReason = 'rota';
+      else if (cooldown > 0) disabledReason = `enfriando ${cooldown}`;
+      else disabledReason = 'sin Cycles';
+    }
     return [
       {
         slot,
@@ -180,6 +233,7 @@ function deriveView(battle: BattleState, aimed: Slot): BattleView {
         needsTarget: ability.needsTarget,
         usable,
         effect: effectTextFor(slot),
+        disabledReason,
       },
     ];
   });
@@ -197,6 +251,7 @@ function deriveView(battle: BattleState, aimed: Slot): BattleView {
 
   return {
     round: turn.round,
+    phase,
     playerTurn,
     cycles,
     cyclesMax: BASE_CYCLES,
@@ -208,6 +263,7 @@ function deriveView(battle: BattleState, aimed: Slot): BattleView {
     overclockReady,
     over: battle.over,
     winner: battle.winner,
+    log: translateCombatLog(battle.log, PLAYER_SIDE, COMBAT_LOG_LINES),
   };
 }
 
@@ -220,6 +276,9 @@ export function useBattleController(
   args: UseBattleControllerArgs,
 ): BattleController {
   const { playerBot, playerNucleo, enemyBot, enemyNucleo, seed, onFinished } = args;
+  // Delay del revelado en un ref (lo leen los setTimeout sin re-crear callbacks).
+  const revealDelayRef = useRef(args.aiRevealDelayMs ?? AI_REVEAL_DELAY_MS);
+  revealDelayRef.current = args.aiRevealDelayMs ?? AI_REVEAL_DELAY_MS;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const battleRef = useRef<BattleState | null>(null);
@@ -236,6 +295,11 @@ export function useBattleController(
   // Pieza enemiga apuntada. Vive en un ref (lo lee redraw sin re-crear callbacks)
   // y se refleja en la vista (deriveView) para la UI. Por defecto, la cabeza.
   const targetRef = useRef<Slot>('head');
+  // Revelado paso a paso del turno del rival: `revealingRef` = hay un timer en vuelo
+  // mostrando acciones enemigas; `aiTimerRef` guarda el handle para limpiarlo al
+  // desmontar / terminar. Mientras revela, las cartas quedan bloqueadas (fase 'enemy').
+  const revealingRef = useRef(false);
+  const aiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
    * Redibuja la ESCENA (Layout A): PRIMERO los dos bots GRANDES (jugador izq,
@@ -278,7 +342,7 @@ export function useBattleController(
   const sync = useCallback(() => {
     const battle = battleRef.current;
     if (!battle) return;
-    setView(deriveView(battle, targetRef.current));
+    setView(deriveView(battle, targetRef.current, revealingRef.current));
     redraw();
     if (battle.over && !deliveredRef.current) {
       deliveredRef.current = true;
@@ -286,14 +350,56 @@ export function useBattleController(
     }
   }, [redraw]);
 
-  /** Avanza turnos de IA hasta que vuelva al jugador o termine. */
-  const advanceAiTurns = useCallback((battle: BattleState) => {
-    let guard = 0;
-    while (!battle.over && battle.activeSide === ENEMY_SIDE && guard < 64) {
-      tick(battle);
-      guard += 1;
+  /** Cancela cualquier revelado de IA en vuelo (desmontaje / fin / rendición). */
+  const clearAiTimer = useCallback(() => {
+    if (aiTimerRef.current !== null) {
+      clearTimeout(aiTimerRef.current);
+      aiTimerRef.current = null;
     }
+    revealingRef.current = false;
   }, []);
+
+  /**
+   * REVELA el turno del rival PASO A PASO (en vez de instantáneo): ejecuta UN `tick()`
+   * de IA, hace `sync()` (redibuja ⇒ pose de ataque + flash + efecto) y, si el testigo
+   * sigue en el enemigo, agenda el siguiente con un delay. El motor es el mismo (solo
+   * cambia CUÁNDO se corre cada tick); al volver al jugador, apaga `revealing` y
+   * sincroniza para reabrir la mano. Limpia el timer previo antes de agendar.
+   */
+  const revealNextAiTurn = useCallback(() => {
+    const battle = battleRef.current;
+    if (!battle) return;
+    aiTimerRef.current = null;
+    tick(battle);
+    const snap = { over: battle.over, activeSide: battle.activeSide };
+    if (shouldRevealAiTurn(snap, ENEMY_SIDE)) {
+      // Aún queda rival por revelar: mantenemos `revealing` y agendamos el próximo paso.
+      revealingRef.current = true;
+      sync();
+      aiTimerRef.current = setTimeout(revealNextAiTurn, revealDelayRef.current);
+    } else {
+      // Volvió al jugador (o terminó): cerramos el revelado y reabrimos la mano.
+      revealingRef.current = false;
+      sync();
+    }
+  }, [sync]);
+
+  /**
+   * Arranca el revelado del turno del rival: si el testigo está en el enemigo, agenda
+   * el primer paso tras un delay (para que el jugador vea el corte "tu turno → rival").
+   * Si no hay nada que revelar, no hace nada.
+   */
+  const startAiReveal = useCallback(() => {
+    const battle = battleRef.current;
+    if (!battle) return;
+    const snap = { over: battle.over, activeSide: battle.activeSide };
+    if (!shouldRevealAiTurn(snap, ENEMY_SIDE)) return;
+    revealingRef.current = true;
+    sync();
+    clearAiTimer();
+    revealingRef.current = true;
+    aiTimerRef.current = setTimeout(revealNextAiTurn, revealDelayRef.current);
+  }, [sync, clearAiTimer, revealNextAiTurn]);
 
   // --- Arranque de la batalla ------------------------------------------------
   useEffect(() => {
@@ -309,9 +415,12 @@ export function useBattleController(
     );
     battleRef.current = battle;
     deliveredRef.current = false;
-    // Si por iniciativa arranca la IA, que juegue hasta cederle el turno al jugador.
-    advanceAiTurns(battle);
+    clearAiTimer();
     sync();
+    // Si por iniciativa arranca la IA, revélalo paso a paso (no instantáneo).
+    startAiReveal();
+    // Al desmontar (o re-crear la batalla), corta cualquier revelado en vuelo.
+    return () => clearAiTimer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerBot, playerNucleo, enemyBot, enemyNucleo, seed]);
 
@@ -342,7 +451,14 @@ export function useBattleController(
   const useAbility = useCallback(
     (slot: Slot, target?: Slot) => {
       const battle = battleRef.current;
-      if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
+      // Bloquea inputs mientras se revela el turno del rival (timer en vuelo).
+      if (
+        !battle ||
+        battle.over ||
+        revealingRef.current ||
+        battle.activeSide !== PLAYER_SIDE
+      )
+        return;
       // El objetivo efectivo: el pasado, o el apuntado actual. El motor cae al
       // primer enemigo vivo si la pieza está rota/ausente (habilidades de ataque),
       // y lo ignora en las de utilidad (Guardia/Reposición).
@@ -357,7 +473,13 @@ export function useBattleController(
 
   const releaseOverclock = useCallback(() => {
     const battle = battleRef.current;
-    if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
+    if (
+      !battle ||
+      battle.over ||
+      revealingRef.current ||
+      battle.activeSide !== PLAYER_SIDE
+    )
+      return;
     enqueueInput(battle, { kind: 'overclock', side: PLAYER_SIDE });
     // step: aplica el stun+escudo al instante, sin cerrar el turno.
     step(battle);
@@ -366,22 +488,32 @@ export function useBattleController(
 
   const endTurn = useCallback(() => {
     const battle = battleRef.current;
-    if (!battle || battle.over || battle.activeSide !== PLAYER_SIDE) return;
-    // Cierra el turno del jugador (endTurn + tick) y deja jugar a la IA.
+    if (
+      !battle ||
+      battle.over ||
+      revealingRef.current ||
+      battle.activeSide !== PLAYER_SIDE
+    )
+      return;
+    // Cierra el turno del jugador (endTurn + tick): pasa el testigo a la IA SIN
+    // resolverla todavía. El redibujo muestra "Turno del rival…"; luego el revelado
+    // paso a paso (startAiReveal) corre los ticks de IA uno a uno con delay.
     enqueueInput(battle, { kind: 'endTurn', side: PLAYER_SIDE });
     tick(battle);
-    advanceAiTurns(battle);
-    sync();
-  }, [sync, advanceAiTurns]);
+    startAiReveal();
+    // Si el testigo volvió al jugador de inmediato (sin turno de IA), sync lo refleja.
+    if (!revealingRef.current) sync();
+  }, [sync, startAiReveal]);
 
   const surrender = useCallback(() => {
     const battle = battleRef.current;
     if (!battle || battle.over) return;
+    clearAiTimer();
     battle.over = true;
     battle.winner = ENEMY_SIDE;
     battle.loser = PLAYER_SIDE;
     sync();
-  }, [sync]);
+  }, [sync, clearAiTimer]);
 
   return {
     canvasRef,
@@ -417,6 +549,7 @@ function drawHitFlash(
 function emptyView(): BattleView {
   return {
     round: 1,
+    phase: 'player',
     playerTurn: false,
     cycles: 0,
     cyclesMax: BASE_CYCLES,
@@ -428,6 +561,7 @@ function emptyView(): BattleView {
     overclockReady: false,
     over: false,
     winner: null,
+    log: [],
   };
 }
 

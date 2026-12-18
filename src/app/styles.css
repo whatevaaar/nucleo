@@ -99,6 +99,85 @@ body {
   gap: 0.6rem;
 }
 
+/* --- Banner de turno PROMINENTE (de quién es el turno + la transición) --- */
+.combat-banner {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #1c2740;
+  text-transform: uppercase;
+}
+
+.combat-banner--you {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.combat-banner--enemy {
+  color: #ffd1d1;
+  background: #3a1414;
+  border-color: #5a1f1f;
+  /* Latido sutil para que se "sienta" que el rival está actuando. */
+  animation: combat-enemy-pulse 0.9s ease-in-out infinite;
+}
+
+.combat-banner--over {
+  color: #d4e157;
+  background: #1b3a1b;
+  border-color: #2b5a2b;
+}
+
+@keyframes combat-enemy-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+/* --- Log de combate: últimos eventos traducidos a español --- */
+.combat-log {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  background: #0b1020;
+  border: 1px solid #1c2740;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: 0.75rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  max-height: 6.5rem;
+  overflow-y: auto;
+}
+
+.combat-log-line {
+  color: var(--muted);
+}
+
+.combat-log-line--mine {
+  color: var(--accent);
+}
+
+/* --- Guía corta del loop (reduce el "picar aleatorio") --- */
+.combat-guide {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.combat-guide strong {
+  color: var(--accent);
+}
+
 /* --- Barra superior: ronda / turno / Cycles / Overclock --- */
 .combat-topbar {
   background: #0f172e;
@@ -232,8 +311,15 @@ body {
 }
 
 .combat-card:disabled {
-  opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Carta deshabilitada: claramente apagada (dim) pero con su RAZÓN legible. */
+.combat-card--off {
+  opacity: 0.55;
+  border-style: dashed;
+  border-color: #3a2430;
+  background: #0b1020;
 }
 
 .combat-card-name {
@@ -270,7 +356,12 @@ body {
   color: #e53935;
 }
 
-/* --- Acciones --- */
+/* Razón genérica de no-usable (sin Cycles / turno rival): ámbar de advertencia. */
+.combat-card-state--off {
+  color: #ffb74d;
+}
+
+/* --- Acciones (Overclock) --- */
 .combat-actions {
   display: flex;
   flex-direction: column;
@@ -279,6 +370,42 @@ body {
 
 .combat-actions .btn {
   margin-top: 0;
+}
+
+/*
+  --- CIERRE del turno: sección APARTE de las cartas ---
+  El feedback decía que "Terminar turno" se sentía igual que una carta de habilidad.
+  Lo separamos visualmente (barra propia, borde superior) para que se lea como el
+  CIERRE del turno, no como una opción equivalente.
+*/
+.combat-end {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  margin-top: 0.2rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed #27406a;
+}
+
+.combat-end-btn {
+  margin-top: 0;
+  flex: 2;
+  background: #13213f;
+  border-color: #3a5a9a;
+  color: var(--fg);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.combat-end-btn:not(:disabled):hover {
+  background: #1a2d55;
+}
+
+.combat-surrender {
+  margin-top: 0;
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 /* --- Pantallas del slice (mobile-first) --- */
@@ -525,8 +652,245 @@ body {
   margin: 0 0 0.5rem;
 }
 
+/* --- Taller: estado de guardado del bot --- */
+.workshop-active {
+  margin: 0 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.workshop-active strong {
+  color: var(--fg);
+}
+
+.workshop-saved {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: #d4e157;
+  font-weight: 600;
+}
+
+.workshop-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+}
+
 .warn-text {
   color: #ffd166;
   font-size: 0.8rem;
   margin: 0.4rem 0 0;
 }
+
+/* =========================================================================
+   ARENA — combate por cartas (NUCLEO_PLAN §4 + §6). Más fría y contrastada.
+   ========================================================================= */
+.arena {
+  text-align: left;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  --arena-cool: #5ad1e6;
+  --arena-warn: #ffb547;
+  --arena-danger: #ff5a6a;
+  --arena-line: #203049;
+  --arena-card: #0e1726;
+}
+.arena-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.arena-rival-pick { display: flex; gap: 0.35rem; }
+.chip {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--arena-line);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.chip--active { color: #06202a; background: var(--arena-cool); border-color: var(--arena-cool); }
+
+.fighter-panel {
+  background: var(--arena-card);
+  border: 1px solid var(--arena-line);
+  border-radius: 10px;
+  padding: 0.6rem;
+  display: flex;
+  gap: 0.7rem;
+}
+.fighter-panel--enemy { border-top: 2px solid var(--arena-danger); }
+.fighter-panel--player { border-bottom: 2px solid var(--arena-cool); }
+.fighter-stage { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 128px; }
+.fighter-canvas {
+  width: 128px; height: 128px;
+  background: radial-gradient(circle at 50% 40%, #12203a 0%, #080e1c 100%);
+  border: 1px solid var(--arena-line);
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.fighter-meta { width: 128px; text-align: center; }
+.fighter-name { font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em; }
+.fighter-teaches { font-size: 0.68rem; color: var(--muted); margin: 0.3rem 0 0; line-height: 1.25; }
+
+.piece-rows { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; justify-content: center; }
+.piece-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  background: #0a1220; border: 1px solid transparent; border-radius: 6px;
+  padding: 0.22rem 0.45rem; color: var(--fg); font-size: 0.74rem; cursor: default; text-align: left;
+}
+.piece-row--broken { opacity: 0.45; text-decoration: line-through; }
+.piece-row--targetable { cursor: pointer; border-color: var(--arena-cool); background: #0c1b26; }
+.piece-row--selected { border-color: var(--arena-cool); box-shadow: 0 0 0 1px var(--arena-cool) inset; }
+.piece-label { white-space: nowrap; }
+.piece-hpbar { position: relative; flex: 1; height: 13px; background: #060c17; border-radius: 3px; overflow: hidden; min-width: 70px; }
+.piece-hpfill { position: absolute; inset: 0; background: linear-gradient(90deg, #3fe0a0, #2bb98a); }
+.piece-row--broken .piece-hpfill { background: #43506a; }
+.piece-hpnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000; }
+
+.meters { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.2rem; }
+.meter { display: flex; align-items: center; gap: 0.35rem; }
+.meter-label { font-size: 0.7rem; min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+.meter-track { position: relative; flex: 1; height: 8px; background: #060c17; border-radius: 4px; overflow: hidden; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.heat--cool { background: #3a7bd5; }
+.heat--warm { background: var(--arena-warn); }
+.heat--danger { background: var(--arena-danger); }
+.heat--over { background: #ff2d55; animation: heatpulse 0.6s infinite alternate; }
+@keyframes heatpulse { from { opacity: 0.6; } to { opacity: 1; } }
+.energy-pips { display: flex; gap: 3px; }
+.pip { width: 11px; height: 11px; border-radius: 50%; background: #0a1322; border: 1px solid var(--arena-line); }
+.pip--on { background: var(--arena-cool); border-color: var(--arena-cool); box-shadow: 0 0 5px var(--arena-cool); }
+
+.intention-banner {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: #11182a; border: 1px solid var(--arena-line); border-left: 3px solid var(--arena-warn);
+  border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.8rem;
+}
+.intention-banner--calm { border-left-color: #3a7bd5; color: var(--muted); }
+.intention-banner--threat { border-left-color: var(--arena-danger); background: #1c0f16; }
+.intention-icon { font-size: 1.1rem; }
+.intention-text .tags { color: var(--muted); font-style: normal; font-size: 0.7rem; }
+
+.target-row { display: flex; flex-direction: column; gap: 0.4rem; }
+.target-label { font-size: 0.78rem; color: var(--muted); }
+.target-buttons { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.target-btn { background: #0c1b26; color: var(--fg); border: 1px solid var(--arena-cool); border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.76rem; cursor: pointer; }
+.target-btn--active { background: var(--arena-cool); color: #06202a; font-weight: 700; }
+.target-hp { opacity: 0.7; font-size: 0.7rem; }
+
+.preview-panel { border-left: 3px solid var(--arena-cool); }
+.preview-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.3rem; }
+.preview-cost { color: var(--muted); font-size: 0.75rem; }
+.preview-list { margin: 0 0 0.5rem; padding-left: 1.1rem; font-size: 0.78rem; line-height: 1.4; }
+
+.hand { margin-top: 0.3rem; }
+.hand-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.3rem; }
+.hand-cards { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; }
+.card-tile {
+  flex: 0 0 128px; min-height: 150px;
+  display: flex; flex-direction: column; gap: 0.2rem;
+  background: linear-gradient(160deg, #15233b, #0c1424);
+  border: 1px solid var(--arena-line); border-radius: 9px;
+  padding: 0.5rem; text-align: left; cursor: pointer; position: relative;
+  color: var(--fg); transition: transform 0.08s ease, border-color 0.08s ease;
+}
+.card-tile:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--arena-cool); }
+.card-tile--active { border-color: var(--arena-cool); box-shadow: 0 0 0 2px var(--arena-cool) inset; transform: translateY(-3px); }
+.card-tile--disabled { opacity: 0.4; cursor: not-allowed; }
+.card-tile--core { background: linear-gradient(160deg, #1a2436, #0c1322); border-style: dashed; }
+.card-cost { position: absolute; top: 0.4rem; right: 0.4rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--arena-cool); color: #06202a; font-weight: 800; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+.card-name { font-weight: 700; font-size: 0.82rem; padding-right: 1.4rem; }
+.card-tags { font-size: 0.64rem; color: var(--arena-cool); text-transform: uppercase; letter-spacing: 0.04em; }
+.card-text { font-size: 0.68rem; color: var(--muted); line-height: 1.3; }
+.card-reason { margin-top: auto; font-size: 0.64rem; color: var(--arena-warn); }
+
+.reaction-bar { border-left: 3px solid var(--arena-danger); }
+.reaction-label { font-size: 0.8rem; display: block; margin-bottom: 0.4rem; }
+.reaction-cards, .keep-cards { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+.btn--react { background: #2a1420; border-color: var(--arena-danger); color: #ffd8dd; }
+.btn--overclock { background: linear-gradient(90deg, #ff8a00, #ff2d55); color: #fff; border: none; font-weight: 700; }
+.keep-label { font-size: 0.8rem; display: block; margin-bottom: 0.4rem; }
+
+.arena-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.arena-actions { display: flex; gap: 0.5rem; }
+.arena-result { border: 1px solid var(--arena-cool); text-align: center; }
+
+.log-panel { margin-top: 0.4rem; background: #0a1220; border: 1px solid var(--arena-line); border-radius: 8px; padding: 0.5rem 0.7rem; }
+.log-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.25rem; }
+.log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.log-line { font-size: 0.74rem; line-height: 1.35; padding-left: 0.7rem; border-left: 2px solid transparent; }
+.log-line--a { border-left-color: var(--arena-cool); }
+.log-line--b { border-left-color: var(--arena-danger); }
+
+/* --- Primer contacto: nombrar el núcleo (§3.2) --- */
+.naming-card { text-align: center; }
+.naming-note { margin-bottom: 0.8rem; }
+.greeting-note { font-size: 0.95rem; line-height: 1.5; margin-bottom: 0.8rem; }
+.name-input {
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto 0.8rem;
+  display: block;
+  background: #0a1322;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--fg);
+  font-size: 1.3rem;
+  text-align: center;
+  padding: 0.6rem 0.8rem;
+  letter-spacing: 0.04em;
+}
+.name-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* --- Taller por cartas --- */
+.taller-card { text-align: left; width: 100%; max-width: 760px; margin: 0 auto; }
+.taller-grid { display: flex; gap: 1rem; flex-wrap: wrap; }
+.taller-preview { flex: 0 0 260px; }
+.taller-preview .preview-canvas {
+  width: 260px; height: 300px; background: radial-gradient(circle at 50% 40%, #1a1510 0%, #0c0a08 100%);
+  border: 1px solid #2a2016; border-radius: 10px; image-rendering: pixelated; display: block;
+}
+.deck-preview { margin-top: 0.6rem; background: #0e1726; border: 1px solid #203049; border-radius: 8px; padding: 0.5rem 0.7rem; }
+.deck-title { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem; }
+.deck-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.deck-list li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; }
+.deck-cost { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #5ad1e6; color: #06202a; font-weight: 700; font-size: 0.68rem; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.deck-name { flex: 1; }
+.deck-count { color: var(--muted); font-size: 0.72rem; }
+
+.taller-slots { flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 0.6rem; }
+.slot-block { background: #0e1726; border: 1px solid #203049; border-radius: 9px; padding: 0.5rem 0.6rem; }
+.slot-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.4rem; gap: 0.5rem; }
+.slot-name { font-weight: 700; font-size: 0.86rem; }
+.slot-passive { font-size: 0.68rem; color: #ffb547; text-align: right; }
+.slot-options { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.3rem; }
+.slot-opt {
+  flex: 0 0 150px; display: flex; flex-direction: column; gap: 0.15rem; text-align: left;
+  background: #0a1322; border: 1px solid #203049; border-radius: 7px; padding: 0.4rem 0.5rem; cursor: pointer; color: var(--fg);
+}
+.slot-opt--active { border-color: #5ad1e6; box-shadow: 0 0 0 1px #5ad1e6 inset; }
+.slot-opt-name { font-weight: 600; font-size: 0.78rem; }
+.slot-opt-meta { font-size: 0.66rem; color: var(--muted); }
+.slot-opt-cards { font-size: 0.64rem; color: #8fd9e6; line-height: 1.25; }
+
+.taller-actions { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.9rem; flex-wrap: wrap; }
+
+/* --- Recompensa de victoria --- */
+.reward-pick { margin: 0.6rem 0; }
+.reward-label { font-size: 0.82rem; margin: 0 0 0.4rem; }
+.reward-cards { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.reward-btn {
+  flex: 1 1 140px; max-width: 200px; display: flex; flex-direction: column; gap: 0.2rem;
+  background: linear-gradient(160deg, #15233b, #0c1424); border: 1px solid #5ad1e6; border-radius: 8px;
+  padding: 0.5rem; cursor: pointer; color: var(--fg); text-align: center;
+}
+.reward-btn:hover { transform: translateY(-2px); }
+.reward-cards-list { font-size: 0.64rem; color: var(--muted); }
+.reward-done { color: #3fe0a0; font-size: 0.85rem; }

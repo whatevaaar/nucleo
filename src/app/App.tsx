@@ -1,8 +1,9 @@
 import { SCREENS, type ScreenId } from './screens';
 import { GameStoreProvider, useGameStore } from './GameStore';
 import { IncubatorScreen } from './screens/IncubatorScreen';
-import { WorkshopScreen } from './screens/WorkshopScreen';
+import { TallerScreen } from './screens/TallerScreen';
 import { CareScreen } from './screens/CareScreen';
+import { ArenaScreen } from './screens/ArenaScreen';
 import { CombatScreen } from './screens/CombatScreen';
 import { ResultScreen } from './screens/ResultScreen';
 
@@ -56,9 +57,11 @@ function ScreenRouter({ screen }: { screen: ScreenId }) {
     case 'incubadora':
       return <IncubatorScreen />;
     case 'taller':
-      return <WorkshopScreen />;
+      return <TallerScreen />;
     case 'crianza':
       return <CareScreen />;
+    case 'arena':
+      return <ArenaScreen />;
     case 'combate':
       return <CombatScreen />;
     case 'resultado':
