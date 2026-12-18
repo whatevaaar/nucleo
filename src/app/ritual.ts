@@ -84,7 +84,8 @@ export function choose(n: Nucleo, broken: readonly Slot[]) {
   const weights = eligible(n, broken);
   const candidates = (Object.keys(weights) as Routine[])
     .map((pose) => {
-      const age = history?.recent.indexOf(pose) ?? -1;
+      const family = (name: Routine) => (name === 'retry' ? 'ball' : name);
+      const age = history?.recent.findIndex((item) => family(item) === family(pose)) ?? -1;
       return { pose, weight: (weights[pose] ?? 0) * ([0, 0.16, 0.38, 0.68][age] ?? 1) };
     })
     .filter((item) => item.weight > 0);
@@ -98,10 +99,9 @@ export function choose(n: Nucleo, broken: readonly Slot[]) {
       break;
     }
   }
-  const timing = { watch: [1000, 2000], rest: [3000, 9000] }[pose as 'watch' | 'rest'] ?? [
-    4000, 6000,
-  ];
-  const duration = Math.round(timing[0] + timing[1] * sample(n.seed, count * 2 + 1));
+  const [minimum, spread] =
+    pose === 'watch' ? [1000, 2000] : pose === 'rest' ? [3000, 9000] : [4000, 6000];
+  const duration = Math.round(minimum + spread * sample(n.seed, count * 2 + 1));
   return { pose, duration, trace: import.meta.env.DEV ? candidates : undefined };
 }
 export function immediate(n: Nucleo, now: number, broken: readonly Slot[]) {
