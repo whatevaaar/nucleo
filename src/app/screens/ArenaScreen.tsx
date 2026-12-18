@@ -254,6 +254,7 @@ export function ArenaScreen() {
         </details>
         <span>R{duel.round}</span>
         <Signal
+          remembered={nucleo.life?.keepsakes?.battle?.assist}
           duel={duel}
           onCall={(uid) => {
             dispatch({ kind: 'signal', side: 'a', uid });
