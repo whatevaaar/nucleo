@@ -81,7 +81,12 @@ try {
     const offered = await p.locator('.offer').first().innerText();
     await p.locator('.offer').first().click();
     await p.locator('.from-signal').waitFor();
+    const signaled = p.locator('[data-uid]').filter({ has: p.locator('.from-signal') });
+    const uid = await signaled.getAttribute('data-uid');
+    assert.ok(uid);
+    await p.locator('main[data-saving="false"]').waitFor();
     await p.reload();
+    assert.equal(await signaled.getAttribute('data-uid'), uid);
     await p.locator('.from-signal').waitFor();
     assert.equal(await p.locator('.call').count(), 0);
     assert.deepEqual(errors, []);

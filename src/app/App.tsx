@@ -20,9 +20,10 @@ export function App() {
 function AppShell() {
   const {
     state: { screen, save },
+    saving,
   } = useGameStore();
   return (
-    <main className={'barrio ' + screen}>
+    <main data-saving={saving} className={'barrio ' + screen}>
       {!save ? (
         'Cargando…'
       ) : screen === 'incubadora' ? (

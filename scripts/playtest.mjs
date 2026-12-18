@@ -89,6 +89,7 @@ async function test(seed, lose) {
   if (!lose) await claim(p, click);
   await click('Al taller');
   await p.locator('.home').waitFor();
+  await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
   assert.ok((await p.locator('.tray').innerText()).includes(outcome + ' ante Chatarra Novata'));
@@ -111,6 +112,7 @@ async function test(seed, lose) {
 async function claim(p, click) {
   const choices = p.locator('.reward-btn');
   const offered = await choices.allTextContents();
+  await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Arena');
   await click('Elegir recompensa pendiente');
@@ -151,6 +153,7 @@ async function claim(p, click) {
     });
   });
   assert.equal(count, 16);
+  await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
   await click('Ver último duelo');
@@ -171,6 +174,7 @@ async function playDuel(p, click, lose) {
       if (!restored) {
         const intent = p.locator('.intention-banner');
         const before = await intent.innerText();
+        await p.locator('main[data-saving="false"]').waitFor();
         await p.reload();
         await p.locator('.reaction-bar').waitFor();
         assert.equal(await intent.innerText(), before);
@@ -217,6 +221,7 @@ async function tournament() {
     await click('Omitir carta');
     await p.getByText(/Carta omitida/).waitFor();
     if (index === 0) {
+      await p.locator('main[data-saving="false"]').waitFor();
       await p.reload();
       await click('Arena');
       await click('Liga del Barrio');
