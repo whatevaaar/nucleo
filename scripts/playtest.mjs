@@ -117,6 +117,20 @@ async function claim(p, click) {
   assert.deepEqual(await choices.allTextContents(), offered);
   await choices.first().click();
   await p.locator('.reward-done').waitFor();
+  // El render precede al commit asíncrono de IndexedDB. Verificar el dato durable.
+  await p.waitForFunction(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('nucleo');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const read = db.transaction('saves').objectStore("saves").get('active');
+    db.close();
+    return new Promise((resolve, reject) => {
+      read.onsuccess = () => resolve(read.result?.library?.collection.length === 16);
+      read.onerror = () => reject(read.error);
+    });
+  });
   await p.reload();
   await click('Recuerdos');
   await click('Ver último duelo');
