@@ -230,7 +230,10 @@ async function tournament() {
   await click('Salir');
   await click('Abandonar');
   await p.getByText(/Retirada/).waitFor();
-  assert.match(await p.locator('.league-record').innerText(), /0.*1 derrota/);
+  assert.equal(await p.locator('.league-record span').first().textContent(), '0/3 victorias · 1 derrota');
+  await click('Volver al banco');
+  await click('Recuerdos');
+  assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');
   assert.deepEqual(errors, []);
   console.log('Liga completa, recarga y nueva temporada', viewport.width);
   await p.close();
