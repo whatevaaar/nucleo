@@ -2,6 +2,8 @@ import { habit, initialLife, type Side } from './companion';
 import type { Nucleo } from '../shared';
 export function ready(robot = 50) {
   return {
+    travel: 0,
+    impact: 0,
     x: 50,
     y: 87,
     vx: 0,
@@ -25,6 +27,7 @@ export function launch(robot: number, dx: number, dy: number): Ball {
 export function step(b: Ball, n: Nucleo, dt: number) {
   const l = n.life ?? initialLife;
   b.elapsed += dt;
+  b.impact = Math.max(0, b.impact - dt);
   if (b.phase === 'ready') {
     b.robot +=
       Math.sign(50 + habit(l) * 21 - b.robot) *
@@ -38,12 +41,14 @@ export function step(b: Ball, n: Nucleo, dt: number) {
     if (t >= 1) Object.assign(b, ready(b.robot));
     return;
   }
+  b.travel += Math.hypot(b.vx, b.vy) * dt;
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   b.vy += 166 * dt;
   if (b.x < 4 || b.x > 96) {
     b.side = b.x < 4 ? 'left' : 'right';
     b.x = b.x < 4 ? 8 - b.x : 192 - b.x;
+    b.impact = 0.09;
     b.vx *= -0.94;
   }
   const speed =
