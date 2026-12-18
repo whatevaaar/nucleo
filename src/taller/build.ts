@@ -1,6 +1,4 @@
 // Build-a-bot: ensambla un Bot a partir de un Nucleo + 5 piezas, con validación.
-// El Bot resultante es consumible TAL CUAL por simulateBattle de combate/
-// (cumple el contrato de shared.Bot: parts con los 5 slots correctos + tinpet).
 
 import type { Bot, Nucleo, Part, Slot, Tinpet } from '../shared';
 

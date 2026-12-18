@@ -5,7 +5,6 @@
 import type { Part, SaveState, Slot } from '../shared';
 import { getStage, HATCH_DURATION_MS } from '../nucleo';
 import { partsForSlot, seedStarterInventory } from '../taller';
-import type { BattleResult } from '../combate';
 import {
   APP_SCHEMA_VERSION,
   bootstrapNewGame,
@@ -16,7 +15,6 @@ import {
   loadWithDecayAndHatching,
   NEW_GAME_HATCH_DELAY_MS,
   primaryNucleo,
-  rewardPartFromResult,
   type GameState,
 } from './gameState';
 
@@ -243,49 +241,6 @@ describe('gameReducer — repair', () => {
     const after = gameReducer(state, { type: 'repair', now: T0 });
     const head = currentBot(after.save!)!.parts.head;
     expect(head.hp).toBe(head.maxHp);
-  });
-});
-
-describe('gameReducer — applyBattleResult', () => {
-  const result: BattleResult = {
-    winner: 'a',
-    loser: 'b',
-    timedOut: false,
-    ticks: 100,
-    rounds: 50,
-    seed: 777,
-    finalHp: {
-      a: { head: 50, torso: 60, leftArm: 30, rightArm: 28, legs: 40 },
-      b: { head: 0, torso: 0, leftArm: 0, rightArm: 0, legs: 0 },
-    },
-    log: [],
-  };
-
-  it('añade la recompensa al inventario y deja el result pendiente', () => {
-    const state = hydratedState();
-    const beforeCount = state.save!.inventory.length;
-    const reward = rewardPartFromResult(result);
-    const after = gameReducer(state, {
-      type: 'applyBattleResult',
-      result,
-      reward,
-      now: T0,
-    });
-    expect(after.save!.inventory.length).toBe(beforeCount + 1);
-    expect(after.save!.inventory.some((p) => p.id === reward.id)).toBe(true);
-    expect(after.pendingResult).toBe(result);
-  });
-
-  it('rewardPartFromResult es determinista para el mismo seed', () => {
-    expect(rewardPartFromResult(result)).toEqual(rewardPartFromResult(result));
-  });
-
-  it('setPendingResult(null) limpia el result', () => {
-    let state = hydratedState();
-    const reward = rewardPartFromResult(result);
-    state = gameReducer(state, { type: 'applyBattleResult', result, reward, now: T0 });
-    const cleared = gameReducer(state, { type: 'setPendingResult', result: null });
-    expect(cleared.pendingResult).toBeNull();
   });
 });
 

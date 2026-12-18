@@ -1,0 +1,227 @@
+import type { Slot } from '../../../shared';
+import { useRef, useLayoutEffect } from 'react';
+import { PixelArt } from '../../PixelArt';
+import { cardDef, currentThreat, type DuelState, type Fighter, DUEL_SLOTS } from '../../../duelo';
+import { stepInvalid } from '../../../duelo/engine';
+import { SLOT_LABEL, origin } from './labels';
+
+const tags: Record<string, string> = {
+  reaction: 'Reacción',
+  guided: 'Guiado',
+  mobility: 'Movilidad',
+  dodgeable: 'Esquivable',
+  melee: 'Cuerpo a cuerpo',
+};
+
+export function AimLine() {
+  const path = useRef<SVGPathElement>(null);
+  useLayoutEffect(() => {
+    const root = path.current?.closest('.console');
+    if (!root) return;
+    const from = root.querySelector('.socket[aria-pressed=true]');
+    const to = root.querySelector('.spot[aria-pressed=true]');
+    if (!from || !to) return;
+    const draw = () => {
+      const box = root.getBoundingClientRect(),
+        a = from.getBoundingClientRect(),
+        b = to.getBoundingClientRect();
+      const x = a.left + a.width / 2 - box.left,
+        y = a.top - box.top,
+        tx = b.left + b.width / 2 - box.left,
+        ty = b.top + b.height / 2 - box.top;
+      path.current?.setAttribute('d', `M${x} ${y} Q${x} ${ty} ${tx} ${ty}`);
+    };
+    const observer = new ResizeObserver(draw);
+    observer.observe(root);
+    observer.observe(to);
+    root.addEventListener('scroll', draw, true);
+    root.addEventListener('transitionend', draw);
+    draw();
+    return () => {
+      observer.disconnect();
+      root.removeEventListener('scroll', draw, true);
+      root.removeEventListener('transitionend', draw);
+    };
+  }, []);
+  return (
+    <svg className="aim-line" aria-hidden="true">
+      <path ref={path} />
+    </svg>
+  );
+}
+
+export function FighterPanel({
+  fighter: f,
+  side,
+  targetable,
+  onTarget,
+  selectedTarget,
+  after,
+  incoming,
+  projections,
+  guard,
+  drop,
+}: {
+  fighter: Fighter;
+  side: string;
+  targetable: Slot[];
+  onTarget: (s: Slot) => void;
+  selectedTarget: Slot | null;
+  after?: Fighter;
+  incoming: Partial<Record<Slot, number>>;
+  projections: Partial<Record<Slot, number>>;
+  guard?: Slot;
+  drop: (side: string, s: Slot) => void;
+}) {
+  const heat = after?.heat ?? f.heat;
+  return (
+    <div className={'console-panel ' + side}>
+      <div className="identity">
+        <strong>{f.name}</strong>
+        <span>
+          ϟ {f.energy}
+          {after && after.energy !== f.energy ? '→' + after.energy : ''}
+        </span>
+      </div>
+      <details className="thermo">
+        <summary>
+          <PixelArt kind="icon" id="heat" />
+          {f.heat}
+          {heat !== f.heat ? '→' + heat : ''}
+          <span
+            className="gauge"
+            style={{ '--fill': Math.min(100, heat) + '%' } as React.CSSProperties}
+          >
+            <i style={{ width: Math.min(100, heat) + '%' }} />
+            <em style={{ left: Math.min(99, f.heat) + '%' }} />
+          </span>
+          <b>
+            {heat >= 100
+              ? 'Fusión'
+              : heat >= 90
+                ? '+40% !'
+                : heat >= 70
+                  ? '+25%'
+                  : heat >= 40
+                    ? '+10%'
+                    : '0%'}
+          </b>
+        </summary>
+        <div>
+          Calor → daño
+          <br />
+          40 → +10% · 70 → +25%
+          <br />
+          90 → +40% y −5 al cierre
+          <br />
+          100 → fusión, −12 y apagado
+          <br />
+          80–99 → Overclock gratis, +15 calor. {f.fuse && 'Fusible listo.'}
+        </div>
+      </details>
+      {DUEL_SLOTS.map((k) => {
+        const p = f.pieces[k],
+          next = after?.pieces[k],
+          legal = targetable.includes(k),
+          loss = next ? p.hp - next.hp : projections[k];
+        return (
+          <button
+            key={k}
+            aria-disabled={!legal}
+            tabIndex={legal ? 0 : -1}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              drop(side, k);
+            }}
+            className={'part ' + (legal ? 'target-btn ' : '') + (guard === k ? 'opening' : '')}
+            aria-pressed={k === selectedTarget}
+            onClick={() => legal && onTarget(k)}
+          >
+            <span>
+              {SLOT_LABEL[k]}
+              {p.marked ? ' ⊙' : ''}
+              {p.disabledTtl ? ' ⌁' : ''}
+              {p.shield ? ' +' + p.shield : ''}
+            </span>
+            {!!incoming[k] && <b title="Daño anunciado antes de defensa">↓{incoming[k]}</b>}
+            <span
+              className="hp"
+              style={{
+                background:
+                  'linear-gradient(90deg,#17665e ' +
+                  (100 * (next?.hp ?? p.hp)) / p.maxHp +
+                  '%,#b44742 0 ' +
+                  (100 * p.hp) / p.maxHp +
+                  '%,#111126 0)',
+              }}
+            >
+              {p.broken ? 'Rota' : loss ? p.hp + '→' + (p.hp - loss) : p.hp + '/' + p.maxHp}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function IntentionBanner({
+  duel,
+  threat,
+}: {
+  duel: DuelState;
+  threat: ReturnType<typeof currentThreat>;
+}) {
+  const intention = duel.intention;
+  if (duel.phase === 'finished' || duel.phase === 'endRound') return null;
+  if (duel.phase === 'reactionWindow' && threat) {
+    const def = cardDef(threat.cardId);
+    return (
+      <div className="intention-banner intention-banner--threat">
+        <span className="intention-icon">⚠</span>
+        <span className="intention-text">
+          <strong>
+            {origin(threat.source)} · {def.name}
+          </strong>{' '}
+          → {SLOT_LABEL[threat.target ?? 'head']}{' '}
+          {threat.predictedDamage != null && '· ' + threat.predictedDamage + ' daño'}
+          {def.tags.length > 0 && (
+            <em className="tags"> [{def.tags.map((t) => tags[t]).join(', ')}]</em>
+          )}
+        </span>
+      </div>
+    );
+  }
+  if (!intention || intention.steps.length === 0) {
+    return <div className="intention-banner intention-banner--calm">El rival no prepara nada.</div>;
+  }
+  return (
+    <div className="plans">
+      {intention.steps.map((s, i) => (
+        <span key={i} title={origin(s.source)}>
+          <PixelArt id={s.cardId} />
+          {cardDef(s.cardId).name} →{' '}
+          {stepInvalid(duel, s)
+            ? 'Cancelado'
+            : SLOT_LABEL[s.target ?? 'head'] + ' ' + (s.predictedDamage ?? '')}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function LogPanel({ duel }: { duel: DuelState }) {
+  const recent = duel.log.filter((e) => e.text).slice(-8);
+  return (
+    <div className="log-panel">
+      <div className="log-label">Ronda {duel.round}</div>
+      <ul className="log-list">
+        {recent.map((e, i) => (
+          <li key={i} className={`log-line log-line--${e.side}`}>
+            {e.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

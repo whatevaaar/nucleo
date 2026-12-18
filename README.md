@@ -1,50 +1,16 @@
 # NÚCLEO
 
-Slice vertical jugable que fusiona **Medabots** (GBA) + **Tamagotchi**: cría un núcleo de
-IA, arma tu robot con 4 piezas, cuídalo y pelea batallas deterministas (incluidas peleas
-"fantasma" replayables).
+Cría un compañero, equipa cinco piezas y combina sus cartas con un mazo de programas para enfrentarte a los rivales del barrio.
 
-> Estado actual: **Sprint 0 — scaffold/esqueleto**. Sin lógica de juego todavía.
+## Desarrollo
 
-## Documentación
+Con Node 22, instala las dependencias con `npm ci --ignore-scripts` y ejecuta `npm run dev`. Para reproducir la validación de un PR instala Chromium con `npx playwright install --with-deps chromium` y ejecuta `npm run check`. Incluye Vitest, TypeScript, el build y las pruebas de navegador sobre ese build.
 
-La fuente de verdad del diseño y las restricciones duras vive en **[`./docs/`](./docs/)**:
+## Arquitectura
 
-- [`docs/BUILD_SPEC.md`](./docs/BUILD_SPEC.md) — concepto, modelo de datos, reglas de combate
-  y crianza, criterios de aceptación.
+- [App](src/app/README.md) conecta las cuatro pantallas con el estado de la partida.
+- [Duelo](src/duelo/index.ts) resuelve cartas, reacciones, intenciones y roturas con una semilla y una secuencia de órdenes.
+- [Núcleo](src/nucleo) y [crianza](src/crianza) gestionan nacimiento, afinidades y cuidados.
+- [Persistencia](src/persistence) guarda la partida en IndexedDB, incluido el duelo en curso.
 
-## Stack
-
-- **Vite + React 19 + TypeScript** (plantilla `react-swc-ts`).
-- **Canvas2D** para el render del combate.
-- **PWA-ready** (`public/manifest.webmanifest`); service worker completo pendiente.
-- **IndexedDB** (vía `idb`) para persistencia local-first, aislada tras `SaveRepository`.
-- **Vitest** para tests (incluido el test de determinismo del RNG).
-
-## Arquitectura (Screaming Architecture)
-
-Carpetas por dominio en `src/`:
-
-| Carpeta         | Responsabilidad                                                        |
-| --------------- | --------------------------------------------------------------------- |
-| `nucleo/`       | Nacimiento, hatching, atributos, afinidades del núcleo *(stub)*       |
-| `taller/`       | Inventario de piezas, build-a-bot, skin procedural *(stub)*          |
-| `crianza/`      | Cuidado, decaimiento de energía, penalización suave *(stub)*         |
-| `combate/`      | Motor determinista, resolución, medaforce, IA, fantasmas *(stub)*    |
-| `render/`       | Renderers Canvas2D, compositor de piezas pixel *(stub)*             |
-| `persistence/`  | Save/load IndexedDB tras `SaveRepository` *(real)*                   |
-| `app/`          | Shell de UI, routing, 5 pantallas *(placeholders)*                   |
-| `shared/`       | RNG seedeado, loop de timestep fijo, tipos core *(real)*             |
-
-Reglas duras (ver `BUILD_SPEC.md`): sim pura y determinista separada del render, RNG
-seedeado (mulberry32), timestep fijo a 60 ticks/s, persistencia local-first.
-
-## Comandos
-
-```bash
-npm install      # instalar dependencias
-npm run dev      # servidor de desarrollo (Vite)
-npm run build    # build de producción
-npm test         # correr tests (Vitest)
-npm run typecheck
-```
+Consulta el [plan por fases](docs/FASES.md). Las especificaciones iniciales de combate por ciclos y fantasmas se conservan como antecedentes del prototipo.

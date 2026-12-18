@@ -14,7 +14,6 @@ export {
   gameReducer,
   bootstrapNewGame,
   loadWithDecayAndHatching,
-  rewardPartFromResult,
   primaryNucleo,
   currentBot,
   hatchRemainingMs,
@@ -23,35 +22,3 @@ export {
   NEW_GAME_HATCH_DELAY_MS,
 } from './gameState';
 export type { GameState, GameAction } from './gameState';
-
-// Combate en vivo (S3-3): helpers puros + controlador de la pantalla de batalla.
-export {
-  makeOpponent,
-  makeOpponentFromPreset,
-  attackInputFor,
-  buildBattleResult,
-  OPPONENT_PRESETS,
-} from './opponents';
-export type { Opponent, OpponentPreset } from './opponents';
-export { useBattleController } from './useBattleController';
-export type {
-  BattleController,
-  BattleView,
-  AbilityView,
-  UseBattleControllerArgs,
-} from './useBattleController';
-
-// Sistema de fantasmas (S4-1): snapshots serializables + replay determinista.
-export {
-  makeGhost,
-  sampleGhosts,
-  SAMPLE_GHOSTS,
-  toGhostSnapshot,
-  fromGhostSnapshot,
-  isGhostSnapshot,
-  ghostAsOpponent,
-  replayGhostBattle,
-  verifyGhostReplay,
-  battleResultsEqual,
-} from './ghosts';
-export type { GhostSnapshot } from './ghosts';

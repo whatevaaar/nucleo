@@ -124,11 +124,24 @@ try {
       ),
       'scroll ' + width,
     );
+    const energy = p.locator('.player .identity span');
+    assert.match(await energy.textContent(), /ϟ\s*2$/);
+    for (const remaining of [1, 0]) {
+      await click('Pulso básico');
+      await p.locator('.enemy .part').first().click();
+      await click('Confirmar');
+      assert.ok((await energy.textContent()).endsWith(String(remaining)));
+    }
+    const pulse = p.getByRole('button', { name: /Pulso básico/i });
+    assert.ok(await pulse.isDisabled());
+    assert.match(await pulse.getAttribute('aria-label'), /Falta energía/);
     await click('Pasar turno');
     while (await p.locator('.reaction-bar').count()) await click('Dejar pasar');
     await fits('.keep-bar .btn--primary');
     await click('Cerrar ronda');
     await fits('.arena-controls button');
+    assert.ok(await pulse.isEnabled());
+    assert.match(await energy.textContent(), /ϟ\s*3$/);
     assert.deepEqual(errors, []);
     console.log('OK', width, height);
     await p.close();

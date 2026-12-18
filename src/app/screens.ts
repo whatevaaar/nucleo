@@ -1,12 +1,8 @@
-// Definición de las 5 pantallas del slice (routing simple en memoria, sin librería).
-
 export type ScreenId =
   | 'incubadora'
   | 'taller'
   | 'crianza'
-  | 'arena'
-  | 'combate'
-  | 'resultado';
+  | 'arena';
 
 export interface ScreenMeta {
   id: ScreenId;
@@ -19,5 +15,4 @@ export const SCREENS: ScreenMeta[] = [
   { id: 'taller', label: 'Taller' },
   { id: 'crianza', label: 'Crianza' },
   { id: 'arena', label: 'Arena' },
-  { id: 'resultado', label: 'Resultado' },
 ];

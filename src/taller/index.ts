@@ -1,6 +1,6 @@
 // taller/ — API pública del dominio TALLER.
 // Inventario de piezas, fábrica determinista de piezas, skin procedural y build-a-bot.
-// Sin UI, sin render: solo lógica/datos puros. Consumible por app/ y combate/.
+// Sin UI, sin render: solo lógica/datos puros. Consumible por app/.
 
 // --- Catálogo de arquetipos de piezas (diseñado a mano) ---
 export {
