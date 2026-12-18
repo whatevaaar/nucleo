@@ -10,7 +10,9 @@ import {
   validDeck,
 } from '../duelo/programs';
 import { useGameActions, useGameStore } from './GameStore';
-import { PixelArt } from './PixelArt';
+import { Cartridge, category } from './Cartridge';
+import { playerLoadout } from './gameState';
+import { cardDef } from '../duelo';
 import './decks.css';
 export function Decks() {
   const { state } = useGameStore();
@@ -20,6 +22,20 @@ export function Decks() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, set] = useState(active);
   const [family, filter] = useState('');
+  const [mine, showMine] = useState(false);
+  const [cost, price] = useState('');
+  const [kind, type] = useState('');
+  const [part, selectPart] = useState('');
+  const equipment = state.save ? Object.values(playerLoadout(state.save)) : [];
+  const total = [...equipment.flatMap((m) => m.cards), ...draft.cards];
+  const available = programs.filter(
+    (p) =>
+      (!family || p.family === family) &&
+      l.collection.includes(p.id) &&
+      (!cost || String(p.cost) === cost) &&
+      (!kind || category(p.id) === kind),
+  );
+  const [detail, zoom] = useState('');
   const existing = l.decks.some((d) => d.name === draft.name.trim());
   return (
     <>
@@ -27,15 +43,21 @@ export function Decks() {
         className="deck-open"
         onClick={() => {
           set(active);
+          showMine(false);
+          filter('');
+          price('');
+          type('');
+          selectPart('');
+          zoom('');
           dialog.current?.showModal();
         }}
       >
         Mazos · {active.name} ▸
       </button>
-      <dialog className="deck-book" ref={dialog}>
+      <dialog className="deck-book binder" aria-label="Mis mazos" ref={dialog}>
         <div className="deck-tools">
           <button onClick={() => dialog.current?.close()}>Cerrar ×</button>
-          <strong>Mis mazos · {l.collection.length} cartas</strong>
+          <strong>Mis mazos</strong>
           <select
             aria-label="Cargar mazo"
             value={l.decks.find((d) => d.name === draft.name)?.name ?? ''}
@@ -72,52 +94,144 @@ export function Decks() {
             {existing ? 'Actualizar y usar' : 'Guardar y usar'}
           </button>
         </div>
-        <p>
-          15 de equipo + {draft.cards.length}/{LIMIT} programas · Máximo 2 copias. Cambia el nombre
-          para guardar una copia.
-        </p>
-        <div className="deck-tools">
-          {draft.cards.map((id, i) => (
-            <button
-              key={i}
-              onClick={() => set({ ...draft, cards: draft.cards.filter((_, j) => j !== i) })}
-            >
-              {catalog[id].name} ×
-            </button>
-          ))}
+
+        <div className="tabs deck-tools">
+          <button aria-pressed={!mine} onClick={() => showMine(false)}>
+            Colección · {l.collection.length}
+          </button>
+          <button aria-pressed={mine} onClick={() => showMine(true)}>
+            Mi mazo · {draft.cards.length}/{LIMIT}
+          </button>
+          <b>
+            {total.length} cartas · {draft.cards.length}/{LIMIT} programas
+          </b>
         </div>
-        <hr />
-        <div className="deck-tools">
-          {['', ...families].map((f) => (
-            <button key={f} aria-pressed={family === f} onClick={() => filter(f)}>
-              {f || 'Todas'}
-            </button>
-          ))}
-        </div>
-        <div className="program-grid">
-          {programs
-            .filter((p) => (!family || p.family === family) && l.collection.includes(p.id))
-            .map((p) => {
-              const used = count(draft.cards, p.id),
-                owned = count(l.collection, p.id);
-              return (
-                <button
-                  key={p.id}
-                  disabled={draft.cards.length >= LIMIT || used >= Math.min(2, owned)}
-                  onClick={() => set({ ...draft, cards: [...draft.cards, p.id] })}
-                >
-                  <small>
-                    {p.family} {p.rare ? '★' : ''} · {used}/{owned}
-                  </small>
-                  <PixelArt id={p.id} />
-                  <strong>
-                    {p.cost}⚡ {p.name}
-                  </strong>
-                  <span>{p.text}</span>
+        <div className={'sheets ' + (mine ? 'mine' : '')}>
+          <section className="collection">
+            <div className="deck-tools">
+              {['', ...families].map((f) => (
+                <button key={f} aria-pressed={family === f} onClick={() => filter(f)}>
+                  {f || 'Todas'}
                 </button>
+              ))}
+              <select aria-label="Coste" value={cost} onChange={(e) => price(e.target.value)}>
+                <option value="">Coste</option>
+                {[0, 1, 2, 3].map((n) => (
+                  <option value={n} key={n}>
+                    {n} ϟ
+                  </option>
+                ))}
+              </select>
+              <select aria-label="Tipo" value={kind} onChange={(e) => type(e.target.value)}>
+                <option value="">Tipo</option>
+                {['Ataque', 'Apoyo', 'Defensa'].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </div>
+            {!available.length && <p>Sin cartas con esos filtros.</p>}
+            <div className="program-grid">
+              {available.map((p) => {
+                const used = count(draft.cards, p.id),
+                  owned = count(l.collection, p.id);
+                const full = draft.cards.length >= LIMIT,
+                  limit = used >= Math.min(2, owned);
+                return (
+                  <article key={p.id}>
+                    <button
+                      className="add"
+                      disabled={full || limit}
+                      onClick={() => {
+                        set({ ...draft, cards: [...draft.cards, p.id] });
+                        if (draft.cards.length === LIMIT - 1) showMine(true);
+                      }}
+                    >
+                      {limit ? 'En mazo' : full ? 'Mazo lleno' : '+ Añadir'} · {used}/{owned}
+                    </button>
+                    <button
+                      className="inspect"
+                      aria-label={'Ver ' + p.name}
+                      onClick={() => zoom(p.id)}
+                    >
+                      <Cartridge id={p.id} />
+                    </button>
+                    <span>{p.text}</span>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+          <section className="selection">
+            <strong>
+              Programas · {draft.cards.length}/{LIMIT}
+            </strong>
+            <p>Hasta dos copias. Cambia el nombre para guardar una copia.</p>
+            {draft.cards.map((id, i) => (
+              <button
+                className="remove"
+                key={i}
+                aria-label={catalog[id].name + ' ×'}
+                onClick={() => {
+                  set({ ...draft, cards: draft.cards.filter((_, j) => j !== i) });
+                  showMine(false);
+                }}
+              >
+                <span>
+                  <Cartridge id={id} />
+                </span>
+                <span>
+                  {catalog[id].name}
+                  <small>{catalog[id].text}</small>
+                </span>
+                ×
+              </button>
+            ))}
+            <h4>Coste de energía · {total.length} cartas</h4>
+            {[0, 1, 2, 3].map((n) => {
+              const num = total.filter((id) => cardDef(id).cost === n).length;
+              return (
+                <div key={n} className="curve">
+                  {n}ϟ <meter min="0" max={total.length} value={num} />
+                  {num}
+                </div>
               );
             })}
+            <p>
+              {families
+                .map((f) => f + ' ×' + draft.cards.filter((id) => catalog[id].family === f).length)
+                .join(' · ')}
+            </p>
+            <strong>Equipo · {equipment.length * 3} fijas</strong>
+            <div className="deck-tools">
+              <select aria-label="Pieza" value={part} onChange={(e) => selectPart(e.target.value)}>
+                <option value="">Todas las piezas</option>
+                {equipment.map((m, i) => (
+                  <option key={i} value={i}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {equipment.map((m, i) =>
+              !part || String(i) === part ? (
+                <p key={i}>
+                  {m.name}
+                  <br />
+                  {m.cards.map((id) => cardDef(id).name).join(' · ')}
+                </p>
+              ) : null,
+            )}
+          </section>
         </div>
+        {detail && (
+          <button className="magnify" onClick={() => zoom('')}>
+            <span>
+              <Cartridge id={detail} />
+            </span>
+            {cardDef(detail).text}
+            <b>Cerrar ×</b>
+          </button>
+        )}
       </dialog>
     </>
   );

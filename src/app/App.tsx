@@ -6,6 +6,7 @@ import { CareScreen } from './screens/CareScreen';
 import { ArenaScreen } from './screens/ArenaScreen';
 import './barrio.css';
 import './pixel.css';
+import './console.css';
 
 export function App() {
   return (

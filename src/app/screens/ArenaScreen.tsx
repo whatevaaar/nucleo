@@ -1,3 +1,6 @@
+import { Cartridge, expression } from '../Cartridge';
+import { catalog } from '../../duelo/programs';
+import { useRef, useLayoutEffect } from 'react';
 import { Signal } from '../Signal';
 import { guardSource, GUARD_REDUCTION } from '../../duelo/guard';
 import { PixelArt } from '../PixelArt';
@@ -43,14 +46,6 @@ const tags: Record<string, string> = {
   dodgeable: 'Esquivable',
   melee: 'Cuerpo a cuerpo',
 };
-/** Banda de calor → clase de color (verde/ámbar/rojo/apagado). */
-function heatBand(heat: number): string {
-  if (heat >= 100) return 'heat--over';
-  if (heat >= 70) return 'heat--danger';
-  if (heat >= 40) return 'heat--warm';
-  return 'heat--cool';
-}
-
 export function ArenaScreen() {
   const { state } = useGameStore();
   const actions = useGameActions();
@@ -59,6 +54,12 @@ export function ArenaScreen() {
   const duel = state.save?.arena;
   const rival = rivalById(duel?.b.botId ?? '');
   const rewardClaimed = state.save?.reward;
+  const [fast, speed] = useState(false);
+  const [boost, setBoost] = useState(false);
+  const [inspect, look] = useState('');
+  const [magnified, enlarge] = useState<CardInstance | null>(null);
+  const [motion, animate] = useState({ n: 0, id: '', type: '' });
+  const dragged = useRef('');
   const [leaving, askLeave] = useState(false);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<Slot | null>(null);
@@ -76,17 +77,17 @@ export function ArenaScreen() {
     if (!duel || !selectedCard) return null;
     if (needsTarget && !selectedTarget) return null;
     return {
-      kind: canPlayCard(duel, selectedCard.uid).ok ? 'play' : 'overclock',
+      kind: !boost && canPlayCard(duel, selectedCard.uid).ok ? 'play' : 'overclock',
       side: 'a',
       uid: selectedCard.uid,
       target: selectedTarget ?? undefined,
     };
-  }, [duel, selectedCard, needsTarget, selectedTarget]);
+  }, [duel, selectedCard, needsTarget, selectedTarget, boost]);
 
   const preview = useMemo(() => {
     if (!duel || !previewInput) return null;
     const after = applyInput(duel, previewInput);
-    return summarize(duel, after);
+    return { ...summarize(duel, after), after };
   }, [duel, previewInput]);
 
   const rewardChoices = state.save ? prizes(state.save).cards : [];
@@ -110,6 +111,32 @@ export function ArenaScreen() {
   const reactions = reacting ? legalReactions(duel) : [];
 
   const dispatch = (input: DuelInput) => {
+    const id = selectedCard?.cardId;
+    const next = input === previewInput && preview ? preview.after : applyInput(duel, input);
+    const shuffled = next.a.deck.length > duel.a.deck.length && duel.a.discard.length > 0;
+    const broken = SLOT_ORDER.some((k) =>
+      (['a', 'b'] as const).some(
+        (side) => !duel[side].pieces[k].broken && next[side].pieces[k].broken,
+      ),
+    );
+    animate((m) => ({
+      n: m.n + 1,
+      id: id || '',
+      type: broken
+        ? 'break'
+        : shuffled
+          ? 'shuffle'
+          : input.kind === 'keep'
+            ? 'discard'
+            : id && cardDef(id).exhaust
+              ? 'vanish'
+              : id
+                ? 'launch'
+                : '',
+    }));
+    setBoost(false);
+    look('');
+    enlarge(null);
     actions.dispatch({ type: 'move', input, now: Date.now() });
     setSelectedUid(null);
     setSelectedTarget(null);
@@ -123,58 +150,130 @@ export function ArenaScreen() {
 
   const overclockReady = myTurn && !duel.a.overclockUsed && duel.a.heat >= 80 && duel.a.heat <= 99;
 
+  const choose = (uid: string, target: Slot | null = null) => {
+    setBoost(false);
+    setSelectedUid(uid === selectedUid && !target ? null : uid);
+    setSelectedTarget(target);
+  };
+  const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
+  const forecast = preview?.after;
+  const predictions: Partial<Record<Slot, number>> = {};
+  if (selectedCard && needsTarget && !selfTarget && cardDef(selectedCard.cardId).effect?.damage) {
+    for (const target of legal) {
+      const next = applyInput(duel, {
+        kind: boost || !canPlayCard(duel, selectedCard.uid).ok ? 'overclock' : 'play',
+        uid: selectedCard.uid,
+        side: 'a',
+        target,
+      });
+      predictions[target] = duel.b.pieces[target].hp - next.b.pieces[target].hp;
+    }
+  }
+  const incoming: Partial<Record<Slot, number>> = {};
+  for (const step of duel.intention?.steps ?? []) {
+    if (step.target && step.predictedDamage && !stepInvalid(duel, step) && myTurn)
+      incoming[step.target] = (incoming[step.target] ?? 0) + step.predictedDamage;
+  }
+  const alert =
+    duel.a.overheatedThisRound ||
+    (forecast?.a.heat ?? duel.a.heat) >= 90 ||
+    SLOT_ORDER.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
+  const combo = selectedCard && catalog[selectedCard.cardId]?.family;
+  const mood =
+    finished && duel.winner === 'a'
+      ? 'joy'
+      : alert
+        ? 'alert'
+        : combo &&
+            duel.a.hand.some((c) => c.uid !== selectedUid && catalog[c.cardId]?.family === combo)
+          ? 'joy'
+          : selectedCard || inspect
+            ? 'look'
+            : null;
+  const drop = (side: string, k: Slot) => {
+    const uid = dragged.current,
+      c = playableHand(duel.a).find((x) => x.uid === uid);
+    if (
+      c &&
+      !!cardDef(c.cardId).selfTarget === (side === 'player') &&
+      legalTargets(duel, uid).includes(k)
+    )
+      choose(uid, k);
+    dragged.current = '';
+  };
   return (
-    <section className="screen arena">
-      <details className="piles">
-        <summary>
-          Robo {duel.a.deck.length} · Cementerio {duel.a.discard.length} · Exilio{' '}
-          {duel.a.exile?.length ?? 0} ▾
-        </summary>
-        El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
-        {[
-          ['Robo (sin orden)', duel.a.deck],
-          ['Cementerio', duel.a.discard],
-          ['Exilio', duel.a.exile ?? []],
-        ].map(([title, pile]) => (
-          <p key={String(title)}>
-            {String(title)} ·{' '}
-            {(pile as CardInstance[])
-              .map((c) => cardDef(c.cardId).name)
-              .sort()
-              .join(' · ') || '—'}
-          </p>
-        ))}
-        Calor 40 / 70 / 90 → +10 / 25 / 40% de daño. Desde 90 pierdes 5 al cierre. A 100, fusión
-        inmediata (−12 y apagado). {duel.a.fuse && 'Fusible listo.'}
-      </details>
+    <section className={'screen arena console' + (fast ? ' fast' : '')}>
+      {selectedTarget && selectedCard && <AimLine key={selectedCard.uid + selectedTarget} />}
+      {magnified && (
+        <div className="lens">
+          <span>
+            <Cartridge
+              id={magnified.cardId}
+              source={origin(magnified.source)}
+              cost={effectiveCost(duel.a, magnified.cardId)}
+            />
+          </span>
+          {cardDef(magnified.cardId).text}
+        </div>
+      )}
+      <div className="rail">
+        <button
+          onClick={() => speed(!fast)}
+          aria-label="Animaciones rápidas"
+          title="Velocidad de animación"
+          aria-pressed={fast}
+        >
+          {fast ? '2×' : '1×'}
+        </button>
+        <details className="piles">
+          <summary>
+            Robo {duel.a.deck.length} · Cementerio {duel.a.discard.length} · Exilio{' '}
+            {duel.a.exile?.length ?? 0} ▾
+          </summary>
+          El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
+          {[
+            ['Robo (sin orden)', duel.a.deck],
+            ['Cementerio', duel.a.discard],
+            ['Exilio', duel.a.exile ?? []],
+          ].map(([title, pile]) => (
+            <p key={String(title)}>
+              {String(title)} ·{' '}
+              {(pile as CardInstance[])
+                .map((c) => cardDef(c.cardId).name)
+                .sort()
+                .join(' · ') || '—'}
+            </p>
+          ))}
+          <LogPanel duel={duel} />
+        </details>
+        <span>R{duel.round}</span>
+        <Signal
+          duel={duel}
+          onCall={(uid) => {
+            dispatch({ kind: 'signal', side: 'a', uid });
+            if (canPlayCard(applyInput(duel, { kind: 'signal', side: 'a', uid }), uid).ok)
+              setSelectedUid(uid);
+          }}
+        />
+        {!finished && <button onClick={() => askLeave(!leaving)}>Salir</button>}
+      </div>
       <div className={'match' + (guard ? ' guarded' : '')}>
         <div className="hud">
-          <FighterPanel
-            fighter={duel.a}
-            side="player"
-            targetable={selfTarget && needsTarget ? legalTargets(duel, selectedUid ?? '') : []}
-            onTarget={setSelectedTarget}
-            selectedTarget={selfTarget ? selectedTarget : null}
-          />
-          <div className="round">
-            RONDA {duel.round}
-            <Signal
-              duel={duel}
-              onCall={(uid) => {
-                dispatch({ kind: 'signal', side: 'a', uid });
-                if (canPlayCard(applyInput(duel, { kind: 'signal', side: 'a', uid }), uid).ok)
-                  setSelectedUid(uid);
-              }}
+          {(['a', 'b'] as const).map((side) => (
+            <FighterPanel
+              key={side}
+              fighter={duel[side]}
+              side={side === 'a' ? 'player' : 'enemy'}
+              after={forecast?.[side]}
+              incoming={side === 'a' ? incoming : {}}
+              projections={side === 'b' ? predictions : {}}
+              guard={side === 'b' ? guard : undefined}
+              drop={drop}
+              targetable={(side === 'a') === selfTarget ? legal : []}
+              onTarget={setSelectedTarget}
+              selectedTarget={(side === 'a') === selfTarget ? selectedTarget : null}
             />
-            {!finished && <button onClick={() => askLeave(!leaving)}>Salir</button>}
-          </div>
-          <FighterPanel
-            fighter={duel.b}
-            side="enemy"
-            targetable={!selfTarget && needsTarget ? legalTargets(duel, selectedUid ?? '') : []}
-            onTarget={setSelectedTarget}
-            selectedTarget={!selfTarget ? selectedTarget : null}
-          />
+          ))}
         </div>
         {leaving && !finished && (
           <div className="quit">
@@ -186,23 +285,31 @@ export function ArenaScreen() {
           </div>
         )}
         <IntentionBanner duel={duel} threat={threat} />
-        {guard && (
-          <div className="guard-tip">
-            <b>Cabeza protegida · −{GUARD_REDUCTION} al primer golpe de coste 2</b>
-            <br />
-            Daña{' '}
-            {guard === 'legs'
-              ? 'las piernas'
-              : guard === 'leftArm'
-                ? 'el brazo izquierdo'
-                : 'el brazo derecho'}{' '}
-            para marcar la cabeza. Pulso básico no cuenta.
-          </div>
-        )}
-        <div className="ring">
+        <div className={alert ? 'ring danger' : 'ring'}>
+          {guard && (
+            <span className="guard-tip">
+              Golpea {SLOT_LABEL[guard]} para abrir la guardia · Cabeza −{GUARD_REDUCTION} al primer
+              golpe de coste 2
+            </span>
+          )}
+          {motion.type && (
+            <span key={motion.n} className={'motion ' + motion.type}>
+              {motion.type === 'break'
+                ? '✦ ROTURA ✦'
+                : motion.type === 'shuffle'
+                  ? '↻ Barajar'
+                  : motion.type === 'discard'
+                    ? '↗ Cementerio'
+                    : motion.id && <PixelArt id={motion.id} />}
+            </span>
+          )}
           {[duel.a, duel.b].map((f, i) => (
             <div
-              className={'fighter ' + (impact?.side === f.side ? 'swing' : impact ? 'recoil' : '')}
+              className={
+                'fighter ' +
+                (legal.length && !!i !== selfTarget ? 'aim ' : '') +
+                (impact?.side === f.side ? 'swing' : impact ? 'recoil' : '')
+              }
               key={f.botId + ':' + hitIndex}
             >
               {impact && impact.side !== f.side && impact.damage != null && (
@@ -210,11 +317,16 @@ export function ArenaScreen() {
                   −{impact.damage}
                 </b>
               )}
+              {!i && mood && (
+                <span className="face" key={mood + selectedUid}>
+                  {expression(nucleo.medal, mood)}
+                </span>
+              )}
               <Riko
                 name={f.name}
                 seed={i ? 0 : nucleo.seed}
                 enemy={!!i}
-                happy={finished && duel.winner === f.side}
+                happy={(finished && duel.winner === f.side) || (!i && mood === 'joy')}
                 parts={{
                   head: f.pieces.head.modelId,
                   torso: f.pieces.torso.modelId,
@@ -224,45 +336,70 @@ export function ArenaScreen() {
                 }}
                 damage={SLOT_ORDER.filter((s) => f.pieces[s].broken)}
               />
+              {legal.length > 0 &&
+                !!i !== selfTarget &&
+                legal.map((k) => (
+                  <button
+                    key={k}
+                    className={'spot ' + k}
+                    aria-label={'Apuntar a ' + SLOT_LABEL[k]}
+                    aria-pressed={k === selectedTarget}
+                    onClick={() => setSelectedTarget(k)}
+                  >
+                    {k === selectedTarget ? '◎' : '+'}
+                  </button>
+                ))}
             </div>
           ))}
         </div>
       </div>
-      {myTurn && selectedCard && (
-        <div className="chosen">
-          <PixelArt id={selectedCard.cardId} />
-          {cardDef(selectedCard.cardId).name} · {cardDef(selectedCard.cardId).text}
-          {needsTarget && !selectedTarget && (
-            <button onClick={() => setSelectedUid(null)}>Cancelar</button>
+      {myTurn && (
+        <div className="dock" aria-live="polite">
+          {selectedCard ? (
+            <>
+              <div className="brief">
+                <PixelArt id={selectedCard.cardId} />
+                <div>
+                  <strong>{cardDef(selectedCard.cardId).name}</strong> ·{' '}
+                  {cardDef(selectedCard.cardId).text}
+                  {needsTarget && !selectedTarget && (
+                    <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.</b>
+                  )}
+                  {preview && <div className="preview-list">{preview.lines.join(' · ')}</div>}
+                </div>
+              </div>
+              <div className="decision">
+                <button onClick={() => choose(selectedCard.uid)}>Cancelar</button>
+                {overclockReady && cardDef(selectedCard.cardId).cost <= 2 && (
+                  <button
+                    className="boost"
+                    disabled={!canPlayCard(duel, selectedCard.uid).ok}
+                    aria-pressed={boost || previewInput?.kind === 'overclock'}
+                    onClick={() => setBoost(!boost)}
+                  >
+                    Overclock · +15
+                  </button>
+                )}
+                {preview && (
+                  <button className="confirm" onClick={confirmPlay}>
+                    Confirmar ·{' '}
+                    {previewInput?.kind === 'overclock'
+                      ? 0
+                      : effectiveCost(duel.a, selectedCard.cardId)}
+                    ϟ
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <span className="hint">
+              {inspect
+                ? cardDef(inspect).text
+                : 'Elige una carta' + (overclockReady ? ' · Overclock disponible' : '')}
+            </span>
           )}
         </div>
       )}
-      {/* --- Objetivos enemigos (cuando la carta apunta al rival) --- */}
-      {myTurn && needsTarget && selectedCard && (
-        <TargetRow
-          guard={selfTarget ? undefined : guard}
-          fighter={selfTarget ? duel.a : duel.b}
-          legal={legalTargets(duel, selectedCard.uid)}
-          selected={selectedTarget}
-          onPick={setSelectedTarget}
-          label={`Objetivo de ${cardDef(selectedCard.cardId).name}`}
-        />
-      )}
-
-      {/* --- Previsualización --- */}
-      {preview && selectedCard && (
-        <PreviewPanel
-          card={selectedCard}
-          cost={previewInput?.kind === 'overclock' ? 0 : effectiveCost(duel.a, selectedCard.cardId)}
-          preview={preview}
-          onConfirm={previewInput?.kind === 'overclock' ? undefined : confirmPlay}
-          onCancel={() => {
-            setSelectedUid(null);
-            setSelectedTarget(null);
-          }}
-        />
-      )}
-
       {/* --- Resultado + recompensa (§7: elegir 1 de 3) --- */}
       {finished && (
         <div className="arena-result card" role="status">
@@ -299,11 +436,8 @@ export function ArenaScreen() {
                       actions.dispatch({ type: 'claim', model: m.id, now: Date.now() });
                     }}
                   >
-                    <PixelArt id={m.id} />
-                    <strong>{m.name}</strong>
-                    <span className="reward-cards-list">
-                      {m.family} {m.rare ? '★' : ''} · {m.cost}⚡ · {m.text}
-                    </span>
+                    <Cartridge id={m.id} />
+                    <span>{m.text}</span>
                   </button>
                 ))}
               </div>
@@ -378,45 +512,29 @@ export function ArenaScreen() {
         <Hand
           duel={duel}
           selectedUid={selectedUid}
-          onSelect={(uid) => {
-            setSelectedUid(uid === selectedUid ? null : uid);
-            setSelectedTarget(null);
+          onSelect={choose}
+          enlarge={enlarge}
+          onInspect={look}
+          onDrag={(uid) => {
+            dragged.current = uid;
           }}
+          family={combo || undefined}
         />
       )}
-
       {/* --- Controles --- */}
       {myTurn && (
         <div className="arena-controls">
-          {overclockReady && preview && selectedCard && cardDef(selectedCard.cardId).cost <= 2 && (
+          {!selectedCard && (
             <button
               type="button"
-              className="btn btn--overclock"
-              onClick={() =>
-                dispatch({
-                  kind: 'overclock',
-                  side: 'a',
-                  uid: selectedCard.uid,
-                  target: selectedTarget ?? undefined,
-                })
-              }
+              className="btn btn--primary"
+              onClick={() => dispatch({ kind: 'pass', side: 'a' })}
             >
-              <PixelArt kind="icon" id="energy" /> Overclock ({cardDef(selectedCard.cardId).name}{' '}
-              gratis, +15 calor)
+              Pasar turno ▸
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => dispatch({ kind: 'pass', side: 'a' })}
-          >
-            Pasar turno ▸
-          </button>
         </div>
       )}
-
-      {/* --- Registro causal (última ronda) --- */}
-      <LogPanel duel={duel} />
     </section>
   );
 }
@@ -425,91 +543,156 @@ export function ArenaScreen() {
 // Sub-componentes
 // ---------------------------------------------------------------------------
 
+function AimLine() {
+  const path = useRef<SVGPathElement>(null);
+  useLayoutEffect(() => {
+    const root = path.current?.closest('.console');
+    if (!root) return;
+    const from = root.querySelector('.socket[aria-pressed=true]');
+    const to = root.querySelector('.spot[aria-pressed=true]');
+    if (!from || !to) return;
+    const draw = () => {
+      const box = root.getBoundingClientRect(),
+        a = from.getBoundingClientRect(),
+        b = to.getBoundingClientRect();
+      const x = a.left + a.width / 2 - box.left,
+        y = a.top - box.top,
+        tx = b.left + b.width / 2 - box.left,
+        ty = b.top + b.height / 2 - box.top;
+      path.current?.setAttribute('d', `M${x} ${y} Q${x} ${ty} ${tx} ${ty}`);
+    };
+    const observer = new ResizeObserver(draw);
+    observer.observe(root);
+    observer.observe(to);
+    root.addEventListener('scroll', draw, true);
+    root.addEventListener('transitionend', draw);
+    draw();
+    return () => {
+      observer.disconnect();
+      root.removeEventListener('scroll', draw, true);
+      root.removeEventListener('transitionend', draw);
+    };
+  }, []);
+  return (
+    <svg className="aim-line" aria-hidden="true">
+      <path ref={path} />
+    </svg>
+  );
+}
 function FighterPanel({
-  fighter,
+  fighter: f,
   side,
-
-  targetable = [],
+  targetable,
   onTarget,
   selectedTarget,
+  after,
+  incoming,
+  projections,
+  guard,
+  drop,
 }: {
   fighter: Fighter;
-  side: 'enemy' | 'player';
-
-  targetable?: Slot[];
-  onTarget?: (slot: Slot) => void;
-  selectedTarget?: Slot | null;
+  side: string;
+  targetable: Slot[];
+  onTarget: (s: Slot) => void;
+  selectedTarget: Slot | null;
+  after?: Fighter;
+  incoming: Partial<Record<Slot, number>>;
+  projections: Partial<Record<Slot, number>>;
+  guard?: Slot;
+  drop: (side: string, s: Slot) => void;
 }) {
+  const heat = after?.heat ?? f.heat;
   return (
-    <div className={`fighter-panel fighter-panel--${side}`}>
-      <div className="fighter-stage">
-        <div className="fighter-meta">
-          <div className="fighter-name">{fighter.name}</div>
-          <Meters heat={fighter.heat} energy={fighter.energy} />
-        </div>
-      </div>
-      <div className="piece-rows">
-        {SLOT_ORDER.map((slot) => {
-          const p = fighter.pieces[slot];
-          const isTargetable = targetable.includes(slot);
-          return (
-            <button
-              key={slot}
-              type="button"
-              className={`piece-row${p.broken ? ' piece-row--broken' : ''}${isTargetable ? ' piece-row--targetable' : ''}${selectedTarget === slot ? ' piece-row--selected' : ''}`}
-              disabled={!isTargetable}
-              onClick={() => isTargetable && onTarget?.(slot)}
-            >
-              <span className="piece-label">
-                {slot === 'head' ? '◆ ' : ''}
-                {SLOT_LABEL[slot]}
-                {p.marked ? ' ⊙' : ''}
-                {p.disabledTtl > 0 ? ' ⌁' : ''}
-                {p.shield > 0 ? ` 🛡${p.shield}` : ''}
-              </span>
-              <span className="piece-hpbar">
-                <span
-                  className="piece-hpfill"
-                  style={{ width: `${Math.max(0, (p.hp / p.maxHp) * 100)}%` }}
-                />
-                <span className="piece-hpnum">{p.broken ? 'ROTA' : `${p.hp}/${p.maxHp}`}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Meters({ heat, energy }: { heat: number; energy: number }) {
-  return (
-    <div className="meters">
-      <div className="meter meter--heat" title={`Calor ${heat}`}>
-        <span className="meter-label">
-          <PixelArt kind="icon" id="heat" /> {heat}
+    <div className={'console-panel ' + side}>
+      <div className="identity">
+        <strong>{f.name}</strong>
+        <span>
+          ϟ {f.energy}
+          {after && after.energy !== f.energy ? '→' + after.energy : ''}
         </span>
-        <span className="meter-track">
+      </div>
+      <details className="thermo">
+        <summary>
+          <PixelArt kind="icon" id="heat" />
+          {f.heat}
+          {heat !== f.heat ? '→' + heat : ''}
           <span
-            className={`meter-fill ${heatBand(heat)}`}
-            style={{ width: `${Math.min(100, heat)}%` }}
-          />
-        </span>
-      </div>
-      <div className="meter meter--energy" title={`Energía ${energy}`}>
-        <span className="meter-label">
-          <PixelArt kind="icon" id="energy" />
-        </span>
-        <span className="energy-pips">
-          {Array.from({ length: Math.max(3, energy) }, (_, i) => (
-            <span key={i} className={`pip${i < energy ? ' pip--on' : ''}`} />
-          ))}
-        </span>
-      </div>
+            className="gauge"
+            style={{ '--fill': Math.min(100, heat) + '%' } as React.CSSProperties}
+          >
+            <i style={{ width: Math.min(100, heat) + '%' }} />
+            <em style={{ left: Math.min(99, f.heat) + '%' }} />
+          </span>
+          <b>
+            {heat >= 100
+              ? 'Fusión'
+              : heat >= 90
+                ? '+40% !'
+                : heat >= 70
+                  ? '+25%'
+                  : heat >= 40
+                    ? '+10%'
+                    : '0%'}
+          </b>
+        </summary>
+        <div>
+          Calor → daño
+          <br />
+          40 → +10% · 70 → +25%
+          <br />
+          90 → +40% y −5 al cierre
+          <br />
+          100 → fusión, −12 y apagado
+          <br />
+          80–99 → Overclock gratis, +15 calor. {f.fuse && 'Fusible listo.'}
+        </div>
+      </details>
+      {SLOT_ORDER.map((k) => {
+        const p = f.pieces[k],
+          next = after?.pieces[k],
+          legal = targetable.includes(k),
+          loss = next ? p.hp - next.hp : projections[k];
+        return (
+          <button
+            key={k}
+            aria-disabled={!legal}
+            tabIndex={legal ? 0 : -1}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              drop(side, k);
+            }}
+            className={'part ' + (legal ? 'target-btn ' : '') + (guard === k ? 'opening' : '')}
+            aria-pressed={k === selectedTarget}
+            onClick={() => legal && onTarget(k)}
+          >
+            <span>
+              {SLOT_LABEL[k]}
+              {p.marked ? ' ⊙' : ''}
+              {p.disabledTtl ? ' ⌁' : ''}
+              {p.shield ? ' +' + p.shield : ''}
+            </span>
+            {!!incoming[k] && <b title="Daño anunciado antes de defensa">↓{incoming[k]}</b>}
+            <span
+              className="hp"
+              style={{
+                background:
+                  'linear-gradient(90deg,#17665e ' +
+                  (100 * (next?.hp ?? p.hp)) / p.maxHp +
+                  '%,#b44742 0 ' +
+                  (100 * p.hp) / p.maxHp +
+                  '%,#111126 0)',
+              }}
+            >
+              {p.broken ? 'Rota' : loss ? p.hp + '→' + (p.hp - loss) : p.hp + '/' + p.maxHp}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
-
 function IntentionBanner({
   duel,
   threat,
@@ -541,190 +724,145 @@ function IntentionBanner({
     return <div className="intention-banner intention-banner--calm">El rival no prepara nada.</div>;
   }
   return (
-    <div className="intention-banner">
-      <span className="intention-icon">◎</span>
-      <span className="intention-text">
-        {duel.b.pieces.head.shield > 0 && (
-          <strong>Escudo en cabeza +{duel.b.pieces.head.shield} · </strong>
-        )}
-        Rival prepara:{' '}
-        {intention.steps.map((s, i) => {
-          const def = cardDef(s.cardId);
-          return (
-            <span key={i} className="intention-step">
-              {origin(s.source)} · {def.name} → {SLOT_LABEL[s.target ?? 'head']}{' '}
-              {s.predictedDamage != null && '(' + s.predictedDamage + ')'}{' '}
-              {stepInvalid(duel, s) && <strong>Cancelado · {stepInvalid(duel, s)}</strong>}
-              {i < intention.steps.length - 1 ? ', ' : ''}
-            </span>
-          );
-        })}
-      </span>
+    <div className="plans">
+      {intention.steps.map((s, i) => (
+        <span key={i} title={origin(s.source)}>
+          <PixelArt id={s.cardId} />
+          {cardDef(s.cardId).name} →{' '}
+          {stepInvalid(duel, s)
+            ? 'Cancelado'
+            : SLOT_LABEL[s.target ?? 'head'] + ' ' + (s.predictedDamage ?? '')}
+        </span>
+      ))}
     </div>
   );
 }
-
-function TargetRow({
-  guard,
-  fighter,
-  legal,
-  selected,
-  onPick,
-  label,
-}: {
-  fighter: Fighter;
-  guard?: Slot;
-  legal: Slot[];
-  selected: Slot | null;
-  onPick: (slot: Slot) => void;
-  label: string;
-}) {
-  return (
-    <div className="target-row card">
-      <span className="target-label">{label}</span>
-      <div className="target-buttons">
-        {SLOT_ORDER.filter((s) => legal.includes(s)).map((slot) => {
-          const p = fighter.pieces[slot];
-          return (
-            <button
-              key={slot}
-              type="button"
-              className={`target-btn${guard === slot ? ' opening' : ''}${selected === slot ? ' target-btn--active' : ''}`}
-              onClick={() => onPick(slot)}
-            >
-              {SLOT_LABEL[slot]} <span className="target-hp">{p.hp}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function PreviewPanel({
-  card,
-  cost,
-  preview,
-  onConfirm,
-  onCancel,
-}: {
-  card: CardInstance;
-  cost: number;
-  preview: PreviewSummary;
-  onConfirm?: () => void;
-  onCancel: () => void;
-}) {
-  const def = cardDef(card.cardId);
-  return (
-    <div className="preview-panel card">
-      <div className="preview-head">
-        <strong>{def.name}</strong>
-        <span className="preview-cost">coste {cost}</span>
-      </div>
-      <ul className="preview-list">
-        {preview.lines.map((l, i) => (
-          <li key={i}>{l}</li>
-        ))}
-        {preview.lines.length === 0 && <li>Sin cambios previstos.</li>}
-      </ul>
-      <div className="arena-actions">
-        {onConfirm ? (
-          <button type="button" className="btn btn--primary" onClick={onConfirm}>
-            Confirmar
-          </button>
-        ) : (
-          <strong>Solo con Overclock</strong>
-        )}
-        <button type="button" className="btn" onClick={onCancel}>
-          Cancelar
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function shortEffect(def: ReturnType<typeof cardDef>) {
-  const e = def.effect;
-  if ('family' in def) return def.exhaust ? 'Exiliar' : 'Programa';
-  if (e?.damage) return e.conditional ? 'Daño base ' + e.damage : 'Daño ' + e.damage;
-  if (e?.shield) return 'Escudo ' + e.shield.amount;
-  if (e?.selfCool) return 'Calor −' + e.selfCool;
-  if (e?.energyGain) return 'Energía +' + e.energyGain;
-  if (e?.draw) return 'Roba ' + e.draw;
-  if (e?.mark) return 'Marca';
-  if (e?.immobilize) return 'Inmoviliza';
-  if (e?.disableComponent) return 'Desactiva';
-  return 'Reacción';
-}
-
 function Hand({
   duel,
   selectedUid,
   onSelect,
+  onInspect,
+  onDrag,
+  family,
+  enlarge,
 }: {
   duel: DuelState;
+  enlarge: (c: CardInstance | null) => void;
   selectedUid: string | null;
   onSelect: (uid: string) => void;
+  onInspect: (id: string) => void;
+  onDrag: (uid: string) => void;
+  family?: string;
 }) {
   const cards = playableHand(duel.a);
+  const start = useRef<number | null>(null);
+  const sliding = useRef(false);
   return (
-    <div className="hand">
-      <div className="hand-label">Tu mano</div>
-      <div className="hand-cards">
-        {cards.map((inst) => {
-          const def = cardDef(inst.cardId);
-          const check = canPlayCard(duel, inst.uid);
-          const free =
-            duel.a.heat >= 80 &&
-            duel.a.heat < 100 &&
-            !duel.a.overclockUsed &&
-            def.cost <= 2 &&
-            check.reason?.startsWith('Falta energía');
-          const cost = effectiveCost(duel.a, inst.cardId);
-          const isCore = inst.sourceModelId === 'core';
-          return (
-            <button
-              key={inst.uid}
-              type="button"
-              className={`card-tile${selectedUid === inst.uid ? ' card-tile--active' : ''}${check.ok ? '' : ' card-tile--disabled'}${isCore ? ' card-tile--core' : ''}`}
-              data-type={
-                isCore
-                  ? 'core'
-                  : def.tags.includes('reaction')
-                    ? 'reaction'
-                    : def.effect?.damage
-                      ? 'attack'
-                      : 'support'
-              }
-              aria-pressed={selectedUid === inst.uid}
-              disabled={!check.ok && !free}
-              title={check.ok ? def.text : check.reason}
-              onClick={() => onSelect(inst.uid)}
-            >
-              <span className="card-cost">{cost}</span>
-              {duel.signal?.uid === inst.uid && <span className="from-signal">Señal</span>}
-              <span className="card-name">{def.name}</span>
-              <span className="card-tags">
-                <span>{inst.sourceModelId === 'program' ? 'Programa' : origin(inst.source)}</span>{' '}
-                <span className="traits">{def.tags.map((t) => tags[t]).join(' · ')}</span>
-              </span>
-              <span className="emblem" aria-hidden="true">
-                <PixelArt id={def.id} />
-              </span>
-              <span className="card-text">{def.text}</span>
-              {check.ok ? (
-                <span className="quick-effect">{shortEffect(def)}</span>
-              ) : (
-                <span className="card-reason">{free ? 'Overclock' : check.reason}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+    <div
+      className="rack"
+      onPointerDown={(e) => {
+        sliding.current = false;
+        start.current = e.pointerType === 'touch' ? e.clientX : null;
+      }}
+      onPointerMove={(e) => {
+        if (start.current === null || Math.abs(e.clientX - start.current) < 8) return;
+        const uid = document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest<HTMLElement>('[data-uid]')?.dataset.uid;
+        const current = cards.find((c) => c.uid === uid);
+        if (current) {
+          sliding.current = true;
+          enlarge(current);
+        }
+      }}
+      onPointerUp={() => {
+        start.current = null;
+        enlarge(null);
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+        enlarge(null);
+      }}
+    >
+      {[false, true].map((core) => (
+        <div className={core ? 'backups' : 'drawn'} key={String(core)}>
+          {cards
+            .filter((c) => (c.sourceModelId === 'core') === core)
+            .map((c, i, list) => {
+              const d = cardDef(c.cardId),
+                check = canPlayCard(duel, c.uid);
+              const free =
+                duel.a.heat >= 80 &&
+                duel.a.heat < 100 &&
+                !duel.a.overclockUsed &&
+                d.cost <= 2 &&
+                check.reason?.startsWith('Falta energía');
+              const off = !check.ok && !free;
+              const angle = (i - (list.length - 1) / 2) * 1.6;
+              return (
+                <button
+                  key={c.uid}
+                  data-uid={c.uid}
+                  className={
+                    'card-tile socket' +
+                    (family && family === catalog[d.id]?.family ? ' linked' : '')
+                  }
+                  style={
+                    {
+                      '--angle': angle + 'deg',
+                      '--lift': Math.abs(angle) * 1.5 + 'px',
+                    } as React.CSSProperties
+                  }
+                  aria-label={
+                    d.name +
+                    ', ' +
+                    effectiveCost(duel.a, d.id) +
+                    ' de energía. ' +
+                    d.text +
+                    (off ? ' ' + check.reason : '')
+                  }
+                  draggable={!off}
+                  onDragStart={(e) => {
+                    onDrag(c.uid);
+                    e.dataTransfer.setData('text/plain', c.uid);
+                  }}
+                  onDragEnd={() => onDrag('')}
+                  aria-pressed={selectedUid === c.uid}
+                  disabled={off}
+                  title={d.text + (off ? ' ' + check.reason : '')}
+                  onPointerEnter={() => onInspect(d.id)}
+                  onPointerLeave={() => onInspect('')}
+                  onFocus={() => onInspect(d.id)}
+                  onBlur={() => onInspect('')}
+                  onClick={(e) => {
+                    if (!sliding.current || e.detail === 0) onSelect(c.uid);
+                  }}
+                >
+                  <Cartridge
+                    id={d.id}
+                    source={origin(c.source)}
+                    signal={duel.signal?.uid === c.uid}
+                    cost={effectiveCost(duel.a, d.id)}
+                    reason={
+                      off
+                        ? d.reaction
+                          ? 'Reacción'
+                          : check.reason?.startsWith('Falta energía')
+                            ? 'Sin energía'
+                            : check.reason
+                        : free
+                          ? 'Overclock'
+                          : undefined
+                    }
+                  />
+                </button>
+              );
+            })}
+        </div>
+      ))}
     </div>
   );
 }
-
 function ReactionBar({
   duel,
   reactions,

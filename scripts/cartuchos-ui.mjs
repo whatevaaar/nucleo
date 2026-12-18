@@ -1,0 +1,138 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--disable-gpu'],
+});
+const url = process.env.URL ?? pathToFileURL('Nucleo-Complicidad.html').href;
+try {
+  for (const [width, height] of [
+    [1366, 768],
+    [844, 390],
+    [320, 568],
+    [360, 640],
+    [375, 812],
+    [390, 844],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width < 900,
+      isMobile: width < 900,
+      reducedMotion: 'reduce',
+    });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.setDefaultTimeout(3000);
+    await p.clock.setFixedTime(1800000000001);
+    await p.goto(url);
+    const click = (name) => p.getByRole('button', { name }).first().click();
+    const fits = async (selector) => {
+      const rect = await p.locator(selector).first().boundingBox();
+      assert.ok(
+        rect &&
+          rect.x >= -1 &&
+          rect.y >= -1 &&
+          rect.width + rect.x <= width + 1 &&
+          rect.height + rect.y <= height + 1,
+        width + ' ' + selector + ' ' + JSON.stringify(rect),
+      );
+    };
+    await click('Oso');
+    await click('Escuchar su recuerdo');
+    await click('Elegir a Oso');
+    await click(/^Es /);
+    await click('Arena');
+    await click('Mazos ·');
+    await fits('dialog.binder');
+    await click('Ver Inyección');
+    await fits('.magnify .cart');
+    await p.locator('.magnify').click();
+    await p.getByLabel('Coste', { exact: true }).selectOption('0');
+    assert.ok(await p.locator('.inspect').count());
+    assert.ok((await p.locator('.inspect .charge').allTextContents()).every((v) => v === '0'));
+    await p.locator('.binder .deck-tools button').first().click();
+    await click('Chatarra');
+    await fits('.arena-controls button');
+    await fits('.drawn button:last-child');
+    await fits('.backups button:last-child');
+    if (width === 390) {
+      const buttons = p.locator('.drawn button');
+      const box = await buttons.nth(2).boundingBox();
+      await buttons.first().dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 8 });
+      await buttons
+        .first()
+        .dispatchEvent('pointermove', {
+          pointerType: 'touch',
+          clientX: box.x + 10,
+          clientY: box.y + 10,
+        });
+      await fits('.lens');
+      await buttons.first().dispatchEvent('pointerup', { pointerType: 'touch' });
+    }
+    await click('Pulso básico');
+    await fits('.ring .fighter');
+    await click('Apuntar a Cabeza');
+    await fits('.decision .confirm');
+    assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth), "ancho al apuntar "+width);
+    assert.ok(await p.locator('.aim-line path').getAttribute('d'));
+    assert.ok(
+      await p
+        .locator('.decision')
+        .evaluate(
+          (e) =>
+            e.getBoundingClientRect().bottom <=
+            document.querySelector('.drawn button').getBoundingClientRect().top + 1,
+        ),
+      'decisión ' + width,
+    );
+    await fits('.backups button:last-child');
+    await fits('.ring');
+    assert.ok(
+      await p
+        .locator('.enemy .hp')
+        .first()
+        .innerText()
+        .then((t) => t.includes('→')),
+    );
+    assert.ok(
+      await p.locator('.ring').evaluate((e) => {
+        const a = e.getBoundingClientRect(),
+          b = document.querySelector('.dock').getBoundingClientRect();
+        return a.bottom <= b.top + 1 || a.right <= b.left + 1;
+      }),
+      'solapamiento ' + width,
+    );
+    const hp = (await p.locator('.enemy .hp').first().innerText()).split('→')[1];
+    await click('Cancelar');
+    assert.equal(await p.locator('.enemy .hp').first().innerText(), '52/52');
+    if (width > 900)
+      await p.locator('.backups button').first().dragTo(p.locator('.enemy .part').first());
+    else {
+      await click('Pulso básico');
+      await p.locator('.enemy .part').first().click();
+    }
+    await click('Confirmar');
+    assert.equal(await p.locator('.enemy .hp').first().innerText(), hp + '/52');
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.documentElement.scrollHeight <= innerHeight + 1,
+      ),
+      'scroll ' + width,
+    );
+    await click('Pasar turno');
+    while (await p.locator('.reaction-bar').count()) await click('Dejar pasar');
+    await fits('.keep-bar .btn--primary');
+    await click('Cerrar ronda');
+    await fits('.arena-controls button');
+    assert.deepEqual(errors, []);
+    console.log('OK', width, height);
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

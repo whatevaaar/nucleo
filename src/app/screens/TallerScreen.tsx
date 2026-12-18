@@ -1,3 +1,4 @@
+import { expression } from '../Cartridge';
 import { Decks } from '../Decks';
 import { matchesSignal, signalFor, styles } from '../../duelo/signal';
 import { PixelArt } from '../PixelArt';
@@ -123,7 +124,7 @@ export function TallerScreen() {
 
       <div className="taller-grid">
         <div className="taller-preview">
-          <Riko parts={selected} seed={nucleo.seed} name={nucleo.name} />
+          <Riko happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} />
           <div className="deck-preview">
             <div className="deck-title">
               Equipo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
@@ -209,7 +210,7 @@ export function TallerScreen() {
         </button>
         {isSaved && savedPulse && (
           <span className="workshop-saved" role="status">
-            ✓ Listo para pelear.
+            {expression(nucleo.medal, 'joy')} Listo para pelear.
           </span>
         )}
         <button type="button" className="btn" onClick={() => actions.navigate('crianza')}>
