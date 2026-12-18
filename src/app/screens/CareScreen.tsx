@@ -278,6 +278,12 @@ export function CareScreen() {
           {panel === 'album' && (
             <>
               <h2>Recuerdos de {n.name}</h2>
+              {!!save.league?.titles && (
+                <p className="league-honours">
+                  Liga del Barrio · Copas {save.league.titles}
+                  {save.league.unbeaten > 0 && <b>★ Invicto × {save.league.unbeaten}</b>}
+                </p>
+              )}
               <Scrapbook n={n} />
               {n.life?.memories.map((m) => (
                 <p key={m.kind}>
@@ -307,7 +313,11 @@ export function CareScreen() {
           )}
           {panel === 'league' && (
             <>
-              <h2>Liga de barrio</h2>
+              <h2>Arena</h2>
+              <button className="league-ticket" onClick={() => a.navigate('liga')}>
+                Liga del Barrio
+                <small>{save.league?.wins === 3 ? 'Ver copa' : (save.league?.wins ?? 0) + '/3 victorias'} ▸</small>
+              </button>
               {n.life?.keepsakes?.battle && (
                 <p>
                   {n.name}{' '}
@@ -332,7 +342,7 @@ export function CareScreen() {
               ) : broken.length ? (
                 <button onClick={() => open('repair')}>Reparar antes del duelo</button>
               ) : (
-                LEAGUE_RIVALS.map((r) => (
+                <><h3>Duelo libre</h3>{LEAGUE_RIVALS.map((r) => (
                   <button
                     key={r.id}
                     className="rival"
@@ -356,7 +366,7 @@ export function CareScreen() {
                       Cobertura en rondas pares · {supportName(r.pattern.id)}
                     </small>
                   </button>
-                ))
+                ))}</>
               )}
             </>
           )}

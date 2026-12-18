@@ -3,6 +3,7 @@ import { GameStoreProvider, useGameStore } from './GameStore';
 import { IncubatorScreen } from './screens/IncubatorScreen';
 import { TallerScreen } from './screens/TallerScreen';
 import { CareScreen } from './screens/CareScreen';
+import { LeagueScreen } from './screens/LeagueScreen';
 import { ArenaScreen } from './screens/ArenaScreen';
 import './barrio.css';
 import './pixel.css';
@@ -28,6 +29,8 @@ function AppShell() {
         <IncubatorScreen />
       ) : screen === 'arena' && save.arena ? (
         <ArenaScreen />
+      ) : screen === 'liga' ? (
+        <LeagueScreen />
       ) : screen === 'taller' ? (
         <TallerScreen />
       ) : (

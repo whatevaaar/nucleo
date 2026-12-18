@@ -8,7 +8,7 @@ Con Node 22, instala las dependencias con `npm ci --ignore-scripts` y ejecuta `n
 
 ## Arquitectura
 
-- [App](src/app/README.md) conecta las cuatro pantallas con el estado de la partida.
+- [App](src/app/README.md) conecta las pantallas con el estado de la partida.
 - [Duelo](src/duelo/index.ts) resuelve cartas, reacciones, intenciones y roturas con una semilla y una secuencia de órdenes.
 - [Núcleo](src/nucleo) y [crianza](src/crianza) gestionan nacimiento, afinidades y cuidados.
 - [Persistencia](src/persistence) guarda la partida en IndexedDB, incluido el duelo en curso.

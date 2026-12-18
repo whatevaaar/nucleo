@@ -213,8 +213,8 @@ export function TallerScreen() {
             {expression(nucleo.medal, 'joy')} Listo para pelear.
           </span>
         )}
-        <button type="button" className="btn" onClick={() => actions.navigate('crianza')}>
-          {isSaved ? 'Volver al banco' : 'Descartar cambios'}
+        <button type="button" className="btn" onClick={() => actions.navigate(state.fromLeague ? 'liga' : 'crianza')}>
+          {isSaved ? (state.fromLeague ? 'Volver a la liga' : 'Volver al banco') : 'Descartar cambios'}
         </button>
       </div>
     </section>

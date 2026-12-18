@@ -1,3 +1,4 @@
+import { inLeague, venues } from '../../duelo/league';
 import type { Slot } from '../../shared';
 import { reactionHint } from '../ReactionHint';
 import { ActionArt, Cartridge, expression } from '../Cartridge';
@@ -14,7 +15,6 @@ import {
   legalReactions,
   legalTargets,
   playableHand,
-  rivalById,
   type CardInstance,
   type DuelInput,
   PIECE_MODELS,
@@ -34,7 +34,7 @@ export function ArenaScreen() {
   const nucleo = state.save ? primaryNucleo(state.save) : undefined;
 
   const duel = state.save?.arena;
-  const rival = rivalById(duel?.b.botId ?? '');
+  const league = inLeague(duel) ? state.save?.league : undefined;
   const rewardClaimed = state.save?.reward;
   const [fast, speed] = useState(false);
   const [boost, setBoost] = useState(false);
@@ -86,7 +86,7 @@ export function ArenaScreen() {
       </section>
     );
   }
-  if (!duel || !rival) return <p className="screen-note">Preparando el duelo…</p>;
+  if (!duel) return <p className="screen-note">Preparando el duelo…</p>;
 
   const guard = guardSource(duel);
   const finished = duel.phase === 'finished';
@@ -249,7 +249,7 @@ export function ArenaScreen() {
         </div>
         {leaving && !finished && (
           <div className="quit">
-            ¿Abandonar este duelo?
+            ¿Abandonar este duelo? {league && 'Cuenta como derrota. Conservas tu lugar.'}
             <button onClick={() => askLeave(false)}>Seguir</button>
             <button onClick={() => actions.dispatch({ type: 'leave', now: Date.now() })}>
               Abandonar
@@ -298,6 +298,7 @@ export function ArenaScreen() {
                 name={f.name}
                 seed={i ? 0 : nucleo.seed}
                 enemy={!!i}
+                rivalId={f.botId}
                 happy={(finished && duel.winner === f.side) || (!i && mood === 'joy')}
                 parts={{
                   head: f.pieces.head.modelId,
@@ -389,8 +390,12 @@ export function ArenaScreen() {
               ? 'Empate'
               : duel.winner === 'a'
                 ? `¡${nucleo.name} gana!`
-                : `${rival.name} gana`}
+                : `${duel.b.name} gana`}
           </h3>
+          {league && <p className="league-score">
+            Liga del Barrio · {league.wins === 3 ? '¡Copa ganada!' : league.wins + '/3 victorias'}
+            {' · '}{league.losses} {league.losses === 1 ? 'derrota' : 'derrotas'}
+          </p>}
           <p className="screen-note">
             Ronda {duel.round} ·{' '}
             {DUEL_SLOTS.filter((s) => duel.a.pieces[s].broken)
@@ -438,13 +443,18 @@ export function ArenaScreen() {
           )}
 
           <div className="arena-actions">
-            {(!rewardChoices.length || rewardClaimed || duel.winner !== 'a') && (
+            {league && (rewardClaimed || duel.winner !== 'a') && (
+              <button className="btn btn--primary" onClick={() => actions.navigate('liga')}>
+                {league.wins === 3 ? 'Ver copa' : 'Liga · ' + venues[league.wins]}
+              </button>
+            )}
+            {!league && (!rewardChoices.length || rewardClaimed || duel.winner !== 'a') && (
               <button
                 type="button"
                 className="btn btn--primary"
                 onClick={() => {
                   actions.dispatch({ type: 'mend', now: Date.now() });
-                  actions.dispatch({ type: 'start', rival: rival.id, now: Date.now() });
+                  actions.dispatch({ type: 'start', rival: duel.b.botId, now: Date.now() });
                 }}
               >
                 {state.save?.damage?.length ? 'Reparar y volver a pelear' : 'Revancha'}

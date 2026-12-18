@@ -1,0 +1,73 @@
+import { CHATARRA_NOVATA, PUNO_DE_HIERRO, FANTASMA_GRIS, type RivalDef } from './rivals';
+import { pieceModel } from './pieces';
+import { DUEL_SLOTS } from './setup';
+import type { DuelState } from './types';
+
+export interface League {
+  wins: 0 | 1 | 2 | 3;
+  losses: number;
+  titles: number;
+  unbeaten: number;
+  adaptation?: 'arms' | 'head';
+  lastSet?: string;
+  changes: number;
+  setback?: 'loss' | 'quit' | 'draw';
+}
+
+export const opening: League = { wins: 0, losses: 0, titles: 0, unbeaten: 0, changes: 0 };
+export const venues = ['El tianguis', 'El viaducto', 'Las azoteas'];
+const ids = ['liga-remache', 'liga-yunque', 'liga-final'];
+
+export function inLeague(duel?: DuelState) {
+  return !!duel && ids.includes(duel.b.botId);
+}
+
+export function opponent(league: League): RivalDef {
+  if (league.wins === 0) return {
+    ...CHATARRA_NOVATA, id: ids[0], name: 'Remache',
+    teaches: 'El misil busca tus brazos. Rompe su lanzador derecho o guarda energía para reaccionar.',
+  };
+  if (league.wins === 1) return {
+    ...PUNO_DE_HIERRO, id: ids[1], name: 'Yunque',
+    teaches: 'Dos martillos. Sujeta antes de golpear y cubre la cabeza cuando le quedan 40 de vida.',
+  };
+  if (league.adaptation === 'arms') return {
+    ...FANTASMA_GRIS, id: ids[2], name: 'Remache',
+    models: { ...FANTASMA_GRIS.models, legs: pieceModel('piernas-aracnidas') },
+    teaches: 'El visor marca y dispara aunque rompas ambos brazos. Protege la pieza marcada.',
+  };
+  return {
+    ...PUNO_DE_HIERRO, id: ids[2], name: 'Remache',
+    models: { ...PUNO_DE_HIERRO.models, head: pieceModel('visor-guerra'),
+      rightArm: CHATARRA_NOVATA.models.rightArm },
+    pattern: { ...PUNO_DE_HIERRO.pattern, prefer: ['misil', 'aplastar', 'perforante'] },
+    teaches: 'Fortaleza y visor reforzado. Abre la guardia por la izquierda o marca antes de atacar.',
+  };
+}
+
+export function enterLeague(previous: League, duel: DuelState): League {
+  const run = previous.wins === 3
+    ? { ...opening, titles: previous.titles, unbeaten: previous.unbeaten }
+    : previous;
+  const lastSet = DUEL_SLOTS.map(slot => duel.a.pieces[slot].modelId).join('|');
+  const changed = run.lastSet !== undefined && run.lastSet !== lastSet;
+  return { ...run, lastSet, changes: run.changes + Number(changed) };
+}
+
+export function finishLeague(league: League, duel: DuelState): League {
+  if (duel.draw) return { ...league, setback: 'draw' };
+  if (duel.winner !== 'a') return { ...league, losses: league.losses + 1, setback: 'loss' };
+  const won = { ...league, setback: undefined };
+  if (league.wins === 0) {
+    const disarmed = duel.b.pieces.leftArm.broken || duel.b.pieces.rightArm.broken;
+    return { ...won, wins: 1, adaptation: disarmed ? 'arms' : 'head' };
+  }
+  if (league.wins === 1) return { ...won, wins: 2 };
+  return { ...won, wins: 3, titles: league.titles + 1,
+    unbeaten: league.unbeaten + Number(league.losses === 0) };
+}
+
+export function titleLine(league: League, name: string) {
+  return 'Liga del Barrio · ' + name + (league.losses ? ' ganó la copa' : ' ganó la copa sin derrotas') +
+    ' · Cambios de armado · ' + league.changes;
+}

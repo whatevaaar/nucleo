@@ -5,6 +5,7 @@ interface Props {
   damage?: readonly Slot[];
   seed: number;
   enemy?: boolean;
+  rivalId?: string;
   happy?: boolean;
   name: string;
 }
@@ -31,7 +32,15 @@ function stamp(template: string) {
   return paths;
 }
 
-export function Riko({ parts, damage = [], seed, enemy, happy, name }: Props) {
+function rivalColors(id?: string) {
+  if (id === 'liga-remache' || id === 'liga-final')
+    return { y: '#ffdb78', o: '#ed7942', r: '#a63642', t: '#7cfff0' };
+  if (id === 'liga-yunque')
+    return { y: '#bbfff7', o: '#41aba9', r: '#305376', t: '#ffcc55' };
+  return { y: '#9fbaff', o: '#6579d4', r: '#443885', t: '#ff643b' };
+}
+
+export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: Props) {
   const look = chassis(seed);
   const shoulder = enemy ? art.shoulder : look.shoulder;
   const boot = enemy ? art.boot : look.boot;
@@ -45,9 +54,7 @@ export function Riko({ parts, damage = [], seed, enemy, happy, name }: Props) {
     s: '#51537e',
     c: '#a1bdd4',
     w: '#fffbe4',
-    ...(enemy
-      ? { y: '#9fbaff', o: '#6579d4', r: '#443885', t: '#ff643b' }
-      : look.colors),
+    ...(enemy ? rivalColors(rivalId) : look.colors),
   };
   function draw(template: string, x: number, y: number, flip = false) {
     return (
