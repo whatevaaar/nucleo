@@ -22,7 +22,7 @@ import { PIECE_MODELS } from '../../duelo';
 import { Riko } from '../Riko';
 import { stepInvalid } from '../../duelo/engine';
 import { useGameActions, useGameStore } from '../GameStore';
-import { ownedModels, primaryNucleo } from '../gameState';
+import { prizes, primaryNucleo } from '../gameState';
 
 const SLOT_LABEL: Record<Slot, string> = {
   head: 'Cabeza',
@@ -46,8 +46,8 @@ const tags: Record<string, string> = {
 /** Banda de calor → clase de color (verde/ámbar/rojo/apagado). */
 function heatBand(heat: number): string {
   if (heat >= 100) return 'heat--over';
-  if (heat >= 80) return 'heat--danger';
-  if (heat >= 50) return 'heat--warm';
+  if (heat >= 70) return 'heat--danger';
+  if (heat >= 40) return 'heat--warm';
   return 'heat--cool';
 }
 
@@ -75,7 +75,12 @@ export function ArenaScreen() {
   const previewInput = useMemo<DuelInput | null>(() => {
     if (!duel || !selectedCard) return null;
     if (needsTarget && !selectedTarget) return null;
-    return { kind: 'play', side: 'a', uid: selectedCard.uid, target: selectedTarget ?? undefined };
+    return {
+      kind: canPlayCard(duel, selectedCard.uid).ok ? 'play' : 'overclock',
+      side: 'a',
+      uid: selectedCard.uid,
+      target: selectedTarget ?? undefined,
+    };
   }, [duel, selectedCard, needsTarget, selectedTarget]);
 
   const preview = useMemo(() => {
@@ -84,13 +89,7 @@ export function ArenaScreen() {
     return summarize(duel, after);
   }, [duel, previewInput]);
 
-  // Recompensas: hasta 3 modelos aún no poseídos (orden estable del catálogo).
-  const rewardChoices = useMemo(() => {
-    if (!state.save) return [];
-    const owned = new Set(ownedModels(state.save));
-    return PIECE_MODELS.filter((m) => !owned.has(m.id)).slice(0, 3);
-  }, [state.save]);
-
+  const rewardChoices = state.save ? prizes(state.save).cards : [];
   if (!nucleo) return <p className="screen-note">Sin núcleo todavía.</p>;
   if (nucleo.stage !== 'hatched') {
     return (
@@ -126,6 +125,28 @@ export function ArenaScreen() {
 
   return (
     <section className="screen arena">
+      <details className="piles">
+        <summary>
+          Robo {duel.a.deck.length} · Cementerio {duel.a.discard.length} · Exilio{' '}
+          {duel.a.exile?.length ?? 0} ▾
+        </summary>
+        El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
+        {[
+          ['Robo (sin orden)', duel.a.deck],
+          ['Cementerio', duel.a.discard],
+          ['Exilio', duel.a.exile ?? []],
+        ].map(([title, pile]) => (
+          <p key={String(title)}>
+            {String(title)} ·{' '}
+            {(pile as CardInstance[])
+              .map((c) => cardDef(c.cardId).name)
+              .sort()
+              .join(' · ') || '—'}
+          </p>
+        ))}
+        Calor 40 / 70 / 90 → +10 / 25 / 40% de daño. Desde 90 pierdes 5 al cierre. A 100, fusión
+        inmediata (−12 y apagado). {duel.a.fuse && 'Fusible listo.'}
+      </details>
       <div className={'match' + (guard ? ' guarded' : '')}>
         <div className="hud">
           <FighterPanel
@@ -232,9 +253,9 @@ export function ArenaScreen() {
       {preview && selectedCard && (
         <PreviewPanel
           card={selectedCard}
-          cost={effectiveCost(duel.a, selectedCard.cardId)}
+          cost={previewInput?.kind === 'overclock' ? 0 : effectiveCost(duel.a, selectedCard.cardId)}
           preview={preview}
-          onConfirm={confirmPlay}
+          onConfirm={previewInput?.kind === 'overclock' ? undefined : confirmPlay}
           onCancel={() => {
             setSelectedUid(null);
             setSelectedTarget(null);
@@ -267,7 +288,7 @@ export function ArenaScreen() {
 
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
             <div className="reward-pick">
-              <p className="reward-label">Elige una recompensa:</p>
+              <p className="reward-label">Elige un programa para tu colección</p>
               <div className="reward-cards">
                 {rewardChoices.map((m) => (
                   <button
@@ -278,17 +299,28 @@ export function ArenaScreen() {
                       actions.dispatch({ type: 'claim', model: m.id, now: Date.now() });
                     }}
                   >
-                    <PixelArt kind="part" id={m.id} />
+                    <PixelArt id={m.id} />
                     <strong>{m.name}</strong>
                     <span className="reward-cards-list">
-                      {m.cards.map((c) => cardDef(c).name).join(' · ')}
+                      {m.family} {m.rare ? '★' : ''} · {m.cost}⚡ · {m.text}
                     </span>
                   </button>
                 ))}
               </div>
+              <button
+                onClick={() => actions.dispatch({ type: 'claim', model: 'skip', now: Date.now() })}
+              >
+                Omitir carta
+              </button>
             </div>
           )}
-          {rewardClaimed && <p className="reward-done">✓ Pieza añadida a tu taller.</p>}
+          {rewardClaimed && (
+            <p className="reward-done">
+              ✓ {rewardClaimed === 'skip' ? 'Carta omitida' : 'Recompensa guardada'}{' '}
+              {state.save?.bonusPart &&
+                ' · Pieza extra: ' + PIECE_MODELS.find((m) => m.id === state.save?.bonusPart)?.name}
+            </p>
+          )}
 
           <div className="arena-actions">
             {(!rewardChoices.length || rewardClaimed || duel.winner !== 'a') && (
@@ -370,7 +402,7 @@ export function ArenaScreen() {
               }
             >
               <PixelArt kind="icon" id="energy" /> Overclock ({cardDef(selectedCard.cardId).name}{' '}
-              gratis)
+              gratis, +15 calor)
             </button>
           )}
           <button
@@ -579,7 +611,7 @@ function PreviewPanel({
   card: CardInstance;
   cost: number;
   preview: PreviewSummary;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onCancel: () => void;
 }) {
   const def = cardDef(card.cardId);
@@ -596,9 +628,13 @@ function PreviewPanel({
         {preview.lines.length === 0 && <li>Sin cambios previstos.</li>}
       </ul>
       <div className="arena-actions">
-        <button type="button" className="btn btn--primary" onClick={onConfirm}>
-          Confirmar
-        </button>
+        {onConfirm ? (
+          <button type="button" className="btn btn--primary" onClick={onConfirm}>
+            Confirmar
+          </button>
+        ) : (
+          <strong>Solo con Overclock</strong>
+        )}
         <button type="button" className="btn" onClick={onCancel}>
           Cancelar
         </button>
@@ -609,6 +645,7 @@ function PreviewPanel({
 
 function shortEffect(def: ReturnType<typeof cardDef>) {
   const e = def.effect;
+  if ('family' in def) return def.exhaust ? 'Exiliar' : 'Programa';
   if (e?.damage) return e.conditional ? 'Daño base ' + e.damage : 'Daño ' + e.damage;
   if (e?.shield) return 'Escudo ' + e.shield.amount;
   if (e?.selfCool) return 'Calor −' + e.selfCool;
@@ -637,8 +674,14 @@ function Hand({
         {cards.map((inst) => {
           const def = cardDef(inst.cardId);
           const check = canPlayCard(duel, inst.uid);
+          const free =
+            duel.a.heat >= 80 &&
+            duel.a.heat < 100 &&
+            !duel.a.overclockUsed &&
+            def.cost <= 2 &&
+            check.reason?.startsWith('Falta energía');
           const cost = effectiveCost(duel.a, inst.cardId);
-          const isCore = inst.source === 'core';
+          const isCore = inst.sourceModelId === 'core';
           return (
             <button
               key={inst.uid}
@@ -654,7 +697,7 @@ function Hand({
                       : 'support'
               }
               aria-pressed={selectedUid === inst.uid}
-              disabled={!check.ok}
+              disabled={!check.ok && !free}
               title={check.ok ? def.text : check.reason}
               onClick={() => onSelect(inst.uid)}
             >
@@ -662,7 +705,7 @@ function Hand({
               {duel.signal?.uid === inst.uid && <span className="from-signal">Señal</span>}
               <span className="card-name">{def.name}</span>
               <span className="card-tags">
-                <span>{origin(inst.source)}</span>{' '}
+                <span>{inst.sourceModelId === 'program' ? 'Programa' : origin(inst.source)}</span>{' '}
                 <span className="traits">{def.tags.map((t) => tags[t]).join(' · ')}</span>
               </span>
               <span className="emblem" aria-hidden="true">
@@ -672,7 +715,7 @@ function Hand({
               {check.ok ? (
                 <span className="quick-effect">{shortEffect(def)}</span>
               ) : (
-                <span className="card-reason">{check.reason}</span>
+                <span className="card-reason">{free ? 'Overclock' : check.reason}</span>
               )}
             </button>
           );
@@ -823,7 +866,7 @@ function summarize(before: DuelState, after: DuelState): PreviewSummary {
   if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');
   const dh = after.a.heat - before.a.heat;
   if (after.a.overheatedThisRound && !before.a.overheatedThisRound)
-    lines.push('Apagado: pierdes tus reacciones');
+    lines.push('Fusión: −12 a la cabeza y pierdes tus reacciones');
   if (dh !== 0) lines.push(`Tu calor ${dh > 0 ? '+' : ''}${dh} (→ ${after.a.heat})`);
   const de = after.a.energy - before.a.energy;
   if (de !== 0) lines.push(`Energía ${de > 0 ? '+' : ''}${de}`);

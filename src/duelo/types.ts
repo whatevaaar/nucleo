@@ -83,6 +83,7 @@ export interface ReactionEffect {
 
 /** Definición de una carta (dato inmutable del diccionario §4.5). */
 export interface CardDef {
+  exhaust?: boolean;
   /** Id estable (p.ej. 'perforante', 'guardia'). */
   id: string;
   /** Nombre legible para la UI (español). */
@@ -192,6 +193,8 @@ export interface Fighter {
   deck: CardInstance[];
   hand: CardInstance[];
   discard: CardInstance[];
+  exile?: CardInstance[];
+  fuse?: boolean;
   /** Cartas conservadas para la próxima mano (≤2). */
   reserved: CardInstance[];
   // --- Banderas de duelo / ronda ---
@@ -342,6 +345,7 @@ export interface DuelConfig {
 
 /** Datos para montar un combatiente (pieza-modelo por slot + identidad). */
 export interface FighterSetup {
+  programs?: string[];
   botId: string;
   nucleoId: string;
   name: string;

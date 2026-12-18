@@ -1,3 +1,4 @@
+import { catalog } from '../duelo/programs';
 import { memo } from 'react';
 import * as a from './sprites';
 
@@ -135,6 +136,41 @@ function illustration(
     put(s, 5, 1, 'd');
     put(s, 11, 1, 's');
     put(s, 17, 1);
+  }
+  const p = catalog[id];
+  if (p) {
+    const art = [
+      'inyeccion',
+      'piston',
+      'arco',
+      'frecuencia',
+      'liquida',
+      'ignicion',
+      'disipador',
+      'fusible',
+      'arranque',
+      'latido',
+    ];
+    const motifs = [
+      'rafaga',
+      'perforante',
+      'corte',
+      'misil',
+      'ventilar',
+      'incinerar',
+      'analizar',
+      'guardia',
+      'marcar',
+      'aplastar',
+    ];
+    const i = p.family === 'Overclock' ? art.indexOf(id) : p.art;
+    illustration(motifs[i], put, line);
+    const color = p.family === 'Overclock' ? 'y' : p.family === 'Fortaleza' ? 't' : 'w';
+    line(1, 1, 3, 17, 'd');
+    for (let j = 0; j < 3; j++) line(1, 2 + j * 5, 3, 3, color);
+    if (p.family === 'Fortaleza') put(shield, 32, 3);
+    if (p.family === 'Chatarrero') put(fan, 31, 2);
+    return;
   }
   switch (id) {
     case 'marcar':

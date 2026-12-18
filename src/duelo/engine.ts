@@ -361,7 +361,11 @@ function resolveDamageCard(
       text: 'Cobertura de ' + targetLabel(guard) + ': bloquea ' + blocked + '.',
     });
   }
+  const pierced = def.id === 'ignicion' && ignoreArmor;
+  const shield = targetPiece.shield;
+  if (pierced) targetPiece.shield = 0;
   const outcome = dealDamage(defender, target, dmg, ignoreArmor, bypassCoverage);
+  if (pierced && !targetPiece.broken) targetPiece.shield = shield;
 
   log(state, {
     type: 'hit',
@@ -482,11 +486,18 @@ function checkDefeat(state: DuelState): boolean {
 /** Tras aplicar calor, marca apagado si cruzó 100 (corta acciones/reacciones). */
 function checkOverheat(state: DuelState, fighter: Fighter): void {
   if (fighter.heat >= 100 && !fighter.overheatedThisRound) {
+    if (fighter.fuse) {
+      fighter.fuse = false;
+      fighter.heat = 40;
+      log(state, { side: fighter.side, type: 'heat', text: 'Fusible activado · 40 calor' });
+      return;
+    }
+    fighter.pieces.head.hp = Math.max(0, fighter.pieces.head.hp - 12);
     fighter.overheatedThisRound = true;
     log(state, {
       type: 'overheat_shutdown',
       side: fighter.side,
-      text: 'Sobrecalentado: se apaga esta ronda.',
+      text: 'Fusión: −12 a la cabeza y apagado.',
     });
   }
 }
@@ -540,13 +551,13 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
   const cost = free ? 0 : effectiveCost(a, inst.cardId);
   if (!free && cost > a.energy) return;
 
+  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return;
+  if (def.id === 'despiece' && (!target || !legalTargets(state, uid).includes(target))) return;
   // Pago y consumo de zona.
   if (!free) a.energy -= cost;
   if (inst.cardId === 'replegarse' && cost === 0) a.freeRetreatUsed = true;
-  if (inst.source !== 'core') {
-    a.hand = a.hand.filter((c) => c.uid !== inst.uid);
-    a.discard.push(inst);
-  }
+  const physical = a.hand.some((c) => c.uid === uid);
+  if (physical) a.hand = a.hand.filter((c) => c.uid !== uid);
   if (def.mobility) a.mobilityUsedThisRound = true;
 
   log(state, {
@@ -558,10 +569,96 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
     text: `Juegas ${def.name}.`,
   });
 
-  applyCardBody(state, a, state.b, def, inst.source, target);
+  if (def.id === 'despiece' && target) {
+    a.pieces[target].hp = 0;
+    a.pieces[target].broken = true;
+    onPieceBroken(state, a, target);
+  }
+  const broken = Object.values(a.pieces).filter((p) => p.broken).length;
+  const head = a.pieces.head;
+  const exile = (a.exile ??= []);
+  const effect = { ...def.effect };
+  const heat = a.heat;
+  switch (def.id) {
+    case 'piston':
+      effect.damage = 6 + 2 * Math.floor(heat / 20);
+      break;
+    case 'frecuencia':
+      effect.damage = 12 + Math.floor(heat / 4);
+      break;
+    case 'latido':
+      effect.damage = Math.floor(heat * 0.6);
+      break;
+    case 'ignicion':
+      if (heat >= 90) effect.ignoreArmor = true;
+      break;
+    case 'fusible':
+      a.fuse = true;
+      break;
+    case 'liquida':
+      head.shield += Math.max(0, Math.floor((heat - 50) / 2));
+      a.heat = Math.min(50, heat);
+      break;
+    case 'ariete':
+      effect.damage = 8 + Math.min(12, Math.floor(head.shield / 2));
+      break;
+    case 'asedio':
+      if (head.shield) effect.damage = 24;
+      break;
+    case 'fortin':
+      for (const p of Object.values(a.pieces)) if (!p.broken) p.shield += 8;
+      break;
+    case 'rebote':
+      head.shield += 6;
+      break;
+    case 'catapulta':
+      effect.damage = 16 + Math.min(24, head.shield);
+      head.shield = 0;
+      break;
+    case 'metralla':
+      effect.damage = 9 + 3 * broken;
+      break;
+    case 'vertedero':
+      effect.damage = 20 + 6 * broken;
+      break;
+    case 'reciclaje':
+      if (broken) effect.energyGain = 1;
+      break;
+    case 'iman':
+      effect.damage = 7 + Math.min(9, exile.length);
+      break;
+    case 'retales':
+      head.shield += 10 + 7 * broken;
+      break;
+    case 'grua': {
+      const last = a.discard.pop();
+      if (last) a.hand.push(last);
+      break;
+    }
+    case 'compactar': {
+      const scrap = a.discard.splice(-3);
+      exile.push(...scrap);
+      effect.damage = 7 + 3 * scrap.length;
+      break;
+    }
+    case 'fundicion':
+      effect.damage = 16 + Math.min(18, 2 * exile.length);
+      break;
+  }
+  applyCardBody(state, a, state.b, { ...def, effect }, inst.source, target);
+  if (
+    def.id === 'arco' &&
+    heat >= 70 &&
+    target &&
+    !state.b.pieces[target].broken &&
+    state.b.pieces.head.hp > 0
+  )
+    applyCardBody(state, a, state.b, def, inst.source, target);
+  if (physical) (def.exhaust ? exile : a.discard).push(inst);
 
   if (checkDefeat(state)) return;
   checkOverheat(state, a);
+  checkDefeat(state);
 }
 
 /** Aplica el cuerpo de una carta (daño + no-daño) según su definición. */
@@ -607,6 +704,8 @@ function overclock(state: DuelState, uid: string, target: Slot | undefined): voi
   const def = cardDef(inst.cardId);
   if (def.tags.includes('reaction') || def.cost > OVERCLOCK_MAX_COST) return;
 
+  if (def.id === 'despiece' && (!target || !legalTargets(state, uid).includes(target))) return;
+  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return;
   a.overclockUsed = true;
   log(state, {
     type: 'overclock',
@@ -619,6 +718,7 @@ function overclock(state: DuelState, uid: string, target: Slot | undefined): voi
   if (!state.a.defeated && !state.b.defeated) {
     addHeat(a, OVERCLOCK_HEAT_ADD);
     checkOverheat(state, a);
+    checkDefeat(state);
   }
 }
 
@@ -820,7 +920,8 @@ function resolveThreatStep(
   if (def.effect?.damage != null) {
     resolveDamageCard(state, state.b, state.a, def, step.source, target, reaction?.mod ?? null);
     resolveSideEffects(state.b, state.a, def);
-    checkOverheat(state, state.b);
+    checkOverheat(state, state.a);
+    if (state.a.pieces.head.hp > 0) checkOverheat(state, state.b);
     // Reflejo de la reacción a la FUENTE (no se re-refleja).
     if (reaction && !reaction.mod.canceled) {
       const r = reaction.reactionDef.reaction!;
@@ -880,9 +981,9 @@ function closeRound(state: DuelState): void {
     if (hasPassive(f, 'reactor-store-energy') && f.energy > 0) {
       f.storedEnergy = Math.min(REACTOR_STORE_MAX, f.energy);
     }
-    // Penalización por cerrar en 80–99: −5 integridad (torso, o cabeza si roto).
-    if (f.heat >= 80 && f.heat <= 99) {
-      const piece = !f.pieces.torso.broken ? f.pieces.torso : f.pieces.head;
+    // El daño térmico atraviesa la defensa.
+    if (f.heat >= 90 && f.heat <= 99) {
+      const piece = f.pieces.head;
       piece.hp = Math.max(0, piece.hp - CLOSE_HEAT_PENALTY);
       if (piece.hp <= 0) piece.broken = true;
       log(state, {
@@ -941,6 +1042,8 @@ export function canPlayCard(state: DuelState, uid: string): { ok: boolean; reaso
   if (def.tags.includes('reaction')) return { ok: false, reason: 'Solo como reacción' };
   if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound)
     return { ok: false, reason: 'Sobrecarga ya usada esta ronda' };
+  if (def.id === 'despiece' && !legalTargets(state, uid).length)
+    return { ok: false, reason: 'Sin brazos' };
   const cost = effectiveCost(a, inst.cardId);
   if (cost > a.energy) return { ok: false, reason: `Falta energía (${cost})` };
   return { ok: true };
@@ -952,6 +1055,8 @@ export function legalTargets(state: DuelState, uid: string): Slot[] {
   const inst = findPlayable(a, uid);
   if (!inst) return [];
   const def = cardDef(inst.cardId);
+  if (def.id === 'despiece')
+    return (['leftArm', 'rightArm'] as Slot[]).filter((s) => !a.pieces[s].broken);
   if (!def.needsTarget) return [];
   const side = def.selfTarget ? state.a : state.b;
   return (Object.keys(side.pieces) as Slot[]).filter((s) => !side.pieces[s].broken);

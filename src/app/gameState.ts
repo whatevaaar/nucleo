@@ -1,3 +1,4 @@
+import { library, validDeck, activeDeck, loot, type Deck } from '../duelo/programs';
 import { signalFor } from '../duelo/signal';
 import { cardDef } from '../duelo/cards';
 // gameState.ts — núcleo PURO del store de la app (sin React, sin IO).
@@ -108,6 +109,7 @@ export type GameAction =
   | { type: 'start'; rival: string; now: number }
   | { type: 'move'; input: DuelInput; now: number }
   | { type: 'leave'; now: number }
+  | { type: 'saveDeck'; deck: Deck; now: number }
   | { type: 'claim'; model: string; now: number }
   | { type: 'mend'; now: number }
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
@@ -236,12 +238,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
   switch (action.type) {
     case 'start': {
-      if (
-        save.arena?.winner === 'a' &&
-        !save.reward &&
-        PIECE_MODELS.some((m) => !ownedModels(save).includes(m.id))
-      )
-        return state;
+      if (save.arena?.winner === 'a' && !save.reward) return state;
       const rival = rivalById(action.rival);
       if (
         !rival ||
@@ -260,6 +257,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           nucleoId: nucleo.id,
           name: nucleo.name,
           models: playerLoadout(save),
+          programs: activeDeck(library(save.library)).cards,
         },
         sideB: { botId: rival.id, nucleoId: rival.id, name: rival.name, models: rival.models },
         pattern: rival.pattern,
@@ -272,6 +270,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           matches,
           arena: { ...arena, signal: signalFor(nucleo) },
           reward: undefined,
+          bonusPart: undefined,
           savedAt: action.now,
         },
       };
@@ -334,24 +333,34 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         screen: 'crianza',
         save: { ...save, arena: undefined, savedAt: action.now },
       };
+    case 'saveDeck': {
+      const l = library(save.library);
+      const d = action.deck;
+      if (!validDeck(l, d)) return state;
+      const decks = l.decks.some((x) => x.name === d.name)
+        ? l.decks.map((x) => (x.name === d.name ? d : x))
+        : [...l.decks, d];
+      return {
+        ...state,
+        save: { ...save, savedAt: action.now, library: { ...l, decks, active: d.name } },
+      };
+    }
     case 'claim': {
-      const owned = ownedModels(save);
-      if (
-        save.arena?.phase !== 'finished' ||
-        save.arena.winner !== 'a' ||
-        save.reward ||
-        !PIECE_MODELS.filter((m) => !owned.includes(m.id))
-          .slice(0, 3)
-          .some((m) => m.id === action.model)
-      )
+      if (save.arena?.phase !== 'finished' || save.arena.winner !== 'a' || save.reward)
         return state;
+      const { cards, part } = prizes(save);
+      if (action.model !== 'skip' && !cards.some((c) => c.id === action.model)) return state;
+      const l = library(save.library);
       return {
         ...state,
         save: {
           ...save,
-          ownedModels: [...owned, action.model],
-          reward: action.model,
           savedAt: action.now,
+          reward: action.model,
+          bonusPart: part,
+          ownedModels: part ? [...ownedModels(save), part] : ownedModels(save),
+          library:
+            action.model === 'skip' ? l : { ...l, collection: [...l.collection, action.model] },
         },
       };
     }
@@ -594,4 +603,12 @@ export function hatchRemainingMs(nucleo: Nucleo, now: number): number {
   const hatchedAt = nucleo.hatchAt + HATCH_DURATION_MS;
   const remaining = hatchedAt - now;
   return remaining > 0 ? remaining : 0;
+}
+
+export function prizes(save: SaveState) {
+  return loot(
+    save.arena?.seed ?? 0,
+    PIECE_MODELS.filter((m) => !ownedModels(save).includes(m.id)).map((m) => m.id),
+    library(save.library).collection,
+  );
 }

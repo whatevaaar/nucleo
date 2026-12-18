@@ -4,23 +4,21 @@ import { buildFighter } from './setup';
 import { STARTER_PLAYER, fighterSetup } from './rivals';
 import { pieceModel, LAUNCHER_MODEL } from './pieces';
 import { cardDef } from './cards';
-import {
-  applyToPiece,
-  computeDirectDamage,
-  dealDamage,
-  heatBonusActive,
-} from './resolve';
+import { applyToPiece, computeDirectDamage, dealDamage, heatBonusActive } from './resolve';
 import type { Fighter, PieceModel } from './types';
 
 /** Monta un fighter de prueba a partir de modelos por slot. */
-function fighterFrom(models: Record<Slot, PieceModel>, hp?: Partial<Record<Slot, number>>): Fighter {
+function fighterFrom(
+  models: Record<Slot, PieceModel>,
+  hp?: Partial<Record<Slot, number>>,
+): Fighter {
   return buildFighter(fighterSetup('bot', 'nuc', 'Test', models, hp), 'a');
 }
 
 describe('heatBonusActive (§4.3 franjas)', () => {
-  it('se activa solo en 50–99', () => {
-    expect(heatBonusActive(49)).toBe(false);
-    expect(heatBonusActive(50)).toBe(true);
+  it('se activa solo en 40–99', () => {
+    expect(heatBonusActive(39)).toBe(false);
+    expect(heatBonusActive(40)).toBe(true);
     expect(heatBonusActive(79)).toBe(true);
     expect(heatBonusActive(80)).toBe(true);
     expect(heatBonusActive(99)).toBe(true);
@@ -29,19 +27,25 @@ describe('heatBonusActive (§4.3 franjas)', () => {
 });
 
 describe('computeDirectDamage (modificadores ofensivos)', () => {
-  it('Perforante base 20; a 60 de calor hace 24 (escenario Misil)', () => {
+  it('Perforante base 20; a 60 de calor hace 22 (escenario Misil)', () => {
     const atk = fighterFrom(STARTER_PLAYER);
     const def = fighterFrom(STARTER_PLAYER);
     const perforante = cardDef('perforante');
 
     atk.heat = 0;
-    expect(computeDirectDamage(atk, def, perforante, 'leftArm', def.pieces.rightArm).damage).toBe(20);
+    expect(computeDirectDamage(atk, def, perforante, 'leftArm', def.pieces.rightArm).damage).toBe(
+      20,
+    );
 
-    atk.heat = 60; // banda 50–79 ⇒ +20%
-    expect(computeDirectDamage(atk, def, perforante, 'leftArm', def.pieces.rightArm).damage).toBe(24);
+    atk.heat = 60; // banda 40–69 ⇒ +10%
+    expect(computeDirectDamage(atk, def, perforante, 'leftArm', def.pieces.rightArm).damage).toBe(
+      22,
+    );
 
     atk.heat = 100; // 100 no da bono
-    expect(computeDirectDamage(atk, def, perforante, 'leftArm', def.pieces.rightArm).damage).toBe(20);
+    expect(computeDirectDamage(atk, def, perforante, 'leftArm', def.pieces.rightArm).damage).toBe(
+      20,
+    );
   });
 
   it('Óptica Scout: primer ataque contra marca suma 4', () => {
@@ -112,7 +116,10 @@ describe('dealDamage — cobertura (§4.1)', () => {
   });
 
   it('sin torso funcional no hay cobertura', () => {
-    const def = fighterFrom({ ...STARTER_PLAYER, torso: pieceModel('torso-reactor') }, { torso: 0 });
+    const def = fighterFrom(
+      { ...STARTER_PLAYER, torso: pieceModel('torso-reactor') },
+      { torso: 0 },
+    );
     const out = dealDamage(def, 'head', 20, false, false);
     expect(out.covered).toBe(false);
     expect(def.pieces.head.hp).toBe(def.pieces.head.maxHp - 20);
@@ -139,13 +146,25 @@ describe('escenario Misil — ramas de daño (§4.5)', () => {
     const atk = fighterFrom(STARTER_PLAYER);
     atk.heat = 60;
     const launcher: Fighter = buildFighter(
-      fighterSetup('r', 'rn', 'Rival', { ...STARTER_PLAYER, rightArm: LAUNCHER_MODEL }, { rightArm: 20 }),
+      fighterSetup(
+        'r',
+        'rn',
+        'Rival',
+        { ...STARTER_PLAYER, rightArm: LAUNCHER_MODEL },
+        { rightArm: 20 },
+      ),
       'b',
     );
-    const dmg = computeDirectDamage(atk, launcher, cardDef('perforante'), 'leftArm', launcher.pieces.rightArm).damage;
-    expect(dmg).toBe(24);
+    const dmg = computeDirectDamage(
+      atk,
+      launcher,
+      cardDef('perforante'),
+      'leftArm',
+      launcher.pieces.rightArm,
+    ).damage;
+    expect(dmg).toBe(22);
     const out = dealDamage(launcher, 'rightArm', dmg, true, false);
     expect(launcher.pieces.rightArm.broken).toBe(true);
-    expect(out.targetDamage).toBe(20); // 24 ignora armadura; integridad baja 20 (overkill 4)
+    expect(out.targetDamage).toBe(20); // 22 ignora armadura; integridad baja 20 (overkill 2)
   });
 });

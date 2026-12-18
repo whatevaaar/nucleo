@@ -1,3 +1,4 @@
+import { Decks } from '../Decks';
 import { matchesSignal, signalFor, styles } from '../../duelo/signal';
 import { PixelArt } from '../PixelArt';
 // TallerScreen — Taller por CARTAS (NUCLEO_PLAN §4.1 + §6 "Equipar da una vista
@@ -118,13 +119,14 @@ export function TallerScreen() {
   return (
     <section className="screen taller-card">
       <h2 className="screen-title">Taller de {nucleo.name}</h2>
+      <Decks />
 
       <div className="taller-grid">
         <div className="taller-preview">
           <Riko parts={selected} seed={nucleo.seed} name={nucleo.name} />
           <div className="deck-preview">
             <div className="deck-title">
-              Mazo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
+              Equipo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
             </div>
             <div className="deck-signal">
               Señal · {styles[signal.focus]}

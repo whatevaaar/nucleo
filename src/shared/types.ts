@@ -97,6 +97,8 @@ export interface SaveState {
   arena?: import('../duelo').DuelState;
   matches?: number;
   reward?: string;
+  library?: import('../duelo/programs').Library;
+  bonusPart?: string;
   damage?: Slot[];
   memories?: string[];
   rhythms?: number[];
