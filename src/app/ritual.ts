@@ -1,5 +1,5 @@
-import type { Nucleo } from '../shared';
-import { initiative, initialLife } from './companion';
+import type { Nucleo, Slot } from '../shared';
+import { initialLife } from './companion';
 
 export type BattleStory = {
   rival: string;
@@ -28,33 +28,94 @@ function reaction(k: Keepsakes | undefined, now: number) {
     { mended: 'test', nap: 'nap', charge: 'charge', tune: 'hum', greeting: 'salute' } as const
   )[recent.kind];
 }
-export function act(n: Nucleo, now: number, tick: number, damaged: boolean) {
+type Routine =
+  | 'watch'
+  | 'rest'
+  | 'stretch'
+  | 'practice'
+  | 'hum'
+  | 'hand'
+  | 'salute'
+  | 'ball'
+  | 'inspect'
+  | 'retry'
+  | 'warm'
+  | 'juggle'
+  | 'stalk'
+  | 'repair'
+  | 'tired';
+export type History = { count: number; recent: Routine[] };
+export function advance(h: History | undefined, pose: Routine): History {
+  return { count: (h?.count ?? 0) + 1, recent: [pose, ...(h?.recent ?? [])].slice(0, 4) };
+}
+function sample(seed: number, index: number) {
+  let x = seed ^ Math.imul(index + 1, 0x9e3779b1);
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+export function eligible(n: Nucleo, broken: readonly Slot[]) {
   const l = n.life ?? initialLife;
   const k = l.keepsakes;
-  const base = initiative(n, now, tick);
-  if (base === 'space') return base;
-  const cue = reaction(k, now);
-  if (cue) return cue;
-  if (now < l.sadUntil) return base;
-  if (damaged && tick % 3 === 0) return 'repair';
-  if (n.energy < 25 && tick % 3 === 0) return 'tired';
-  if (tick === 0) return k?.greetings ? 'salute' : base;
-  // Interleave learned routines with utility choices. Never repeat the same vignette twice.
-  if (tick % 2 === 0) return base;
-  const choices = ['Oso', 'Abeja', 'Gato'] as const;
-  const signature = ({ Oso: 'warm', Abeja: 'juggle', Gato: 'stalk' } as const)[
-    n.medal ?? choices[n.seed % 3]
-  ];
-  const acts = [signature, 'stretch'] as const;
-  const repertoire = [
-    ...acts,
-    ...(k?.tune ? ['hum' as const] : []),
-    ...(k?.battle ? ['practice' as const] : []),
-    ...(k?.greetings ? ['salute' as const] : []),
-  ];
-  return repertoire[Math.floor(tick / 2) % repertoire.length];
+  const arms = !broken.includes('leftArm') && !broken.includes('rightArm');
+  const mobile = !broken.includes('legs');
+  const weights: Partial<Record<Routine, number>> = {
+    watch: n.medal === 'Gato' ? 4 : 2,
+    rest: n.energy < 25 ? 8 : 2,
+    inspect: l.catches >= 5 ? 4 : 1,
+    ball: mobile && arms ? 2 + Math.min(l.catches, 6) : 0,
+    retry: mobile && arms && l.misses >= 2 ? 7 : 0,
+    hand: arms ? 2 + Math.min(l.affection, 6) : 0,
+    stretch: arms ? 2 : 0,
+    hum: k?.tune ? 6 : 0,
+    practice: k?.battle && arms ? 5 : 0,
+    salute: k?.greetings && arms ? 5 : 0,
+    repair: broken.length ? 9 : 0,
+    tired: n.energy < 25 ? 8 : 0,
+    warm: n.medal === 'Oso' && arms ? 9 : 0,
+    juggle: n.medal === 'Abeja' && arms ? 9 : 0,
+    stalk: n.medal === 'Gato' ? 9 : 0,
+  };
+  return weights;
 }
-export type Act = ReturnType<typeof act>;
+export function choose(n: Nucleo, broken: readonly Slot[]) {
+  const history = n.life?.history;
+  const count = history?.count ?? 0;
+  const weights = eligible(n, broken);
+  const candidates = (Object.keys(weights) as Routine[])
+    .map((pose) => {
+      const age = history?.recent.indexOf(pose) ?? -1;
+      return { pose, weight: (weights[pose] ?? 0) * ([0, 0.16, 0.38, 0.68][age] ?? 1) };
+    })
+    .filter((item) => item.weight > 0);
+  const total = candidates.reduce((sum, item) => sum + item.weight, 0);
+  let draw = total * sample(n.seed, count * 2);
+  let pose: Routine = 'rest';
+  for (const item of candidates) {
+    draw -= item.weight;
+    if (draw < 0) {
+      pose = item.pose;
+      break;
+    }
+  }
+  const timing = { watch: [1000, 2000], rest: [3000, 9000] }[pose as 'watch' | 'rest'] ?? [
+    4000, 6000,
+  ];
+  const duration = Math.round(timing[0] + timing[1] * sample(n.seed, count * 2 + 1));
+  return { pose, duration, trace: import.meta.env.DEV ? candidates : undefined };
+}
+export function immediate(n: Nucleo, now: number, broken: readonly Slot[]) {
+  const l = n.life ?? initialLife;
+  if (now < l.spaceUntil) return 'space';
+  if (now < l.sadUntil)
+    return l.memories.some((m) => m.kind === 'comfort') && !broken.includes('leftArm')
+      ? 'hand'
+      : 'sad';
+  const cue = reaction(l.keepsakes, now);
+  if (cue === 'salute' && broken.includes('leftArm')) return 'watch';
+  return cue;
+}
+export type Act = Routine | NonNullable<ReturnType<typeof immediate>>;
 export function voice(n: Nucleo, pose: Act) {
   const life = n.life ?? initialLife;
   const familiar = life.memories.length >= 3 && n.playerName;
