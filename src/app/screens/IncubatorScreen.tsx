@@ -1,236 +1,149 @@
-// IncubatorScreen — pantalla Incubadora.
-// Muestra el stage del núcleo, su temperamento y afinidades, y la cuenta
-// regresiva de hatching (desde hatchAt). Botón Skip (skipHatch) y, cuando está
-// hatched, atajo al Taller.
-//
-// El reloj real (Date.now) vive aquí: un intervalo de 1s refresca la cuenta.
-
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getStage, HATCH_DURATION_MS, needsNaming, suggestName } from '../../nucleo';
-import {
-  drawNucleoEgg,
-  hatchVisual,
-  PALETTE_COLORS,
-  resolvePalette,
-} from '../../render';
+import { useState } from 'react';
+import { needsNaming, sanitizeName, suggestName } from '../../nucleo';
 import { useGameActions, useGameStore } from '../GameStore';
 import { Riko } from '../Riko';
-import { DEFAULT_LOADOUT, hatchRemainingMs, primaryNucleo } from '../gameState';
+import { DEFAULT_LOADOUT, primaryNucleo } from '../gameState';
+import { animals, chirp, medals, type Medal } from '../medals';
+import '../encounter.css';
 
-/** Formatea ms restantes como mm:ss para la cuenta regresiva. */
-function formatCountdown(ms: number): string {
-  const totalSec = Math.ceil(ms / 1000);
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
-export function IncubatorScreen() {
-  const { state } = useGameStore();
-  const actions = useGameActions();
-  // Tick de reloj local (1s) solo para refrescar la cuenta regresiva visible.
-  const [now, setNow] = useState(() => Date.now());
-  // Borrador del nombre en el primer contacto (null = aún usa la sugerencia).
-  const [nameDraft, setNameDraft] = useState<string | null>(null);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const save = state.save;
-  const nucleo = save ? primaryNucleo(save) : undefined;
-  const stage = nucleo ? getStage(nucleo, now) : null;
-
-  // Cuando el reloj alcanza un nuevo stage, sincronizamos el stage persistido.
-  // (Hook incondicional; el efecto es no-op si aún no hay núcleo o no cambió.)
-  const persistedStage = nucleo?.stage;
-  useEffect(() => {
-    if (stage && persistedStage && stage !== persistedStage) {
-      actions.advanceHatching();
-    }
-  }, [stage, persistedStage, actions]);
-
-  // --- Eclosión VISUAL en <canvas> (huevo → grietas → núcleo) ----------------
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  // Paleta del núcleo, derivada determinísticamente de su seed (coherente y
-  // estable entre renders). Da color al core revelado.
-  const palette = useMemo(() => {
-    const names = Object.keys(PALETTE_COLORS);
-    const seed = nucleo?.seed ?? 0;
-    const name = names[(seed >>> 0) % names.length] ?? '';
-    return resolvePalette(name);
-  }, [nucleo?.seed]);
-
-  // Loop de animación (capa UI): vibración del huevo + pulso del core. Usa el
-  // reloj real (Date.now/rAF) solo para la fase de animación `anim` 0..1.
-  const animBounds = useRef({ x: 0, y: 0, width: 0, height: 0 });
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !nucleo || !stage) return;
-    animBounds.current = { x: 0, y: 0, width: canvas.width, height: canvas.height };
-    let raf = 0;
-    const draw = () => {
-      // La fase visual se recalcula cada frame con el reloj real (progreso vivo).
-      const t = Date.now();
-      const rem = hatchRemainingMs(nucleo, t);
-      const liveStage = getStage(nucleo, t);
-      const visual = hatchVisual(liveStage, rem, HATCH_DURATION_MS);
-      const anim = (t % 1000) / 1000; // 0..1, periodo 1s.
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawNucleoEgg(ctx, visual.phase, {
-        bounds: animBounds.current,
-        palette,
-        progress: visual.progress,
-        anim,
-      });
-      raf = window.requestAnimationFrame(draw);
-    };
-    raf = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(raf);
-  }, [nucleo, stage, palette]);
-
-  if (!nucleo || !stage) {
-    return <p className="screen-note">Sin núcleo todavía.</p>;
-  }
-
-  const remaining = hatchRemainingMs(nucleo, now);
-  const hatched = stage === 'hatched';
-  const unnamed = needsNaming(nucleo.name, nucleo.id);
-
+function Coin({ animal }: { animal: Medal }) {
+  const { color, icon } = medals[animal];
   return (
-    <section className="screen screen--left">
-      <h2 className="screen-title">Incubadora</h2>
-
-      {/* Eclosión visual: la cápsula de incubación progresa con el stage + cuenta. */}
-      <div className="preview-stage">
-        {hatched ? (
-          <Riko
-            name={unnamed ? 'Robot recién nacido' : nucleo.name}
-            parts={save?.loadout ?? DEFAULT_LOADOUT}
-            damage={save?.damage}
-            seed={nucleo.seed}
-          />
-        ) : (
-          <canvas
-            ref={canvasRef}
-            className="egg-canvas"
-            width={240}
-            height={300}
-            aria-label={`Cápsula de incubación del núcleo (${stage})`}
-          />
-        )}
-        <p className="preview-caption">
-          {stage === 'egg'
-            ? 'Cápsula incubando…'
-            : stage === 'hatching'
-              ? '¡La cápsula se abre!'
-              : 'Núcleo revelado'}
-        </p>
-      </div>
-
-      {/* Primer contacto: nombrar (§3.2). NO revelamos la ficha de personalidad;
-          los rasgos se descubren por conducta (el diagnóstico va en modo dev). */}
-      {hatched ? (
-        unnamed ? (
-          <div className="card naming-card">
-            <h3 className="card-title">Te está mirando…</h3>
-            <p className="screen-note naming-note">
-              ¿Cómo lo llamarás?
-            </p>
-            <input
-              className="name-input"
-              type="text"
-              maxLength={16}
-              value={nameDraft ?? suggestName(nucleo.seed)}
-              onChange={(e) => setNameDraft(e.target.value)}
-              aria-label="Nombre del núcleo"
-            />
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => actions.rename(nameDraft?.trim() || suggestName(nucleo.seed))}
-            >
-              Es {(nameDraft ?? suggestName(nucleo.seed)).trim() || suggestName(nucleo.seed)}
-            </button>
-          </div>
-        ) : (
-          <div className="card">
-            <p className="screen-note greeting-note">
-              <strong>{nucleo.name}</strong> gira su visor hacia ti y emite su sonido.
-            </p>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => actions.navigate('crianza')}
-            >
-              Ir al Taller con {nucleo.name}
-            </button>
-          </div>
-        )
-      ) : (
-        <div className="card">
-          <div className="card-row">
-            <span className="label">Eclosiona en</span>
-            <span className="value value--mono">{formatCountdown(remaining)}</span>
-          </div>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => actions.skipHatch()}
-          >
-            Acelerar eclosión
-          </button>
-        </div>
-      )}
-
-      {/* Diagnóstico de personalidad: SOLO en dev (el plan pide no revelar la
-          ficha al jugador; los rasgos se infieren por conducta). */}
-      {import.meta.env.DEV && (
-        <div className="card">
-          <h3 className="card-title">🐛 Diagnóstico (dev)</h3>
-          <div className="card-row">
-            <span className="label">Temperamento</span>
-            <span className="value">{nucleo.temperament}</span>
-          </div>
-          {(['shoot', 'aim', 'melee', 'defense'] as const).map((key) => (
-            <div className="card-row" key={key}>
-              <span className="label">{key}</span>
-              <StatBar value={nucleo.affinities[key]} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/*
-        Panel de debug SOLO en dev: reinicia la eclosión para volver a verla.
-        `import.meta.env.DEV` es false en build de producción ⇒ Vite elimina
-        este bloque del bundle (tree-shaking), no aparece en prod.
-      */}
-      {import.meta.env.DEV && (
-        <div className="card">
-          <button
-            type="button"
-            className="btn"
-            onClick={() => actions.resetHatch()}
-          >
-            🐛 Reiniciar eclosión (debug)
-          </button>
-        </div>
-      )}
-    </section>
+    <svg viewBox="0 0 32 34" aria-hidden="true" shapeRendering="crispEdges">
+      <defs>
+        <path
+          id={animal}
+          d="M10 1h12v2h4v3h3v4h2v12h-2v4h-3v3h-4v2H10v-2H6v-3H3v-4H1V10h2V6h3V3h4Z"
+        />
+      </defs>
+      <use href={'#' + animal} y="2" fill="#703e58" />
+      <use href={'#' + animal} fill={color} />
+      <use href={'#' + animal} transform="translate(3 3) scale(.8125)" fill="#543754" />
+      <use href={'#' + animal} transform="translate(5 5) scale(.6875)" fill="#221c39" />
+      <path fill="#fff6d7" d="M10 1h10v1H10zM6 3h4v2H6zM3 6h2v4H3zM24 24h2v2h-2z" />
+      <path
+        className="pulse"
+        fill={color}
+        d={icon
+          .flatMap((row, y) =>
+            [...row].map((v, x) =>
+              v === '#' ? 'M' + (8 + x * 1.5) + ' ' + (9 + y * 1.5) + 'h1.5v1.5h-1.5Z' : '',
+            ),
+          )
+          .join('')}
+      />
+    </svg>
   );
 }
 
-/** Barra de stat 0–100 reutilizable. */
-export function StatBar({ value }: { value: number }) {
-  const pct = Math.max(0, Math.min(100, value));
+export function IncubatorScreen() {
+  const {
+    state: { save },
+  } = useGameStore();
+  const a = useGameActions();
+  const [picked, pick] = useState<Medal>();
+  const [memory, reveal] = useState(false);
+  const [draft, edit] = useState<string>();
+  const n = save && primaryNucleo(save);
+  if (!save || !n) return null;
+  const animal = n.medal ?? picked;
+  const info = animal && medals[animal];
+  const name = sanitizeName(draft ?? suggestName(n.seed));
   return (
-    <span className="statbar" aria-label={`${Math.round(pct)}/100`}>
-      <span className="statbar-fill" style={{ width: `${pct}%` }} />
-      <span className="statbar-num">{Math.round(pct)}</span>
-    </span>
+    <section className="encounter">
+      <header>
+        <small>NÚCLEO　/　TALLER 01</small>
+        <h1>{n.medal ? 'Te está mirando' : 'Tres medallas'}</h1>
+        {n.medal ? 'Medalla ' + n.medal : 'Las tres tuvieron una vida antes de llegar aquí.'}
+      </header>
+      {n.medal ? (
+        <div className={'awakening ' + n.medal}>
+          <Riko name="Tu compañero" parts={save.loadout ?? DEFAULT_LOADOUT} seed={n.seed} happy />
+        </div>
+      ) : (
+        <div className="coins">
+          {animals.map((m) => (
+            <button
+              key={m}
+              aria-pressed={picked === m}
+              onClick={() => {
+                pick(m);
+                reveal(false);
+                chirp(m);
+              }}
+            >
+              <Coin animal={m} />
+              {m}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={animal ? 'receiver' : 'receiver waiting'}>
+        <div aria-live="polite" key={String(memory) + animal}>
+          {info ? (
+            <>
+              <strong>{n.medal ? info.smile : memory ? '· · ·' : info.face}</strong>
+              <p>{n.medal ? info.wake : memory ? info.past : info.touch}</p>
+            </>
+          ) : (
+            <>
+              <strong>·　·　·</strong>
+              <p>
+                Algo parpadea bajo el polvo.
+                <br />
+                Toca una medalla para saludar.
+              </p>
+            </>
+          )}
+        </div>
+        {n.medal ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name || needsNaming(name, n.id)) return;
+              chirp(n.medal!);
+              a.rename(name);
+            }}
+          >
+            <label>
+              ¿Cómo lo llamarás?
+              <input
+                className="name-input"
+                aria-label="Nombre del núcleo"
+                maxLength={16}
+                onFocus={(e) => e.target.select()}
+                value={draft ?? suggestName(n.seed)}
+                onChange={(e) => edit(e.target.value)}
+              />
+            </label>
+            <button disabled={!name || needsNaming(name, n.id)}>Es {name}</button>
+          </form>
+        ) : (
+          picked &&
+          (memory ? (
+            <>
+              <small>Su cuerpo podrá cambiar. Su medalla se queda contigo.</small>
+              <button
+                onClick={() => {
+                  chirp(picked);
+                  a.dispatch({ type: 'insertMedal', medal: picked, now: Date.now() });
+                }}
+              >
+                Elegir a {picked} y encender
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => {
+                chirp(picked);
+                reveal(true);
+              }}
+            >
+              Escuchar su recuerdo
+            </button>
+          ))
+        )}
+      </div>
+    </section>
   );
 }

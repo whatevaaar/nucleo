@@ -21,10 +21,12 @@ async function test(seed, reload) {
   };
   await p.clock.setFixedTime(seed);
   await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
-  await p.waitForSelector('.egg-canvas');
+  await p.waitForSelector('.coins');
   await p.evaluate(() => document.fonts.ready);
   await shot('incubadora');
-  await click('Acelerar');
+  await click('Oso');
+  await click('Escuchar su recuerdo');
+  await click('Elegir a Oso');
   await p.getByRole('textbox').fill('Riko');
   await shot('nombre');
   await click(/^Es /);

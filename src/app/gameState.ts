@@ -115,6 +115,8 @@ export type GameAction =
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
   | { type: 'navigate'; screen: ScreenId }
   | { type: 'skipHatch'; now: number }
+  | { type: 'insertMedal'; medal: NonNullable<Nucleo['medal']>; now: number }
+  | { type: 'introduce'; name: string; now: number }
   | { type: 'rename'; name: string; now: number } // nombre elegido (primer contacto)
   | { type: 'resetHatch'; now: number } // debug (dev-only): reinicia la eclosión
   | { type: 'advanceHatching'; now: number }
@@ -367,6 +369,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'mend':
       if (!save.damage?.length) return state;
       return { ...state, save: { ...save, damage: [], savedAt: action.now } };
+    case 'insertMedal': {
+      if (!nucleo || nucleo.medal || !needsNaming(nucleo.name, nucleo.id)) return state;
+      const temperament = { Oso: 'defensive', Abeja: 'balanced', Gato: 'erratic' } as const;
+      const awake: Nucleo = {
+        ...skipHatch(nucleo),
+        hatchAt: action.now - HATCH_DURATION_MS * 2,
+        medal: action.medal,
+        temperament: temperament[action.medal],
+      };
+      return { ...state, save: withPrimaryNucleo(save, awake, action.now) };
+    }
+    case 'introduce': {
+      const playerName = sanitizeName(action.name);
+      if (!playerName || !nucleo?.medal || nucleo.playerName || !save.rhythms?.includes(1))
+        return state;
+      return { ...state, save: withPrimaryNucleo(save, { ...nucleo, playerName }, action.now) };
+    }
     case 'rename': {
       if (!nucleo) return state;
       const name = sanitizeName(action.name);

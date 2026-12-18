@@ -27,7 +27,9 @@ try {
     };
     await p.clock.setFixedTime(1800000000001);
     await p.goto(url);
-    await click('Acelerar');
+    await click('Oso');
+    await click('Escuchar su recuerdo');
+    await click('Elegir a Oso');
     await p.locator('input').fill('Tuerca');
     await click(/^Es /);
     await p.locator('.meet').click();
@@ -35,6 +37,10 @@ try {
       const pattern = await p.locator('.notes span').allTextContents();
       assert.equal(pattern.length, i + 2);
       for (const c of pattern) await click(c);
+      if (i === 1) {
+        await p.getByLabel('Cómo quieres que te llame').fill('Emi');
+        await click('Díselo a Tuerca');
+      }
       await p.getByText('Vínculo ' + (10 + 8 * i), { exact: false }).waitFor();
       if (i === 1) await shot('ritmo');
     }

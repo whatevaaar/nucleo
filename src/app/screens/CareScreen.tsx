@@ -1,3 +1,5 @@
+import { medals, chirp } from '../medals';
+import { sanitizeName } from '../../nucleo';
 import { Decks } from '../Decks';
 import { supportName } from '../../duelo/guard';
 import { signalFor, styles, disciplines, lessons, matchesSignal } from '../../duelo/signal';
@@ -16,6 +18,7 @@ export function CareScreen() {
   } = useGameStore();
   const a = useGameActions();
   const [panel, open] = useState<'play' | 'album' | 'league' | 'repair'>();
+  const [alias, setAlias] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, say] = useState('');
   const [happy, smile] = useState(false);
@@ -26,6 +29,8 @@ export function CareScreen() {
   }, [happy]);
   const n = save && primaryNucleo(save);
   if (!save || !n) return null;
+  const friend = n.medal && medals[n.medal];
+  const asking = friend && save.rhythms?.includes(1) && !n.playerName;
   const parts = save.loadout ?? DEFAULT_LOADOUT;
   const broken = save.damage ?? [];
   const skill = signalFor(n);
@@ -39,9 +44,14 @@ export function CareScreen() {
   );
   const duel = save.arena;
   const prize = duel?.winner === 'a' && !save.reward;
+  const startPlaying = () => {
+    if (n.medal) chirp(n.medal);
+    open('play');
+  };
   function play(i: number) {
+    if (n?.medal) chirp(n.medal, i);
     if (i !== pattern[progress]) {
-      say('Otra vez, desde el inicio.');
+      say(friend ? friend.miss : 'Otra vez, desde el inicio.');
       setProgress(0);
       smile(false);
       return;
@@ -70,7 +80,7 @@ export function CareScreen() {
             <PixelArt kind="icon" id="heart" /> {n.bond}
           </span>
         </div>
-        <button className="pet" aria-label={'Jugar con ' + n.name} onClick={() => open('play')}>
+        <button className="pet" aria-label={'Jugar con ' + n.name} onClick={startPlaying}>
           <Riko name={n.name} parts={parts} seed={n.seed} damage={broken} happy={happy} />
         </button>
         <button
@@ -88,10 +98,10 @@ export function CareScreen() {
           <PixelArt kind="icon" id="terminal" />
           Arena
         </button>
-        <button className="hot meet" onClick={() => open('play')}>
+        <button className="hot meet" onClick={startPlaying}>
           <PixelArt kind="icon" id="meet" />
           Jugar
-          {!skill.level && (
+          {(!skill.level || asking) && (
             <span className="learn-dot" aria-hidden="true">
               !
             </span>
@@ -131,8 +141,41 @@ export function CareScreen() {
               </button>
             </>
           )}
-          {panel === 'play' && (
+          {panel === 'play' && asking && (
+            <form
+              className="first-words"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!sanitizeName(alias)) return;
+                a.dispatch({ type: 'introduce', name: alias, now: Date.now() });
+                if (n.medal) chirp(n.medal);
+                say('');
+              }}
+            >
+              <h2>{friend.smile}</h2>
+              <p>{friend.call}</p>
+              <label>
+                «Tú… ¿cómo quieres que te llame?»
+                <input
+                  className="name-input"
+                  value={alias}
+                  maxLength={16}
+                  aria-label="Cómo quieres que te llame"
+                  onChange={(e) => setAlias(e.target.value)}
+                />
+              </label>
+              <button disabled={!sanitizeName(alias)}>Díselo a {n.name}</button>
+            </form>
+          )}
+          {panel === 'play' && !asking && (
             <>
+              {friend && (
+                <p>
+                  {n.playerName
+                    ? n.playerName + '… ' + friend.smile + ' ' + friend.hello
+                    : friend.face + '　' + friend.invite}
+                </p>
+              )}
               <h2>Imita a {n.name}</h2>
               <div className="lesson">
                 <strong>
@@ -210,6 +253,20 @@ export function CareScreen() {
               {save.memories?.map((m, i) => (
                 <p key={i}>{m}</p>
               ))}
+              {friend && (
+                <>
+                  {n.playerName && (
+                    <p>
+                      Tras su primer ritmo, {n.name} aprendió a llamarte {n.playerName}.
+                    </p>
+                  )}
+                  <p>
+                    Medalla {n.medal} · {friend.wake}
+                  </p>
+                  <button onClick={() => n.medal && chirp(n.medal)}>Escuchar su recuerdo</button>
+                  <p>{friend.past}</p>
+                </>
+              )}
               <p>Primer encuentro · Elegiste el nombre {n.name}.</p>
             </>
           )}
