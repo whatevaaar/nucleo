@@ -1,6 +1,18 @@
 import { cells, palette } from './PixelArt';
 import type { Ball } from './ball';
 const shapes = {
+  palm: `.....##.....
+..##.ww.##..
+.#wc#ww#wc#.
+.#wc#ww#wc#.
+.#wc#ww#wc##
+.#wwwwwwwwsc
+##wwwwwwwwsc
+wcwwwttwwwsc
+#cwwwttwwws#
+.#cccccccs#.
+..#sssss##..
+...#####....`,
   music: `..############..
 .#cccccccccccs#.
 .#cbbbbbbbbbbs#.

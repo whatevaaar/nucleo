@@ -1,0 +1,139 @@
+.invitation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.home .scene .invitation button.respond {
+  position: absolute;
+  left: 68%;
+  bottom: 33%;
+  width: 56px;
+  height: 56px;
+  transform: translateX(-50%);
+  background: none;
+  border: 0;
+  padding: 4px;
+  box-shadow: none;
+  touch-action: none;
+  opacity: 1;
+  cursor: pointer;
+}
+.home .scene .invitation.offer button.respond {
+  pointer-events: auto;
+}
+.home .scene .invitation.Abeja button.respond {
+  left: 13%;
+}
+.home .scene .invitation.Oso button.respond {
+  bottom: 43%;
+  left: 63%;
+}
+.home .scene .invitation.Gato.west button.respond {
+  left: 28%;
+}
+.home .scene .invitation.Gato.east button.respond {
+  left: 74%;
+}
+.requestText {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 27%;
+  white-space: nowrap;
+  background: #201d39;
+  padding: 4px 10px;
+  color: #ffdc54;
+  font: bold 14px monospace;
+}
+.scene:has(.invitation.Gato) .toy,
+.scene:has(.invitation.Abeja) .musicBox {
+  visibility: hidden;
+}
+.scene:has(.invitation) .thought {
+  visibility: hidden;
+}
+@media (max-width: 640px) {
+  .home .scene .invitation button.respond {
+    bottom: 39%;
+  }
+  .home .scene .invitation.Oso button.respond {
+    bottom: 48%;
+  }
+  .requestText {
+    bottom: 36%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .Gato.look .respond {
+    animation: nudge 1.5s steps(12);
+  }
+  .Gato.shared .respond {
+    animation: passBack 1s steps(15) forwards;
+  }
+  .Gato.alone .respond {
+    animation: stopBall 1.2s steps(12) forwards;
+  }
+  .Abeja.look .respond {
+    animation: beatBox 0.51s steps(4) 0.26s 2;
+  }
+  .Abeja.shared .respond,
+  .Abeja.alone .respond {
+    animation: beatBox 0.45s steps(4);
+  }
+  .Oso.look .respond {
+    animation: reach 0.6s steps(6);
+  }
+  .Oso.shared .respond {
+    animation: pressPalm 0.8s steps(8) forwards;
+  }
+  .Oso.alone .respond {
+    animation: reach 0.8s steps(6) reverse forwards;
+  }
+}
+@keyframes nudge {
+  0%,
+  30% {
+    left: 85%;
+  }
+  50% {
+    left: 81%;
+  }
+  60% {
+    left: 83%;
+  }
+}
+@keyframes passBack {
+  45% {
+    bottom: 53%;
+  }
+  100% {
+    left: 51%;
+    opacity: 0;
+  }
+}
+@keyframes stopBall {
+  65% {
+    left: 55%;
+  }
+  100% {
+    left: 58%;
+  }
+}
+@keyframes beatBox {
+  50% {
+    translate: 0 -10px;
+  }
+}
+@keyframes reach {
+  from {
+    opacity: 0;
+    translate: -22px 9px;
+  }
+}
+@keyframes pressPalm {
+  to {
+    translate: -12px -7px;
+    filter: brightness(1.25);
+  }
+}

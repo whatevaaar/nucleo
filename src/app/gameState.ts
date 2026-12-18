@@ -126,7 +126,7 @@ export type GameAction =
   | { type: 'buildBot'; parts: Record<Slot, Part>; now: number }
   | { type: 'feed'; now: number }
   | { type: 'train'; attack: AttackType; now: number }
-  | { type: 'observed'; count: number; now: number }
+  | { type: 'observed'; pose?: ReturnType<typeof choose>['pose']; count: number; now: number }
   | { type: 'experience'; event: Experience; now: number }
   | { type: 'play'; now: number; level?: number }
   | { type: 'repair'; now: number }
@@ -497,7 +497,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       )
         return state;
       const life = nucleo.life ?? initialLife;
-      const history = advance(life.history, choose(nucleo, save.damage ?? []).pose);
+      const history = advance(life.history, action.pose ?? choose(nucleo, save.damage ?? []).pose);
       return {
         ...state,
         save: {
