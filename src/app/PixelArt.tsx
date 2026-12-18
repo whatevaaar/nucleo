@@ -137,6 +137,35 @@ function illustration(
     put(s, 11, 1, 's');
     put(s, 17, 1);
   }
+  if (id === 'inyeccion') {
+    // Depósito al rojo, pistón y descarga del inyector.
+    put(
+      `....cccccccccccccc
+...cwwwwwwwwwwwwwwc
+..cbboooyyooooyyobbc
+wwcbsrrryyrrrroorbscww
+cccbsooyyyoooyyyobsccttttttt
+..cbbrrooyrrrroyrbbc
+...cssssssssssssssb
+....bbbbbbbbbbbbbb`,
+      10,
+      6,
+    );
+    spark(38, 10);
+    put(bolt, 15, 3);
+    return;
+  }
+  if (id === 'frecuencia') {
+    for (let i = 0; i < 32; i++) {
+      const h = [1, 2, 5, 3, 7, 9, 4, 2][i % 8];
+      line(8 + i, 10 - h, 1, h * 2, i % 2 ? 'o' : 'r');
+      line(8 + i, 10 - h, 1, 1, 'y');
+    }
+    line(4, 10, 40, 1, 'w');
+    put(bolt, 18, 2);
+    spark(34, 10);
+    return;
+  }
   const p = catalog[id];
   if (p) {
     const art = [
@@ -187,6 +216,8 @@ function illustration(
       for (let i = 0; i < 5; i++) line(37, 3 + i * 3, 3 + i, 1, 't');
       break;
     case 'perforante':
+      put(shield, 12, 3, 's');
+      put(shield, 18, 3, 'd');
       put(shield, 24, 3);
       beam(10, 43, 't');
       spark(28, 8);
@@ -199,6 +230,7 @@ function illustration(
       put(a.gun, -1, 5);
       break;
     case 'corte':
+      for (let i = 0; i < 19; i++) line(9 + i, Math.round(17 - (i * i) / 22), 4, 1, 't');
       put(a.grip, 9, 10);
       put(a.blade, 15, 1);
       spark(31, 2);
@@ -240,7 +272,8 @@ function illustration(
       break;
     case 'guardia':
       put(shield, 17, 3);
-      spark(29, 5);
+      for (let i = 0; i < 6; i++) line(31 + i, 9 - i, 3, 1, 'y');
+      spark(31, 9);
       break;
     case 'blindaje-reactivo':
       beam(9, 14, 'o');

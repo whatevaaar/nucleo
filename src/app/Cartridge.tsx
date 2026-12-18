@@ -1,0 +1,110 @@
+import { cardDef } from '../duelo';
+import { catalog } from '../duelo/programs';
+import { PixelArt } from './PixelArt';
+import { medals, type Medal } from './medals';
+
+const special: Record<string, string[]> = {
+  latido: ['60% calor', 'Fusión'],
+  fusible: ['Antifusión', '→ 40 calor'],
+  fortin: ['Escudo 8', 'Cada pieza'],
+  retales: ['Escudo 10', '+7 / rota'],
+  grua: ['Recupera 1', 'Cementerio'],
+  despiece: ['Roba 2', 'Rompe brazo'],
+  liquida: ['Escudo 9+', 'Enfría a 50'],
+  arco: ['Daño 8', '×2 si ≥70'],
+  ignicion: ['Daño 21', 'Penetra ≥90'],
+  piston: ['Daño 6+', '+2 / 20 calor'],
+  frecuencia: ['Daño 12+', '+20 calor'],
+  ariete: ['Daño 8+', '½ escudo'],
+  asedio: ['Daño 17', '+7 con escudo'],
+  rebote: ['Daño 9', 'Escudo 6'],
+  catapulta: ['Daño 16+', 'Usa escudo'],
+  metralla: ['Daño 9+', '+3 / rota'],
+  reciclaje: ['Roba 2', '+1 si rota'],
+  iman: ['Daño 7+', '+1 / exilio'],
+  vertedero: ['Daño 20+', '+6 / rota'],
+  compactar: ['Daño 7+', 'Exilia ≤3'],
+  fundicion: ['Daño 16+', '+15 calor'],
+  'blindaje-reactivo': ['Absorbe 20', 'Devuelve 8'],
+  desviar: ['Reduce 15', 'Devuelve 5'],
+  interferencia: ['Cancela', 'Guiado'],
+  esquivar: ['Esquiva', 'Reacción'],
+  senuelo: ['Redirige', 'Escudo 12'],
+  marcar: ['Marca', '↓ Cobertura'],
+  sujetar: ['Inmoviliza', '1 ronda'],
+  'pulso-em': ['Desactiva', '2 rondas'],
+  incinerar: ['Daño 8', '+15 rival'],
+  combustion: ['Daño 16/28', '−20 rival'],
+  emboscar: ['Daño 9/16', 'Movilidad'],
+};
+export function stats(id: string) {
+  const e = cardDef(id).effect;
+  if (special[id]) return special[id];
+  return [
+    e?.damage && 'Daño ' + e.damage,
+    e?.shield && 'Escudo ' + e.shield.amount,
+    e?.energyGain && 'Energía +' + e.energyGain,
+    e?.selfCool && '−' + e.selfCool + ' calor',
+    e?.selfHeat && '+' + e.selfHeat + ' calor',
+    e?.draw && 'Roba ' + e.draw,
+    e?.discard && 'Descarta ' + e.discard,
+  ].filter(Boolean) as string[];
+}
+export function category(id: string) {
+  const d = cardDef(id);
+  if (['pulso-basico', 'enfriar'].includes(id)) return 'Núcleo';
+  if (d.reaction) return 'Reacción';
+  if (d.effect?.damage) return 'Ataque';
+  if (d.effect?.shield || ['fortin', 'retales'].includes(id)) return 'Defensa';
+  return 'Apoyo';
+}
+export function Cartridge({
+  id,
+  cost,
+  source,
+  reason,
+  signal,
+}: {
+  id: string;
+  cost?: number;
+  source?: string;
+  reason?: string;
+  signal?: boolean;
+}) {
+  const d = cardDef(id),
+    p = catalog[id],
+    [main, sub] = stats(id);
+  return (
+    <span className="cart" data-kind={category(id)} data-rare={!!p?.rare}>
+      <span className="art">
+        <PixelArt id={id} />
+        <b className="charge" aria-label={(cost ?? d.cost) + ' de energía'}>
+          {cost ?? d.cost}
+        </b>
+        {d.exhaust && (
+          <b className="exile" title="Se exilia">
+            ×
+          </b>
+        )}
+        {signal && <b className="from-signal">Señal</b>}
+      </span>
+      <strong className="title">{d.name}</strong>
+      <span className="readout">
+        <b>{main}</b>
+        <small>{sub || (d.exhaust ? 'Exiliar' : category(id))}</small>
+      </span>
+      <small className="origin">
+        {p?.rare ? '★ ' : ''}
+        {p
+          ? { Overclock: 'ϟ ', Fortaleza: '◆ ', Chatarrero: '⚙ ' }[p.family] + p.family
+          : source || category(id)}
+      </small>
+      {reason && <span className="lock">{reason}</span>}
+    </span>
+  );
+}
+export function expression(medal: Medal = 'Oso', mood: 'alert' | 'look' | 'joy') {
+  if (mood === 'joy') return medals[medal].smile;
+  if (mood === 'alert') return { Oso: '(ó.ò)', Abeja: '!! >.<', Gato: '(=>.<=)' }[medal];
+  return { Oso: '(o.o)', Abeja: 'o.o!', Gato: '(=^.^=)' }[medal];
+}
