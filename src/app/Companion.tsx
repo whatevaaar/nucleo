@@ -1,7 +1,7 @@
 import { Prop } from './Props';
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from 'react';
 import type { Nucleo } from '../shared';
-import { act, voice, type Act } from './ritual';
+import { choose, immediate, voice, type Act } from './ritual';
 import './motions.css';
 import { habit, initialLife, type Experience } from './companion';
 import { launch, ready, step } from './ball';
@@ -22,32 +22,50 @@ export function Companion({
   play,
 }: Props & { paused: boolean; play: () => void }) {
   const record = useExperience();
-  const [tick, setTick] = useState(0);
+  const { dispatch } = useGameStore();
+  const [hidden, hide] = useState(() => document.hidden);
+  useEffect(() => {
+    function visibility() {
+      hide(document.hidden);
+      time(Date.now());
+    }
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, []);
+  const suspended = paused || hidden;
   const [now, time] = useState(Date.now);
   const [look, turn] = useState(0);
   const l = n.life ?? initialLife;
   useEffect(() => {
-    if (paused) return;
+    if (suspended) return;
     time(Date.now());
     const clock = setInterval(() => time(Date.now()), 500);
-    const change = setInterval(() => {
-      if (!document.hidden) setTick((t) => t + 1);
-    }, 6500);
     function follow(e: globalThis.PointerEvent) {
       turn(Math.sign(e.clientX - window.innerWidth / 2));
     }
     window.addEventListener('pointermove', follow);
     return () => {
       clearInterval(clock);
-      clearInterval(change);
+
       window.removeEventListener('pointermove', follow);
     };
-  }, [paused]);
-  const mood = act(n, now, tick, !!sprite.damage?.length);
+  }, [suspended]);
+  const broken = sprite.damage ?? [];
+  const decision = choose(n, broken);
+  const cue = immediate(n, now, broken);
+  const mood = cue ?? decision.pose;
+  const count = l.history?.count ?? 0;
+  useEffect(() => {
+    if (suspended || cue) return;
+    const timer = setTimeout(() => {
+      if (!document.hidden) dispatch({ type: 'observed', count, now: Date.now() });
+    }, decision.duration);
+    return () => clearTimeout(timer);
+  }, [dispatch, suspended, cue, count, decision.duration, decision.pose]);
   const tune = l.keepsakes?.tune;
   const medal = n.medal;
   useEffect(() => {
-    if (paused || mood !== 'hum' || !tune || !medal || document.hidden) return;
+    if (suspended || mood !== 'hum' || !tune || !medal || document.hidden) return;
     const timers = tune.map((note, i) =>
       setTimeout(
         () => {
@@ -57,7 +75,7 @@ export function Companion({
       ),
     );
     return () => timers.forEach(clearTimeout);
-  }, [paused, mood, tune, medal]);
+  }, [suspended, mood, tune, medal]);
   const stroked = l.touched !== undefined && now - l.touched < 1900 && mood !== 'space';
   const friend = medals[n.medal ?? 'Oso'];
   const faces: Partial<Record<Act, string>> = {
@@ -85,8 +103,11 @@ export function Companion({
   return (
     <>
       <button
-        className={'pet living ' + mood + (stroked ? ' pleased' : '') + (paused ? ' frozen' : '')}
+        className={
+          'pet living ' + mood + (stroked ? ' pleased' : '') + (suspended ? ' frozen' : '')
+        }
         style={{ left: 50 + (move[mood] ?? 0) * 9 + '%' }}
+        data-choices={decision.trace?.map((c) => c.pose + '=' + c.weight.toFixed(1)).join(' ')}
         aria-label={'Acariciar a ' + n.name}
         onClick={() => {
           const at = Date.now();
