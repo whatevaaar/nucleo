@@ -1,0 +1,87 @@
+import type { Slot } from '../../../shared';
+import {
+  applyInput,
+  canPlayCard,
+  cardDef,
+  legalTargets,
+  type CardInstance,
+  type DuelInput,
+  type DuelPiece,
+  type DuelState,
+  DUEL_SLOTS,
+} from '../../../duelo';
+import { stepInvalid } from '../../../duelo/engine';
+import { SLOT_LABEL } from './labels';
+
+export function previewTurn(duel: DuelState, input: DuelInput) {
+  const after = applyInput(duel, input);
+  return { ...summarize(duel, after), after };
+}
+
+export function damageByTarget(duel: DuelState, card: CardInstance | null, boost: boolean) {
+  const predictions: Partial<Record<Slot, number>> = {};
+  if (!card) return predictions;
+  const def = cardDef(card.cardId);
+  if (!def.needsTarget || def.selfTarget || !def.effect?.damage) return predictions;
+  const kind = boost || !canPlayCard(duel, card.uid).ok ? 'overclock' : 'play';
+  for (const target of legalTargets(duel, card.uid)) {
+    const next = applyInput(duel, { kind, uid: card.uid, side: 'a', target });
+    predictions[target] = duel.b.pieces[target].hp - next.b.pieces[target].hp;
+  }
+  return predictions;
+}
+
+export function incomingDamage(duel: DuelState) {
+  const incoming: Partial<Record<Slot, number>> = {};
+  if (duel.phase !== 'playerAction') return incoming;
+  for (const step of duel.intention?.steps ?? []) {
+    if (step.target && step.predictedDamage && !stepInvalid(duel, step))
+      incoming[step.target] = (incoming[step.target] ?? 0) + step.predictedDamage;
+  }
+  return incoming;
+}
+
+function pieceChanges(before: DuelPiece, after: DuelPiece, label: string, showMark: boolean) {
+  const lines: string[] = [];
+  const slot = SLOT_LABEL[before.slot];
+  const damage = before.hp - after.hp;
+  const shield = after.shield - before.shield;
+  const broken = after.broken && !before.broken;
+  if (damage > 0) lines.push(`${slot} de ${label}: −${damage}${broken ? ' (ROTA)' : ''}`);
+  if (shield < 0) lines.push(`Escudo −${-shield} en ${slot}`);
+  if (after.disabledTtl > before.disabledTtl) lines.push(slot + ' sin conexión');
+  if (shield > 0) lines.push(`Escudo +${shield} en ${slot} de ${label}`);
+  if (showMark && !before.marked && after.marked) lines.push(`Marca en ${slot} de ${label}`);
+  return lines;
+}
+
+function summarize(before: DuelState, after: DuelState) {
+  const lines: string[] = [];
+  const events = after.log.slice(before.log.length);
+  const guarded = events.some(e => e.type === 'guard' && e.side === 'a');
+  for (const side of ['b', 'a'] as const) {
+    const label = side === 'b' ? 'rival' : 'tu bot';
+    const showMark = side === 'a' || !guarded;
+    for (const slot of DUEL_SLOTS) {
+      const from = before[side].pieces[slot];
+      const to = after[side].pieces[slot];
+      lines.push(...pieceChanges(from, to, label, showMark));
+    }
+  }
+  for (const step of before.intention?.steps ?? []) {
+    if (!stepInvalid(before, step) && stepInvalid(after, step))
+      lines.push('Cancela ' + cardDef(step.cardId).name);
+  }
+  for (const event of events)
+    if (event.type === 'guard' && event.text) lines.push(event.text);
+  if (after.b.heat !== before.b.heat)
+    lines.push('Calor rival ' + before.b.heat + ' → ' + after.b.heat);
+  if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');
+  const dh = after.a.heat - before.a.heat;
+  if (after.a.overheatedThisRound && !before.a.overheatedThisRound)
+    lines.push('Fusión: −12 a la cabeza y pierdes tus reacciones');
+  if (dh !== 0) lines.push(`Tu calor ${dh > 0 ? '+' : ''}${dh} (→ ${after.a.heat})`);
+  const de = after.a.energy - before.a.energy;
+  if (de !== 0) lines.push(`Energía ${de > 0 ? '+' : ''}${de}`);
+  return { lines };
+}

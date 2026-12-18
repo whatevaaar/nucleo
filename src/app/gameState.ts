@@ -16,7 +16,6 @@ import { cardDef } from '../duelo/cards';
 // Comentarios en español; identificadores en inglés.
 
 import type { AttackType, Bot, Nucleo, Part, SaveState, Slot } from '../shared';
-import type { BattleResult } from '../combate';
 import {
   needsNaming,
   advanceHatching,
@@ -27,7 +26,7 @@ import {
   withName,
   withStage,
 } from '../nucleo';
-import { addPart, buildBot, createPart, seedStarterInventory, type Inventory } from '../taller';
+import { buildBot, seedStarterInventory } from '../taller';
 import { applyEnergyDecay, feed, play, repairBot, train } from '../crianza';
 import {
   applyInput,
@@ -86,22 +85,19 @@ export const NEW_GAME_HATCH_DELAY_MS = 30_000;
 
 /**
  * Estado completo del store. El SaveState es la fuente de verdad del juego;
- * `screen` y `pendingResult` son estado de navegación/UI efímero (no persiste).
+ * La pantalla activa es estado efímero de navegación.
  */
 export interface GameState {
   /** null mientras aún no se ha cargado/booteado el save. */
   save: SaveState | null;
   /** Pantalla activa (routing en memoria). */
   screen: ScreenId;
-  /** Resultado de batalla pendiente de mostrar en la pantalla Resultado. */
-  pendingResult: BattleResult | null;
 }
 
 /** Estado inicial antes de cargar/bootear (la UI muestra "cargando"). */
 export const INITIAL_STATE: GameState = {
   save: null,
   screen: 'incubadora',
-  pendingResult: null,
 };
 
 /**
@@ -130,8 +126,6 @@ export type GameAction =
   | { type: 'experience'; event: Experience; now: number }
   | { type: 'play'; now: number; level?: number }
   | { type: 'repair'; now: number }
-  | { type: 'applyBattleResult'; result: BattleResult; reward: Part; now: number }
-  | { type: 'setPendingResult'; result: BattleResult | null }
   | { type: 'setLoadout'; loadout: Record<Slot, string>; now: number } // equipar duelo
   | { type: 'unlockModel'; modelId: string; now: number }; // recompensa: desbloquea pieza
 
@@ -230,9 +224,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'navigate':
       return { ...state, screen: action.screen };
-
-    case 'setPendingResult':
-      return { ...state, pendingResult: action.result };
 
     default:
       break;
@@ -579,18 +570,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, save: next };
     }
 
-    case 'applyBattleResult': {
-      // Añade la recompensa al inventario y deja el result listo para Resultado.
-      const inventory: Inventory = addPart(save.inventory, action.reward);
-      const nextSave: SaveState = {
-        ...save,
-        inventory: [...inventory],
-        savedAt: action.now,
-        lastSeenAt: action.now,
-      };
-      return { ...state, save: nextSave, pendingResult: action.result };
-    }
-
     default:
       return state;
   }
@@ -668,20 +647,6 @@ export function resolveInitialSave(
     throw new UnsupportedSaveError('Versión de partida incompatible');
   }
   return loadWithDecayAndHatching(existing, now);
-}
-
-/**
- * Crea una recompensa determinista (pieza nueva) a partir del seed del combate
- * y del lado perdedor, para el drop de la pantalla Resultado. Reutiliza
- * createPart del taller (misma seed ⇒ misma pieza).
- */
-export function rewardPartFromResult(result: BattleResult): Part {
-  // Rota el slot del drop según el seed para dar variedad determinista.
-  const slots: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
-  const slot = slots[(result.seed >>> 0) % slots.length];
-  // Deriva una seed de pieza distinta del combate para no clonar una existente.
-  const partSeed = (result.seed ^ 0x5bd1e995) >>> 0;
-  return createPart(partSeed, slot);
 }
 
 /** Tiempo restante (ms) para que el huevo pase a 'hatched', o 0 si ya nació. */

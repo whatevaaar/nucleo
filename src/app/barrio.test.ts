@@ -42,7 +42,7 @@ it('preserva una reacción y rechaza cambiar rival durante el duelo', () => {
   }
   throw Error('Falta ventana de reacción');
 });
-it('una victoria persiste, otorga una sola pieza y reparar conserva el informe', () => {
+it('una victoria persiste, otorga una sola carta y reparar conserva el informe', () => {
   const s = start(3);
   const duel = s.save!.arena!;
   duel.b.pieces.head.hp = 1;

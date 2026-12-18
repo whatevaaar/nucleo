@@ -1,12 +1,10 @@
+import type { Slot } from '../../shared';
 import { reactionHint } from '../ReactionHint';
 import { ActionArt, Cartridge, expression } from '../Cartridge';
 import { catalog } from '../../duelo/programs';
-import { useRef, useLayoutEffect } from 'react';
+import { useRef, useMemo, useState } from 'react';
 import { Signal } from '../Signal';
 import { guardSource, GUARD_REDUCTION } from '../../duelo/guard';
-import { PixelArt } from '../PixelArt';
-import { useMemo, useState } from 'react';
-import type { Slot } from '../../shared';
 import {
   applyInput,
   canPlayCard,
@@ -19,34 +17,17 @@ import {
   rivalById,
   type CardInstance,
   type DuelInput,
-  type DuelState,
-  type Fighter,
+  PIECE_MODELS,
+  DUEL_SLOTS,
 } from '../../duelo';
-import { PIECE_MODELS } from '../../duelo';
 import { Riko } from '../Riko';
-import { stepInvalid } from '../../duelo/engine';
 import { useGameActions, useGameStore } from '../GameStore';
 import { prizes, primaryNucleo } from '../gameState';
+import { SLOT_LABEL, origin } from './arena/labels';
+import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
+import { ReactionBar, KeepBar, Hand } from './arena/ArenaCards';
+import { previewTurn, damageByTarget, incomingDamage } from './arena/preview';
 
-const SLOT_LABEL: Record<Slot, string> = {
-  head: 'Cabeza',
-  torso: 'Torso',
-  leftArm: 'Brazo izq.',
-  rightArm: 'Brazo der.',
-  legs: 'Piernas',
-};
-const SLOT_ORDER: Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
-
-function origin(slot: Slot | 'core') {
-  return slot === 'core' ? 'Núcleo' : SLOT_LABEL[slot];
-}
-const tags: Record<string, string> = {
-  reaction: 'Reacción',
-  guided: 'Guiado',
-  mobility: 'Movilidad',
-  dodgeable: 'Esquivable',
-  melee: 'Cuerpo a cuerpo',
-};
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
   const actions = useGameActions();
@@ -92,8 +73,7 @@ export function ArenaScreen() {
 
   const preview = useMemo(() => {
     if (!duel || !previewInput) return null;
-    const after = applyInput(duel, previewInput);
-    return { ...summarize(duel, after), after };
+    return previewTurn(duel, previewInput);
   }, [duel, previewInput]);
 
   const rewardChoices = state.save ? prizes(state.save).cards : [];
@@ -120,7 +100,7 @@ export function ArenaScreen() {
     const id = selectedCard?.cardId;
     const next = input === previewInput && preview ? preview.after : applyInput(duel, input);
     const shuffled = next.a.deck.length > duel.a.deck.length && duel.a.discard.length > 0;
-    const broken = SLOT_ORDER.some((k) =>
+    const broken = DUEL_SLOTS.some((k) =>
       (['a', 'b'] as const).some(
         (side) => !duel[side].pieces[k].broken && next[side].pieces[k].broken,
       ),
@@ -163,27 +143,12 @@ export function ArenaScreen() {
   };
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
-  const predictions: Partial<Record<Slot, number>> = {};
-  if (selectedCard && needsTarget && !selfTarget && cardDef(selectedCard.cardId).effect?.damage) {
-    for (const target of legal) {
-      const next = applyInput(duel, {
-        kind: boost || !canPlayCard(duel, selectedCard.uid).ok ? 'overclock' : 'play',
-        uid: selectedCard.uid,
-        side: 'a',
-        target,
-      });
-      predictions[target] = duel.b.pieces[target].hp - next.b.pieces[target].hp;
-    }
-  }
-  const incoming: Partial<Record<Slot, number>> = {};
-  for (const step of duel.intention?.steps ?? []) {
-    if (step.target && step.predictedDamage && !stepInvalid(duel, step) && myTurn)
-      incoming[step.target] = (incoming[step.target] ?? 0) + step.predictedDamage;
-  }
+  const predictions = damageByTarget(duel, selectedCard, boost);
+  const incoming = incomingDamage(duel);
   const alert =
     duel.a.overheatedThisRound ||
     (forecast?.a.heat ?? duel.a.heat) >= 90 ||
-    SLOT_ORDER.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
+    DUEL_SLOTS.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
   const combo = selectedCard && catalog[selectedCard.cardId]?.family;
   const mood =
     finished && duel.winner === 'a'
@@ -341,7 +306,7 @@ export function ArenaScreen() {
                   leftArm: f.pieces.leftArm.modelId,
                   rightArm: f.pieces.rightArm.modelId,
                 }}
-                damage={SLOT_ORDER.filter((s) => f.pieces[s].broken)}
+                damage={DUEL_SLOTS.filter((s) => f.pieces[s].broken)}
               />
               {legal.length > 0 &&
                 !!i !== selfTarget &&
@@ -428,7 +393,7 @@ export function ArenaScreen() {
           </h3>
           <p className="screen-note">
             Ronda {duel.round} ·{' '}
-            {SLOT_ORDER.filter((s) => duel.a.pieces[s].broken)
+            {DUEL_SLOTS.filter((s) => duel.a.pieces[s].broken)
               .map((s) => duel.a.pieces[s].name)
               .join(', ') || 'Sin roturas'}{' '}
             {duel.signal?.used && (
@@ -553,481 +518,6 @@ export function ArenaScreen() {
       )}
     </section>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Sub-componentes
-// ---------------------------------------------------------------------------
-
-function AimLine() {
-  const path = useRef<SVGPathElement>(null);
-  useLayoutEffect(() => {
-    const root = path.current?.closest('.console');
-    if (!root) return;
-    const from = root.querySelector('.socket[aria-pressed=true]');
-    const to = root.querySelector('.spot[aria-pressed=true]');
-    if (!from || !to) return;
-    const draw = () => {
-      const box = root.getBoundingClientRect(),
-        a = from.getBoundingClientRect(),
-        b = to.getBoundingClientRect();
-      const x = a.left + a.width / 2 - box.left,
-        y = a.top - box.top,
-        tx = b.left + b.width / 2 - box.left,
-        ty = b.top + b.height / 2 - box.top;
-      path.current?.setAttribute('d', `M${x} ${y} Q${x} ${ty} ${tx} ${ty}`);
-    };
-    const observer = new ResizeObserver(draw);
-    observer.observe(root);
-    observer.observe(to);
-    root.addEventListener('scroll', draw, true);
-    root.addEventListener('transitionend', draw);
-    draw();
-    return () => {
-      observer.disconnect();
-      root.removeEventListener('scroll', draw, true);
-      root.removeEventListener('transitionend', draw);
-    };
-  }, []);
-  return (
-    <svg className="aim-line" aria-hidden="true">
-      <path ref={path} />
-    </svg>
-  );
-}
-function FighterPanel({
-  fighter: f,
-  side,
-  targetable,
-  onTarget,
-  selectedTarget,
-  after,
-  incoming,
-  projections,
-  guard,
-  drop,
-}: {
-  fighter: Fighter;
-  side: string;
-  targetable: Slot[];
-  onTarget: (s: Slot) => void;
-  selectedTarget: Slot | null;
-  after?: Fighter;
-  incoming: Partial<Record<Slot, number>>;
-  projections: Partial<Record<Slot, number>>;
-  guard?: Slot;
-  drop: (side: string, s: Slot) => void;
-}) {
-  const heat = after?.heat ?? f.heat;
-  return (
-    <div className={'console-panel ' + side}>
-      <div className="identity">
-        <strong>{f.name}</strong>
-        <span>
-          ϟ {f.energy}
-          {after && after.energy !== f.energy ? '→' + after.energy : ''}
-        </span>
-      </div>
-      <details className="thermo">
-        <summary>
-          <PixelArt kind="icon" id="heat" />
-          {f.heat}
-          {heat !== f.heat ? '→' + heat : ''}
-          <span
-            className="gauge"
-            style={{ '--fill': Math.min(100, heat) + '%' } as React.CSSProperties}
-          >
-            <i style={{ width: Math.min(100, heat) + '%' }} />
-            <em style={{ left: Math.min(99, f.heat) + '%' }} />
-          </span>
-          <b>
-            {heat >= 100
-              ? 'Fusión'
-              : heat >= 90
-                ? '+40% !'
-                : heat >= 70
-                  ? '+25%'
-                  : heat >= 40
-                    ? '+10%'
-                    : '0%'}
-          </b>
-        </summary>
-        <div>
-          Calor → daño
-          <br />
-          40 → +10% · 70 → +25%
-          <br />
-          90 → +40% y −5 al cierre
-          <br />
-          100 → fusión, −12 y apagado
-          <br />
-          80–99 → Overclock gratis, +15 calor. {f.fuse && 'Fusible listo.'}
-        </div>
-      </details>
-      {SLOT_ORDER.map((k) => {
-        const p = f.pieces[k],
-          next = after?.pieces[k],
-          legal = targetable.includes(k),
-          loss = next ? p.hp - next.hp : projections[k];
-        return (
-          <button
-            key={k}
-            aria-disabled={!legal}
-            tabIndex={legal ? 0 : -1}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              drop(side, k);
-            }}
-            className={'part ' + (legal ? 'target-btn ' : '') + (guard === k ? 'opening' : '')}
-            aria-pressed={k === selectedTarget}
-            onClick={() => legal && onTarget(k)}
-          >
-            <span>
-              {SLOT_LABEL[k]}
-              {p.marked ? ' ⊙' : ''}
-              {p.disabledTtl ? ' ⌁' : ''}
-              {p.shield ? ' +' + p.shield : ''}
-            </span>
-            {!!incoming[k] && <b title="Daño anunciado antes de defensa">↓{incoming[k]}</b>}
-            <span
-              className="hp"
-              style={{
-                background:
-                  'linear-gradient(90deg,#17665e ' +
-                  (100 * (next?.hp ?? p.hp)) / p.maxHp +
-                  '%,#b44742 0 ' +
-                  (100 * p.hp) / p.maxHp +
-                  '%,#111126 0)',
-              }}
-            >
-              {p.broken ? 'Rota' : loss ? p.hp + '→' + (p.hp - loss) : p.hp + '/' + p.maxHp}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-function IntentionBanner({
-  duel,
-  threat,
-}: {
-  duel: DuelState;
-  threat: ReturnType<typeof currentThreat>;
-}) {
-  const intention = duel.intention;
-  if (duel.phase === 'finished' || duel.phase === 'endRound') return null;
-  if (duel.phase === 'reactionWindow' && threat) {
-    const def = cardDef(threat.cardId);
-    return (
-      <div className="intention-banner intention-banner--threat">
-        <span className="intention-icon">⚠</span>
-        <span className="intention-text">
-          <strong>
-            {origin(threat.source)} · {def.name}
-          </strong>{' '}
-          → {SLOT_LABEL[threat.target ?? 'head']}{' '}
-          {threat.predictedDamage != null && '· ' + threat.predictedDamage + ' daño'}
-          {def.tags.length > 0 && (
-            <em className="tags"> [{def.tags.map((t) => tags[t]).join(', ')}]</em>
-          )}
-        </span>
-      </div>
-    );
-  }
-  if (!intention || intention.steps.length === 0) {
-    return <div className="intention-banner intention-banner--calm">El rival no prepara nada.</div>;
-  }
-  return (
-    <div className="plans">
-      {intention.steps.map((s, i) => (
-        <span key={i} title={origin(s.source)}>
-          <PixelArt id={s.cardId} />
-          {cardDef(s.cardId).name} →{' '}
-          {stepInvalid(duel, s)
-            ? 'Cancelado'
-            : SLOT_LABEL[s.target ?? 'head'] + ' ' + (s.predictedDamage ?? '')}
-        </span>
-      ))}
-    </div>
-  );
-}
-function Hand({
-  duel,
-  selectedUid,
-  onSelect,
-  onInspect,
-  onDrag,
-  family,
-  enlarge,
-}: {
-  duel: DuelState;
-  enlarge: (c: CardInstance | null) => void;
-  selectedUid: string | null;
-  onSelect: (uid: string) => void;
-  onInspect: (id: string) => void;
-  onDrag: (uid: string) => void;
-  family?: string;
-}) {
-  const cards = playableHand(duel.a);
-  const start = useRef<number | null>(null);
-  const sliding = useRef(false);
-  return (
-    <div
-      className="rack"
-      onPointerDown={(e) => {
-        sliding.current = false;
-        start.current = e.pointerType === 'touch' ? e.clientX : null;
-      }}
-      onPointerMove={(e) => {
-        if (start.current === null || Math.abs(e.clientX - start.current) < 8) return;
-        const uid = document
-          .elementFromPoint(e.clientX, e.clientY)
-          ?.closest<HTMLElement>('[data-uid]')?.dataset.uid;
-        const current = cards.find((c) => c.uid === uid);
-        if (current) {
-          sliding.current = true;
-          enlarge(current);
-        }
-      }}
-      onPointerUp={() => {
-        start.current = null;
-        enlarge(null);
-      }}
-      onPointerCancel={() => {
-        start.current = null;
-        enlarge(null);
-      }}
-    >
-      {[false, true].map((core) => (
-        <div className={core ? 'backups' : 'drawn'} key={String(core)}>
-          {cards
-            .filter((c) => (c.sourceModelId === 'core') === core)
-            .map((c, i, list) => {
-              const d = cardDef(c.cardId),
-                check = canPlayCard(duel, c.uid);
-              const free =
-                duel.a.heat >= 80 &&
-                duel.a.heat < 100 &&
-                !duel.a.overclockUsed &&
-                d.cost <= 2 &&
-                check.reason?.startsWith('Falta energía');
-              const off = !check.ok && !free;
-              const angle = (i - (list.length - 1) / 2) * 1.6;
-              return (
-                <button
-                  key={c.uid}
-                  data-uid={c.uid}
-                  data-card={d.id}
-                  className={
-                    'card-tile socket' +
-                    (family && family === catalog[d.id]?.family ? ' linked' : '')
-                  }
-                  style={
-                    {
-                      '--angle': angle + 'deg',
-                      '--lift': Math.abs(angle) * 1.5 + 'px',
-                    } as React.CSSProperties
-                  }
-                  aria-label={
-                    d.name +
-                    ', ' +
-                    effectiveCost(duel.a, d.id) +
-                    ' de energía. ' +
-                    d.text +
-                    (off ? ' ' + check.reason : '')
-                  }
-                  draggable={!off}
-                  onDragStart={(e) => {
-                    onDrag(c.uid);
-                    e.dataTransfer.setData('text/plain', c.uid);
-                  }}
-                  onDragEnd={() => onDrag('')}
-                  aria-pressed={selectedUid === c.uid}
-                  disabled={off && !d.reaction}
-                  title={d.text + (off ? ' ' + check.reason : '')}
-                  onPointerEnter={() => onInspect(d.id)}
-                  onPointerLeave={() => onInspect('')}
-                  onFocus={() => onInspect(d.id)}
-                  onBlur={() => onInspect('')}
-                  onClick={(e) => {
-                    if (!sliding.current || e.detail === 0) onSelect(c.uid);
-                  }}
-                >
-                  <Cartridge
-                    id={d.id}
-                    source={origin(c.source)}
-                    signal={duel.signal?.uid === c.uid}
-                    cost={effectiveCost(duel.a, d.id)}
-                    reason={
-                      off
-                        ? d.reaction
-                          ? undefined
-                          : check.reason?.startsWith('Falta energía')
-                            ? 'Sin energía'
-                            : check.reason
-                        : free
-                          ? 'Overclock'
-                          : undefined
-                    }
-                  />
-                </button>
-              );
-            })}
-        </div>
-      ))}
-    </div>
-  );
-}
-function ReactionBar({
-  duel,
-  reactions,
-  onReact,
-  onPass,
-}: {
-  duel: DuelState;
-  reactions: CardInstance[];
-  onReact: (uid: string) => void;
-  onPass: () => void;
-}) {
-  return (
-    <div className="reaction-bar card">
-      <span className="reaction-label">Elige tu reacción · {duel.a.energy} ϟ</span>
-      <div className="reaction-cards">
-        {reactions.map((inst) => {
-          const def = cardDef(inst.cardId);
-          return (
-            <button
-              key={inst.uid}
-              type="button"
-              className="btn btn--react"
-              onClick={() => onReact(inst.uid)}
-              title={def.text}
-            >
-              <ActionArt id={def.id} />
-              <span>
-                {def.name} · {effectiveCost(duel.a, inst.cardId)} ϟ<small>{def.text}</small>
-              </span>
-            </button>
-          );
-        })}
-        <button type="button" className="btn" onClick={onPass}>
-          Dejar pasar
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function KeepBar({
-  hand,
-  kept,
-  onToggle,
-  onClose,
-}: {
-  hand: CardInstance[];
-  kept: string[];
-  onToggle: (uid: string) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div className="keep-bar card">
-      <span className="keep-label">Conserva hasta 2 cartas para la próxima ronda</span>
-      <div className="keep-cards">
-        {hand.map((inst) => {
-          const def = cardDef(inst.cardId);
-          return (
-            <button
-              key={inst.uid}
-              type="button"
-              className={`chip${kept.includes(inst.uid) ? ' chip--active' : ''}`}
-              onClick={() => onToggle(inst.uid)}
-            >
-              <ActionArt id={def.id} />
-              {def.name}
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" className="btn btn--primary" onClick={onClose}>
-        Cerrar ronda ▸
-      </button>
-    </div>
-  );
-}
-
-function LogPanel({ duel }: { duel: DuelState }) {
-  const recent = duel.log.filter((e) => e.text).slice(-8);
-  return (
-    <div className="log-panel">
-      <div className="log-label">Ronda {duel.round}</div>
-      <ul className="log-list">
-        {recent.map((e, i) => (
-          <li key={i} className={`log-line log-line--${e.side}`}>
-            {e.text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Previsualización: diff de estados (exacto, sin mutar)
-// ---------------------------------------------------------------------------
-
-interface PreviewSummary {
-  lines: string[];
-}
-
-function summarize(before: DuelState, after: DuelState): PreviewSummary {
-  const lines: string[] = [];
-  const sides: Array<['a' | 'b', string]> = [
-    ['b', 'rival'],
-    ['a', 'tu bot'],
-  ];
-  for (const [side, label] of sides) {
-    for (const slot of SLOT_ORDER) {
-      const b = before[side].pieces[slot];
-      const a = after[side].pieces[slot];
-      if (a.hp < b.hp) {
-        lines.push(
-          `${SLOT_LABEL[slot]} de ${label}: −${b.hp - a.hp}${a.broken && !b.broken ? ' (ROTA)' : ''}`,
-        );
-      }
-      if (a.shield < b.shield)
-        lines.push('Escudo −' + (b.shield - a.shield) + ' en ' + SLOT_LABEL[slot]);
-      if (a.disabledTtl > b.disabledTtl) lines.push(SLOT_LABEL[slot] + ' sin conexión');
-      if (a.shield > b.shield)
-        lines.push(`Escudo +${a.shield - b.shield} en ${SLOT_LABEL[slot]} de ${label}`);
-      if (
-        !b.marked &&
-        a.marked &&
-        !(
-          side === 'b' &&
-          after.log.slice(before.log.length).some((e) => e.type === 'guard' && e.side === 'a')
-        )
-      )
-        lines.push(`Marca en ${SLOT_LABEL[slot]} de ${label}`);
-    }
-  }
-  for (const step of before.intention?.steps ?? []) {
-    if (!stepInvalid(before, step) && stepInvalid(after, step))
-      lines.push('Cancela ' + cardDef(step.cardId).name);
-  }
-  for (const event of after.log.slice(before.log.length))
-    if (event.type === 'guard' && event.text) lines.push(event.text);
-  if (after.b.heat !== before.b.heat)
-    lines.push('Calor rival ' + before.b.heat + ' → ' + after.b.heat);
-  if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');
-  const dh = after.a.heat - before.a.heat;
-  if (after.a.overheatedThisRound && !before.a.overheatedThisRound)
-    lines.push('Fusión: −12 a la cabeza y pierdes tus reacciones');
-  if (dh !== 0) lines.push(`Tu calor ${dh > 0 ? '+' : ''}${dh} (→ ${after.a.heat})`);
-  const de = after.a.energy - before.a.energy;
-  if (de !== 0) lines.push(`Energía ${de > 0 ? '+' : ''}${de}`);
-  return { lines };
 }
 
 function rewardMessage(reward: string) {

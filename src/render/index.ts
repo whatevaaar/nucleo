@@ -57,15 +57,3 @@ export type { HatchPhase, HatchVisual, SlotHp, FighterPieces } from './scene';
 // --- Dibujo del huevo/núcleo de la Incubadora (eclosión por fases). ---
 export { drawNucleoEgg } from './egg';
 export type { DrawEggOptions } from './egg';
-
-// --- HUD de combate DIEGÉTICO "Layout A" (lee el BattleState de combate/). ---
-export {
-  drawBattle,
-  pieceAtPoint,
-  battleScene,
-  HUD_COLORS,
-} from './battle';
-export type {
-  BattleSceneLayout,
-  DrawBattleOptions,
-} from './battle';

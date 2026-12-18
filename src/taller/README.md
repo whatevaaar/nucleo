@@ -7,4 +7,4 @@ API pública en `index.ts`:
 - Inventario con helpers puros + `seedStarterInventory(seed)` (`inventory.ts`).
 - `buildBot(nucleo, parts, name?)` con validación (`build.ts`).
 
-Sin UI, sin render: solo lógica/datos. El `Bot` resultante es consumible por `combate/`.
+El inventario de piezas se conserva para las partidas existentes. Arena usa modelos de duelo por ranura.
