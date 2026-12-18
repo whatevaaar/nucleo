@@ -516,7 +516,7 @@
   gap: min(1vw, 16px);
 }
 .console .rack {
-  padding: 16px 0 18px;
+  padding: 0;
   flex: none;
 }
 .drawn {
@@ -1162,101 +1162,6 @@
     font-size: 9px;
   }
 }
-@media (max-height: 559px) and (min-width: 560px) {
-  .barrio.arena .console {
-    display: grid;
-    grid-template-columns: 54% 46%;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    min-height: 320px;
-    --size: min(8.35vw, 17dvh);
-    --row: 22px;
-  }
-  .console .rail {
-    grid-column: 1/-1;
-  }
-  .console .match {
-    grid-row: 2/4;
-    grid-column: 1;
-  }
-  .console .dock {
-    grid-row: 2;
-    grid-column: 2;
-    align-self: start;
-    flex-direction: column;
-    font-size: 11px;
-  }
-  .console .rack {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: end;
-    flex-direction: column;
-    gap: 4px;
-    padding: 0;
-    margin: 0;
-  }
-  .console .rack .drawn {
-    width: 100%;
-    overflow-x: auto;
-    gap: 3px;
-    padding: 7px 0;
-  }
-  .console .backups .socket {
-    width: 20vw;
-    transform: none;
-  }
-  .console .rack .backups .cart {
-    display: flex;
-    aspect-ratio: auto;
-    height: 38px;
-    padding: 2px;
-    align-items: center;
-  }
-  .console .backups .art {
-    width: 36%;
-    height: 100%;
-  }
-  .console .backups .cart small,
-  .console .backups .cart .title,
-  .console .brief svg {
-    display: none;
-  }
-  .console .backups .cart .readout {
-    width: 64%;
-    height: 100%;
-  }
-  .console .backups .cart .readout b {
-    font-size: 11px;
-  }
-  .console .arena-controls {
-    grid-column: 2;
-    grid-row: 3;
-    justify-self: center;
-  }
-  .console .arena-controls .btn {
-    width: 35vw;
-    min-height: 32px;
-  }
-  .console .decision button {
-    min-height: 32px;
-    font-size: 10px;
-  }
-  .console .keep-bar,
-  .console .reaction-bar,
-  .console .arena-result {
-    grid-column: 2;
-    grid-row: 2/4;
-    overflow: auto;
-  }
-}
-@media (max-height: 559px) and (min-width: 560px) {
-  .console .rack .backups .cart .title {
-    display: grid;
-    font-size: 10px;
-  }
-  .console .backups .cart .readout {
-    width: 40%;
-  }
-}
 .barrio .console .aim-line {
   margin: 0;
   position: absolute;
@@ -1327,4 +1232,405 @@
   .console .socket:hover + .socket {
     translate: 4px;
   }
+}
+/* Las escenas ocupan una celda de un atlas de 3 × 2. */
+.scene-art {
+  display: block;
+  background-image: url('./actions.png');
+  background-size: 300% 200%;
+  image-rendering: pixelated;
+  flex: none;
+}
+.cart .art .scene-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cart .art:has(.scene-art)::after {
+  background: none;
+}
+.brief .scene-art {
+  width: clamp(44px, 7dvh, 90px);
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
+}
+.console .reaction-advice {
+  color: #b9f6de;
+  font-weight: 700;
+}
+.console .decision .pass-response {
+  background: #cdaaff;
+  color: #16132d;
+}
+.barrio .console .reaction-cards .btn--react {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(320px, 75vw);
+  text-align: left;
+  white-space: normal;
+}
+.btn--react .scene-art {
+  width: 54px;
+  aspect-ratio: 1;
+}
+.btn--react small {
+  display: block;
+  font: 12px/1.25 system-ui;
+  text-transform: none;
+}
+.console .reaction-cards > button:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+}
+.barrio.arena .console,
+.binder {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.barrio .cart :is(.title, .charge, .readout b, .readout small, .origin),
+.barrio
+  .console
+  :is(
+    .identity,
+    .hp,
+    .part,
+    .rail > button,
+    .decision button,
+    .arena-controls button,
+    .brief strong,
+    .reaction-label,
+    .hint:not(:empty)
+  ),
+.barrio .binder :is(h4, strong, .tabs button) {
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.barrio .console .console-panel button.part {
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+.barrio .cart .title {
+  font-size: clamp(9px, 9.4cqi, 19px);
+  line-height: 1.08;
+}
+.barrio .cart .readout b {
+  font-size: clamp(10px, 11.8cqi, 22px);
+  white-space: nowrap;
+}
+.barrio .cart .readout small {
+  font-size: clamp(8px, 8.6cqi, 15px);
+  line-height: 1.1;
+}
+.barrio .cart .origin {
+  font-size: clamp(9px, 8cqi, 14px);
+}
+.barrio .cart .charge {
+  font-size: clamp(15px, 20cqi, 34px);
+}
+.barrio .console .drawn .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+  transform: translateY(-9px) scale(1.035);
+}
+.console .drawn {
+  padding: 18px 6px 12px;
+  box-sizing: border-box;
+}
+.console .rack {
+  padding: 0;
+}
+.console .drawn:has(:nth-child(6)) {
+  margin-block: 0;
+  padding: 18px 6px 12px;
+}
+.barrio .console .backups .socket[aria-pressed='true'] {
+  transform: translateY(-2px);
+}
+@media (max-width: 900px), (max-height: 559px) {
+  .barrio .console .drawn .cart {
+    padding: 2px;
+    grid-template-rows: 49% 25% 26%;
+    border-width: 2px;
+    border-radius: 6px;
+  }
+  .console .drawn .cart .origin {
+    display: none;
+  }
+  .barrio .console .drawn .cart .title {
+    font-size: clamp(8px, 11.9cqi, 15px);
+    line-height: 1.03;
+  }
+  .barrio .console .drawn .cart .readout b {
+    font-size: clamp(9px, 13.4cqi, 17px);
+  }
+  .barrio .console .drawn .cart .readout small {
+    font-size: clamp(8px, 11.5cqi, 13px);
+  }
+  .barrio .console .backups .cart .title,
+  .barrio .console .backups .cart .readout b {
+    font-size: 11px;
+  }
+  .barrio .console .backups .cart .charge {
+    font-size: 13px;
+  }
+  .barrio .console .drawn .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+    transform: translateY(-7px);
+  }
+  .barrio .console .backups .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+    transform: none;
+  }
+  .console .drawn,
+  .console .drawn:has(:nth-child(6)) {
+    padding: 12px 4px 9px;
+  }
+  .console .brief .scene-art {
+    width: 40px;
+  }
+}
+@media (max-height: 700px) and (max-width: 559px) {
+  .console .brief .scene-art {
+    display: none;
+  }
+}
+/* La mano y la ficha comparten la columna derecha sin superponerse. */
+@media (max-height: 559px) and (min-width: 560px) {
+  .barrio.arena .console {
+    display: grid;
+    grid-template-columns: 53% 47%;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    min-height: 300px;
+    --size: min(8.55vw, 22dvh, 118px);
+    --row: clamp(18px, 5.5dvh, 24px);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .console .rail {
+    grid-column: 1/-1;
+  }
+  .console .match {
+    grid-row: 2/5;
+    grid-column: 1;
+  }
+  .console .dock {
+    grid-row: 2;
+    grid-column: 2;
+    min-height: 0;
+    align-self: stretch;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    font-size: clamp(11px, 3.3dvh, 15px);
+    margin: 0 7px;
+    padding: 2px 0;
+  }
+  .console .dock .brief {
+    width: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    gap: 9px;
+  }
+  .console .brief :is(.scene-art, svg) {
+    display: block;
+    width: min(10vw, 20dvh);
+    height: min(10vw, 20dvh);
+  }
+  .console .brief .preview-list {
+    font-size: 12px;
+  }
+  .console .dock .decision {
+    width: 100%;
+    justify-content: center;
+    flex: none;
+  }
+  .console .decision button {
+    font-size: clamp(11px, 3.4dvh, 15px);
+    min-height: 34px;
+    padding: 3px;
+  }
+  .console .rack {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: center;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .console .rack .drawn {
+    width: 100%;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 19px 6px 9px;
+    scrollbar-width: none;
+  }
+  .console .rack .drawn .socket {
+    transform: none;
+  }
+  .console .rack .drawn .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+    transform: translateY(-10px);
+  }
+  .console .backups {
+    width: 96%;
+    gap: 6px;
+    padding: 4px 0 6px;
+  }
+  .console .backups .socket {
+    width: 48%;
+    transform: none;
+  }
+  .console .rack .backups .cart {
+    display: flex;
+    aspect-ratio: auto;
+    height: clamp(32px, 10dvh, 46px);
+    padding: 2px;
+    align-items: center;
+    gap: 4px;
+    border-width: 1px;
+  }
+  .console .backups .art {
+    width: 30%;
+    height: 100%;
+  }
+  .console .backups .cart small {
+    display: none;
+  }
+  .console .backups .cart .readout {
+    width: 39%;
+    height: 100%;
+  }
+  .console .backups .cart .title {
+    flex: 1;
+  }
+  .console .arena-controls {
+    grid-column: 2;
+    grid-row: 4;
+    justify-self: center;
+  }
+  .console .arena-controls .btn {
+    width: 40vw;
+    min-height: 32px;
+  }
+  .console .keep-bar,
+  .console .reaction-bar,
+  .console .arena-result {
+    grid-column: 2;
+    grid-row: 2/5;
+    overflow: auto;
+  }
+  .console .match .console-panel {
+    gap: 2px 4px;
+  }
+  .console .match .console-panel .part {
+    white-space: nowrap;
+  }
+
+  .console .match .console-panel .part:first-of-type,
+  .console .identity,
+  .console .thermo {
+    grid-column: 1/-1;
+  }
+  .console .match .hud {
+    gap: 4px;
+    padding: 0 3px;
+  }
+  .console .identity {
+    font-size: clamp(12px, 1.8vw, 16px);
+  }
+  .console .plans {
+    font-size: 11px;
+    gap: 4px;
+    padding: 3px;
+  }
+  .console .plans svg {
+    display: none;
+  }
+  .console .reaction-cards {
+    flex-direction: column;
+    align-items: center;
+  }
+  .console .reaction-cards button {
+    width: 100%;
+  }
+  .console .match .console-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 2px;
+  }
+  .console .match .console-panel button.part {
+    min-width: 0;
+    font-size: clamp(10px, 1.1vw, 13px);
+    padding: 0 1px;
+  }
+  .console .match .console-panel .hp {
+    width: auto;
+    min-width: 4ch;
+    font-size: 11px;
+  }
+  .console .match .part b {
+    font: 700 10px monospace;
+  }
+  .barrio .console .drawn .cart {
+    aspect-ratio: 5/8;
+    grid-template-rows: 54% 23% 23%;
+  }
+
+  .console .rack .drawn .socket[aria-pressed='true'] {
+    transform: translateY(-13px);
+  }
+}
+@media (max-height: 559px) and (min-width: 560px) and (max-width: 959px) {
+  .console .match .console-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .console .match .console-panel .part .hp {
+    width: 37%;
+  }
+  .barrio .console .match .console-panel button.part {
+    font-size: 12px;
+  }
+}
+.barrio .binder .equip-view {
+  margin: 4px 4px 0 0;
+  padding: 7px;
+  border: 1px solid #797596;
+  background: #181733;
+  color: var(--ice);
+  font: 13px var(--display);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.barrio .binder .equip-view:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.barrio .binder .magnify .cart,
+.barrio .binder .inspect .cart {
+  aspect-ratio: 5/8;
+  grid-template-rows: 55% 17% 20% 8%;
+}
+.barrio .binder .magnify .scene-art,
+.barrio .binder .inspect .scene-art {
+  height: 100%;
+}
+.barrio .console .hint {
+  font-size: 14px;
+}
+.barrio .deck-list .scene-art,
+.barrio .chip .scene-art,
+.barrio .offer .scene-art,
+.console .motion .scene-art {
+  aspect-ratio: 1;
+  width: 40px;
+}
+.barrio .deck-list .scene-art {
+  width: 26px;
+  justify-self: center;
+}
+.barrio .offer .scene-art,
+.console .motion .scene-art {
+  width: 56px;
 }

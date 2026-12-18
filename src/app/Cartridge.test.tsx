@@ -37,3 +37,15 @@ it('las tres medallas reaccionan de forma distinta al peligro y a la selección'
   for (const mood of ['alert', 'look', 'joy'] as const)
     expect(new Set(animals.map((a) => expression(a, mood))).size).toBe(3);
 });
+it('las seis escenas de acción usan seis celdas distintas del atlas', () => {
+  const cells = ['corte', 'guardia', 'esquivar', 'analizar', 'inyeccion', 'frecuencia'].map(
+    (id) => {
+      const html = renderToStaticMarkup(<Cartridge id={id} />);
+      expect(html).toContain('data-action="' + id + '"');
+      const position = /background-position:([^"]+)/.exec(html)?.[1];
+      expect(position).toBeTruthy();
+      return position;
+    },
+  );
+  expect(new Set(cells).size).toBe(6);
+});
