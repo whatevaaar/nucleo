@@ -319,9 +319,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           next.damage.includes('rightArm')
             ? ' · Sin brazos, ' + arena.a.name + ' ganó con Pulso básico.'
             : '';
-        if (nucleo && arena.winner === 'b' && !arena.draw) {
+        if (nucleo) {
+          const after =
+            arena.winner === 'b' && !arena.draw
+              ? experience(nucleo, { kind: 'loss' }, action.now)
+              : nucleo;
+          const battle = {
+            rival: arena.b.name,
+            won: arena.winner === 'a',
+            draw: !!arena.draw,
+            card: last?.cardId ? cardDef(last.cardId).name : undefined,
+            piece: piece ? PIECE_BY_ID[piece].name : undefined,
+            assist: assisted ? cardDef(assisted).name : undefined,
+          };
           next.nucleos = [
-            experience(nucleo, { kind: 'loss' }, action.now),
+            experience(after, { kind: 'battle', battle }, action.now),
             ...save.nucleos.slice(1),
           ];
         }
@@ -376,7 +388,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     case 'mend':
       if (!save.damage?.length) return state;
-      return { ...state, save: { ...save, damage: [], savedAt: action.now } };
+      return {
+        ...state,
+        save: {
+          ...save,
+          nucleos: nucleo
+            ? [experience(nucleo, { kind: 'mended' }, action.now), ...save.nucleos.slice(1)]
+            : save.nucleos,
+          damage: [],
+          savedAt: action.now,
+        },
+      };
     case 'insertMedal': {
       if (!nucleo || nucleo.medal || !needsNaming(nucleo.name, nucleo.id)) return state;
       const temperament = { Oso: 'defensive', Abeja: 'balanced', Gato: 'erratic' } as const;
@@ -442,7 +464,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'feed': {
       if (!nucleo) return state;
-      return { ...state, save: withPrimaryNucleo(save, feed(nucleo), action.now) };
+      return {
+        ...state,
+        save: withPrimaryNucleo(
+          save,
+          experience(feed(nucleo), { kind: 'charge' }, action.now),
+          action.now,
+        ),
+      };
     }
 
     case 'train': {

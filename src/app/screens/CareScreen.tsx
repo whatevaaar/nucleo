@@ -1,3 +1,4 @@
+import { Radio, Repair, Scrapbook } from '../Bench';
 import { Riko } from '../Riko';
 import { medals, chirp } from '../medals';
 import { sanitizeName } from '../../nucleo';
@@ -19,7 +20,7 @@ export function CareScreen() {
     state: { save },
   } = useGameStore();
   const a = useGameActions();
-  const [panel, open] = useState<'ball' | 'play' | 'album' | 'league' | 'repair'>();
+  const [panel, open] = useState<'radio' | 'ball' | 'play' | 'album' | 'league' | 'repair'>();
   const [alias, setAlias] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, say] = useState('');
@@ -92,6 +93,13 @@ export function CareScreen() {
         </div>
         <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
         <button
+          className="musicBox"
+          aria-label="Cajita de música y cuidados"
+          onClick={() => open('radio')}
+        >
+          ♫
+        </button>
+        <button
           className="hot arm"
           onClick={() => (broken.length ? open('repair') : a.navigate('taller'))}
         >
@@ -135,9 +143,19 @@ export function CareScreen() {
           >
             ×
           </button>
+          {panel === 'radio' && <Radio n={n} close={() => open(undefined)} />}
           {panel === 'repair' && (
             <>
               <h2>Banco de reparación</h2>
+              <Repair
+                n={n}
+                parts={parts}
+                broken={broken}
+                finish={() => {
+                  a.dispatch({ type: 'mend', now: Date.now() });
+                  open(undefined);
+                }}
+              />
               <p>{save.memories?.find((m) => m.includes(' ante '))}</p>
               <button
                 onClick={() => {
@@ -259,6 +277,7 @@ export function CareScreen() {
           {panel === 'album' && (
             <>
               <h2>Recuerdos de {n.name}</h2>
+              <Scrapbook n={n} />
               {n.life?.memories.map((m) => (
                 <p key={m.kind}>
                   <small>{new Date(m.at).toLocaleDateString('es-MX')}</small> · {captions[m.kind]}
@@ -288,6 +307,17 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Liga de barrio</h2>
+              {n.life?.keepsakes?.battle && (
+                <p>
+                  {n.name}{' '}
+                  {n.life.keepsakes.battle.won
+                    ? 'recuerda su victoria ante'
+                    : 'quiere otra ronda con'}{' '}
+                  {n.life.keepsakes.battle.rival}.{' '}
+                  {n.life.keepsakes.battle.assist &&
+                    'Te señala ' + n.life.keepsakes.battle.assist + '.'}
+                </p>
+              )}
               <Decks />
               <p>
                 {skill.level && !trainedCards.length

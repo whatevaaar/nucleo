@@ -1,11 +1,28 @@
+import type { Ritual, Keepsakes } from './ritual';
 import type { Nucleo } from '../shared';
 
 export type Side = 'left' | 'right' | 'center';
-export type Moment = 'touch' | 'loss' | 'comfort' | 'catch' | 'bank' | 'rally' | 'gift' | 'duet';
+export type Moment =
+  | 'touch'
+  | 'loss'
+  | 'comfort'
+  | 'catch'
+  | 'bank'
+  | 'rally'
+  | 'gift'
+  | 'duet'
+  | 'tune'
+  | 'nap'
+  | 'mended'
+  | 'greeting';
 export type Experience =
-  | { kind: 'touch' | 'loss' | 'miss' }
+  | Ritual
+  | { kind: 'touch' }
+  | { kind: 'loss' }
+  | { kind: 'miss' }
   | { kind: 'catch'; side: Side; streak: number; tricks?: number };
 export interface Life {
+  keepsakes?: Keepsakes;
   affection: number;
   catches: number;
   sides: Record<Side, number>;
@@ -27,6 +44,10 @@ export const initialLife: Life = {
   memories: [],
 };
 export const captions: Record<Moment, string> = {
+  tune: 'Guardó una melodía tuya en la medalla.',
+  nap: 'Se durmió a tu lado con el ventilador casi en silencio.',
+  mended: 'Probó la pieza recién ajustada. Luego te ofreció chocar los cinco.',
+  greeting: 'Inventaron un saludo para cuando vuelvas al taller.',
   touch: 'La primera vez que acercaste la mano, se quedó muy quieto.',
   loss: 'Al volver de una derrota se sentó en el banco, de espaldas.',
   comfort: 'Te sentaste a su lado después de perder. Se recargó en tu mano.',
@@ -67,7 +88,34 @@ export function experience(n: Nucleo, e: Experience, now: number): Nucleo {
     if (e.streak >= 3) remember('rally');
     if (e.tricks === 3) remember('duet');
     if (l.catches >= 5) remember('gift');
-  } else l.misses = Math.min(4, l.misses + 1);
+  } else if (e.kind === 'miss') l.misses = Math.min(4, l.misses + 1);
+  else {
+    return rememberRitual(n, l, e, now, remember);
+  }
+  return { ...n, life: l };
+}
+function rememberRitual(
+  n: Nucleo,
+  l: Life,
+  e: Ritual,
+  now: number,
+  remember: (kind: Moment) => void,
+) {
+  const k: Keepsakes = { ...l.keepsakes, recent: { kind: e.kind, at: now } };
+  if (e.kind === 'battle') {
+    k.battle = e.battle;
+    if (e.battle.won || e.battle.draw) l.sadUntil = 0;
+  } else if (e.kind === 'tune') {
+    if (e.notes.length !== 4 || !e.notes.every((v) => [0, 1, 2].includes(v))) return n;
+    k.tune = [...e.notes];
+    remember('tune');
+  } else if (e.kind === 'greeting') {
+    if (now < l.spaceUntil) return n;
+    k.greetings = (k.greetings ?? 0) + 1;
+    remember('greeting');
+  } else if (e.kind === 'nap' || e.kind === 'mended') remember(e.kind);
+  l.keepsakes = k;
+  if (e.kind === 'nap') return { ...n, energy: Math.min(100, n.energy + 5), life: l };
   return { ...n, life: l };
 }
 export function habit(l: Life) {
