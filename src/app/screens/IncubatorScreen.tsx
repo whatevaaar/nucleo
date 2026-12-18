@@ -14,7 +14,8 @@ import {
   resolvePalette,
 } from '../../render';
 import { useGameActions, useGameStore } from '../GameStore';
-import { hatchRemainingMs, primaryNucleo } from '../gameState';
+import { Riko } from '../Riko';
+import { DEFAULT_LOADOUT, hatchRemainingMs, primaryNucleo } from '../gameState';
 
 /** Formatea ms restantes como mm:ss para la cuenta regresiva. */
 function formatCountdown(ms: number): string {
@@ -105,13 +106,22 @@ export function IncubatorScreen() {
 
       {/* Eclosión visual: la cápsula de incubación progresa con el stage + cuenta. */}
       <div className="preview-stage">
-        <canvas
-          ref={canvasRef}
-          className="egg-canvas"
-          width={240}
-          height={300}
-          aria-label={`Cápsula de incubación del núcleo (${stage})`}
-        />
+        {hatched ? (
+          <Riko
+            name={unnamed ? 'Robot recién nacido' : nucleo.name}
+            parts={save?.loadout ?? DEFAULT_LOADOUT}
+            damage={save?.damage}
+            seed={nucleo.seed}
+          />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className="egg-canvas"
+            width={240}
+            height={300}
+            aria-label={`Cápsula de incubación del núcleo (${stage})`}
+          />
+        )}
         <p className="preview-caption">
           {stage === 'egg'
             ? 'Cápsula incubando…'

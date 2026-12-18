@@ -18,3 +18,25 @@ it.each(['leftArm', 'rightArm'] as const)('cada arma cambia la silueta en %s', (
   expect(new Set(arms.map((m) => render(m.id, false))).size).toBe(arms.length);
   expect(new Set(arms.map((m) => render(m.id, true))).size).toBe(1);
 });
+
+it('varía la silueta inicial sin depender del color ni del nombre', () => {
+  const silhouettes = new Set<string>();
+  for (let seed = 0; seed < 64; seed++) {
+    const svg = renderToStaticMarkup(<Riko parts={DEFAULT_LOADOUT} seed={seed} name="Luz" />);
+    expect(svg).not.toMatch(/<path(?![^>]*fill=)[^>]* d=/);
+    silhouettes.add(svg.replace(/fill="[^"]*"/g, ''));
+  }
+  expect(silhouettes.size).toBeGreaterThan(50);
+});
+
+it('conserva el chasis al volver a montar y mantiene el aspecto del rival', () => {
+  function render(seed: number, enemy = false) {
+    return renderToStaticMarkup(
+      <Riko parts={DEFAULT_LOADOUT} seed={seed} enemy={enemy} name="Luz" />,
+    );
+  }
+  const first = render(5);
+  expect(render(24)).not.toBe(first);
+  expect(render(5)).toBe(first);
+  expect(render(5, true)).toBe(render(24, true));
+});
