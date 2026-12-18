@@ -54,13 +54,19 @@ export function Companion({
   const broken = sprite.damage ?? [];
   const picked = choose(n, broken);
   const [held, hold] = useState<number>();
+
+  const count = l.history?.count ?? 0;
   const decision =
-    held === (l.history?.count ?? 0) && !suspended
-      ? { ...picked, pose: 'invite' as const, duration: 9200 }
-      : picked;
+    held === count && !suspended ? { ...picked, pose: 'invite' as const, duration: 9200 } : picked;
   const cue = immediate(n, now, broken);
   const mood = cue ?? decision.pose;
-  const count = l.history?.count ?? 0;
+  useEffect(() => {
+    if (suspended && held === count) {
+      dispatch({ type: 'observed', pose: 'invite', count, now: Date.now() });
+      hold(undefined);
+    }
+  }, [suspended, held, count, dispatch]);
+
   useEffect(() => {
     if (suspended || cue) return;
     const timer = setTimeout(() => {
