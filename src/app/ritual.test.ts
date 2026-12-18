@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { act, voice } from './ritual';
+import { advance, choose, eligible, immediate, voice } from './ritual';
 import { experience } from './companion';
 import { bootstrapNewGame, gameReducer, INITIAL_STATE } from './gameState';
 import type { Nucleo } from '../shared';
@@ -11,53 +11,70 @@ it.each([
   ['Gato', 'stalk'],
 ] as const)('iniciativa de %s', (medal, pose) => {
   const bot = { ...n, medal };
-  expect(act(bot, 0, 1, false)).toBe(pose);
-  expect(act(bot, 0, 3, false)).toBe('stretch');
+  expect(eligible(bot, [])[pose]).toBeGreaterThan(0);
+  expect(eligible(bot, []).stretch).toBeGreaterThan(0);
 });
 it('recuerda y repite la melodía sin mutar la entrada', () => {
   const notes = [0, 2, 1, 0];
   const bot = experience(n, { kind: 'tune', notes }, 500);
   notes[0] = 2;
   expect(voice(bot, 'hum')).toBe('▂ ▇ ▄ ▂');
-  expect(act(bot, 600, 0, false)).toBe('hum');
-  expect(act(structuredClone(bot), 90000, 5, false)).toBe('hum');
+  expect(immediate(bot, 600, [])).toBe('hum');
+  expect(eligible(structuredClone(bot), []).hum).toBeGreaterThan(0);
   expect(experience(bot, { kind: 'tune', notes: [9, 0, 2, 1] }, 520)).toBe(bot);
 });
 it('respeta el espacio incluso al recibir una canción', () => {
   let bot = n;
   for (let i = 1; i <= 3; i++) bot = experience(bot, { kind: 'touch' }, i);
-  expect(act(experience(bot, { kind: 'tune', notes: [0, 1, 2, 1] }, 30), 33, 1, false)).toBe(
+  expect(immediate(experience(bot, { kind: 'tune', notes: [0, 1, 2, 1] }, 30), 33, [])).toBe(
     'space',
   );
 });
 it('descansa y después vuelve a sus actividades', () => {
   const bot = experience(n, { kind: 'nap' }, 100);
   expect(bot.energy).toBe(100);
-  expect(act(bot, 130, 1, false)).toBe('nap');
-  expect(act(bot, 8800, 1, false)).toBe('stalk');
+  expect(immediate(bot, 130, [])).toBe('nap');
+  expect(immediate(bot, 8800, [])).toBeUndefined();
 });
 it('pide reparación y prueba las piezas al terminar', () => {
   const state = gameReducer(
     { ...INITIAL_STATE, save: { ...save, nucleos: [n], damage: ['legs'] } },
     { type: 'mend', now: 500 },
   );
-  expect(act(n, 0, 0, true)).toBe('repair');
+  expect(eligible(n, ['legs']).repair).toBeGreaterThan(0);
   expect(state.save?.damage).toEqual([]);
-  expect(act(state.save!.nucleos[0], 501, 0, false)).toBe('test');
+  expect(immediate(state.save!.nucleos[0], 501, [])).toBe('test');
 });
 it('recuerda la señal después de celebrar y prioriza el consuelo tras perder', () => {
   const battle = { rival: 'Sol', won: true, draw: false, assist: 'Pulso' };
   const bot = experience(n, { kind: 'battle', battle }, 400);
-  expect(act(bot, 401, 0, false)).toBe('victory');
-  expect(voice(bot, act(bot, 9000, 5, false))).toBe('Pulso');
+  expect(immediate(bot, 401, [])).toBe('victory');
+  expect(voice(bot, 'practice')).toBe('Pulso');
   const sad = experience(
     experience(bot, { kind: 'loss' }, 10000),
     { kind: 'battle', battle: { ...battle, won: false } },
     10000,
   );
-  expect(act(sad, 10001, 1, false)).toBe('sad');
+  expect(immediate(sad, 10001, [])).toBe('sad');
 });
 it('repite el saludo en la siguiente visita', () => {
   const bot = experience(n, { kind: 'greeting' }, 200);
-  expect(act(bot, 100000, 0, false)).toBe('salute');
+  expect(eligible(bot, []).salute).toBeGreaterThan(0);
+});
+
+it('stores four choices without advancing energy decay or duplicating timer events', () => {
+  let state = { ...INITIAL_STATE, save: { ...save, nucleos: [n] } };
+  for (let count = 0; count < 20; count++) {
+    const event = { type: 'observed' as const, count, now: 900 + count };
+    const before = state.save.nucleos[0];
+    const d = choose(before, []);
+    expect(d.pose).not.toEqual(before.life?.history?.recent[0]);
+    expect(d).toEqual(choose(structuredClone(before), []));
+    const next = gameReducer(state, event);
+    expect(gameReducer(next, event)).toBe(next);
+    state = { ...next, save: next.save! };
+  }
+  expect(state.save.lastSeenAt).toBe(save.lastSeenAt);
+  expect(state.save.nucleos[0].life?.history?.recent).toHaveLength(4);
+  expect(advance(undefined, 'watch').count).toBe(1);
 });
