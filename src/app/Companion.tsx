@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from 'react';
+import type { Nucleo } from '../shared';
+import { habit, initiative, initialLife, type Experience } from './companion';
+import { launch, ready, step } from './ball';
+import { useGameStore } from './GameStore';
+import { chirp, medals } from './medals';
+import { Riko } from './Riko';
+import './companion.css';
+
+type Props = { n: Nucleo; sprite: ComponentProps<typeof Riko> };
+function useExperience() {
+  const { dispatch } = useGameStore();
+  return (event: Experience) => dispatch({ type: 'experience', event, now: Date.now() });
+}
+export function Companion({
+  n,
+  sprite,
+  paused,
+  play,
+}: Props & { paused: boolean; play: () => void }) {
+  const record = useExperience();
+  const [tick, setTick] = useState(0);
+  const [now, time] = useState(Date.now);
+  const [look, turn] = useState(0);
+  const l = n.life ?? initialLife;
+  useEffect(() => {
+    if (paused) return;
+    time(Date.now());
+    const clock = setInterval(() => time(Date.now()), 500);
+    const change = setInterval(() => setTick((t) => t + 1), 6500);
+    function follow(e: globalThis.PointerEvent) {
+      turn(Math.sign(e.clientX - window.innerWidth / 2));
+    }
+    window.addEventListener('pointermove', follow);
+    return () => {
+      clearInterval(clock);
+      clearInterval(change);
+      window.removeEventListener('pointermove', follow);
+    };
+  }, [paused]);
+  const mood = initiative(n, now, tick);
+  const stroked = l.touched !== undefined && now - l.touched < 1900 && mood !== 'space';
+  const friend = medals[n.medal ?? 'Oso'];
+  const faces = {
+    hand: n.playerName ? n.playerName + '…?' : '(っ·ᴗ·)っ',
+    sad: ':(',
+    ball: '● ?',
+    space: '>_<',
+    watch: friend.face,
+    rest: 'z Z',
+    inspect: 'o.o',
+    retry: '!!',
+  };
+  const move = {
+    hand: 0,
+    sad: -1,
+    ball: habit(l),
+    space: 1,
+    watch: look,
+    rest: -1,
+    inspect: 1,
+    retry: 0,
+  }[mood];
+  return (
+    <>
+      <button
+        className={'pet living ' + mood}
+        style={{ left: 50 + move * 9 + '%' }}
+        aria-label={'Acariciar a ' + n.name}
+        onClick={() => {
+          const at = Date.now();
+          if (l.spaceUntil > at) return;
+          time(at);
+          record({ kind: 'touch' });
+          if (n.medal) chirp(n.medal, 1);
+        }}
+      >
+        <span className="thought" role="status">
+          {stroked ? friend.smile : faces[mood]}
+        </span>
+        <span className="bodybot" style={{ scale: mood === 'space' ? '-1 1' : '1 1' }}>
+          <Riko {...sprite} happy={sprite.happy || stroked} />
+        </span>
+      </button>
+      <button
+        className={
+          'toy ' +
+          (mood === 'ball' || mood === 'retry' ? 'invite' : mood === 'inspect' ? 'examine' : '')
+        }
+        onClick={play}
+        aria-label="Jugar a la pelota"
+      >
+        <span className="orb">{l.catches >= 5 ? '★' : ''}</span>
+      </button>
+      {mood === 'space' && <span className="boundary">Un ratito a solas…</span>}
+    </>
+  );
+}
+export function Court({ n, sprite, close }: Props & { close: () => void }) {
+  const record = useExperience();
+  const model = useRef(ready(50 + habit(n.life ?? initialLife) * 21));
+  const [b, render] = useState({ ...model.current });
+  const [tricks, complete] = useState(0);
+  const [score, count] = useState(0);
+  const [hint, say] = useState('Desliza la pelota hacia arriba o toca para pasar.');
+  const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+  const l = n.life ?? initialLife;
+  const target = (n.seed + tricks) % 2 ? 'left' : 'right';
+  const challenge = l.catches >= 2;
+  useEffect(() => {
+    let frame: number;
+    let last = performance.now();
+    const loop = (t: number) => {
+      let dt = Math.min(0.06, (t - last) / 1000);
+      last = t;
+      const ball = model.current;
+      const before = ball.robot;
+      const active = ball.phase !== 'ready';
+      while (dt > 0) {
+        const d = Math.min(dt, 1 / 120);
+        dt -= d;
+        const event = step(ball, n, d);
+        if (event === 'catch') {
+          const match = challenge && ball.side === target;
+          const total = tricks + Number(match);
+          complete(total);
+          count(score + 1);
+          record({ kind: event, side: ball.side, streak: score + 1, tricks: total });
+          if (n.medal) chirp(n.medal, 2);
+          say(
+            match && total === 3
+              ? '¡Lo hicieron! Tres rebotes a pedido.'
+              : match
+                ? '¡Ese era! Ahora al otro lado.'
+                : l.catches === 4
+                  ? '¡Le pintó una estrella a su pelota!'
+                  : ball.side !== 'center'
+                    ? '¡De pared!'
+                    : score === 2
+                      ? '¡Tres seguidas!'
+                      : '¡Te la devuelve! Prueba un rebote.',
+          );
+        } else if (event === 'miss') {
+          count(0);
+          record({ kind: event });
+          say(n.medal === 'Gato' ? '¬.¬   ¿Otra?' : '¡Casi! Prueba un pase más suave.');
+        }
+      }
+      if (active || before !== ball.robot) render({ ...ball });
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [n, score, tricks]);
+  function point(e: PointerEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      x: (100 * (e.clientX - rect.left)) / rect.width,
+      y: (100 * (e.clientY - rect.top)) / rect.height,
+      id: e.pointerId,
+    };
+  }
+  function fire(dx: number, dy: number) {
+    if (model.current.phase !== 'ready') return;
+    model.current = launch(model.current.robot, dx, dy);
+  }
+  return (
+    <div
+      className="court"
+      role="dialog"
+      aria-label="Pelota"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+    >
+      <div className="courtbar">
+        <strong>Pases · {score}</strong>
+        <button autoFocus onClick={close}>
+          Volver
+        </button>
+      </div>
+      <div
+        className="field"
+        onPointerDown={(e) => {
+          if (model.current.phase !== 'ready' || drag.current) return;
+          drag.current = point(e);
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => (drag.current = null)}
+        onPointerUp={(e) => {
+          const a = drag.current;
+          if (!a || a.id !== e.pointerId) return;
+          drag.current = null;
+          const p = point(e);
+          fire(p.x - a.x, p.y - a.y);
+        }}
+      >
+        {challenge && (
+          <span className={'request ' + target}>
+            {target === 'left' ? '◀ ' : ' '}Rebota aquí · {tricks}
+            {target === 'right' ? ' ▶' : ''}
+          </span>
+        )}
+        <div
+          className="catcher"
+          style={{ left: b.robot + '%', translate: b.phase === 'return' ? '0 -8%' : '0 0' }}
+        >
+          <Riko {...sprite} happy={b.phase === 'return'} />
+        </div>
+        <button
+          aria-label="Pasar pelota"
+          className="orb"
+          style={{ left: b.x + '%', top: b.y + '%' }}
+          onClick={(e) => {
+            if (!e.detail) fire(0, -50);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              fire(e.key === 'ArrowLeft' ? -42 : 42, -52);
+            }
+          }}
+        >
+          {l.catches >= 5 ? '★' : ''}
+        </button>
+      </div>
+      <div className="tip" role="status">
+        {hint}
+      </div>
+    </div>
+  );
+}
