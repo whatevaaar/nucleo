@@ -1,0 +1,326 @@
+.home .scene button.musicBox {
+  position: absolute;
+  bottom: 33%;
+  left: 7%;
+  z-index: 3;
+  background: #453961;
+  color: #ffe27d;
+  border: 3px solid #1b1631;
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px #a690c4,
+    inset -4px -5px #30244b,
+    0 4px #160e2590;
+  font: bold 25px monospace;
+  width: 50px;
+  height: 45px;
+  padding: 0;
+}
+.tape {
+  position: absolute;
+  left: 7%;
+  bottom: calc(33% + 46px);
+  color: #ffd265;
+  font: bold 16px monospace;
+  background: #211731;
+  padding: 3px;
+  z-index: 2;
+}
+.phrase {
+  font: 26px monospace;
+  color: #ffdb7d;
+  margin: 12px;
+}
+.bench .riko {
+  max-width: 150px;
+  margin: auto;
+}
+.barrio .living .thought {
+  top: auto;
+  bottom: 96%;
+  max-width: min(70vw, 340px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.living .bodybot {
+  position: relative;
+}
+.living .riko {
+  overflow: visible;
+}
+.living [data-slot='leftArm'] {
+  transform-origin: 48px 25px;
+}
+.living [data-slot='rightArm'] {
+  transform-origin: 16px 25px;
+}
+.living :is(.bolt, .steam, .song, .dot, .sparkle) {
+  position: absolute;
+  top: 36%;
+  right: 11%;
+  color: #ffdb70;
+  text-shadow: 2px 2px #231838;
+  font: bold clamp(22px, 4vmin, 38px) monospace;
+  pointer-events: none;
+}
+.living .steam {
+  right: 42%;
+  color: #fff2da;
+}
+.living .sparkle {
+  top: 8%;
+  right: 21%;
+}
+.living .dot {
+  background: #ff464b;
+  box-shadow: 0 0 8px #ff5b52;
+  width: 9px;
+  height: 9px;
+  top: 85%;
+}
+.living:is(.nap, .tired) .eyes {
+  scale: 1 0.14;
+}
+.living.nap .helmet {
+  translate: 0 4px;
+}
+.living.charge .eyes {
+  filter: brightness(2);
+}
+@media (max-width: 640px) {
+  .home .scene button.musicBox {
+    bottom: 40%;
+    left: 4%;
+  }
+  .tape {
+    bottom: calc(40% + 46px);
+    left: 4%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .living:is(.salute, .hand, .test, .juggle) [data-slot='leftArm'] {
+    animation: wave 2.1s steps(12) infinite;
+  }
+  .living.juggle [data-slot='leftArm'] {
+    animation-duration: 1.6s;
+  }
+  .living.juggle .bolt {
+    animation: toss 1.6s linear infinite;
+  }
+  .living:is(.warm, .nap) [data-slot='leftArm'] {
+    animation: cradle 3s ease-in-out infinite;
+  }
+  .living:is(.warm, .nap) [data-slot='rightArm'] {
+    animation: cradle 3s ease-in-out infinite;
+    rotate: -35deg;
+  }
+  .living:is(.warm, .nap) .helmet {
+    animation: nod 3s ease-in-out infinite;
+  }
+  .living .steam {
+    animation: drift 2s steps(10) infinite;
+  }
+  .living.stalk .dot {
+    animation: chase 3.2s steps(20) infinite;
+  }
+  .living.stalk .helmet {
+    animation: trackDot 3.2s steps(14) infinite;
+  }
+  .living.stalk .bodybot {
+    animation: pounce 3.2s ease-in-out infinite;
+  }
+  .living:is(.practice, .repair) [data-slot='rightArm'] {
+    animation: jab 2.3s steps(10) infinite;
+  }
+  .living.practice [data-slot='leftArm'] {
+    animation: jab 2.3s steps(10) 0.35s infinite;
+  }
+  .living:is(.victory, .stretch) [data-slot='leftArm'] {
+    animation: lift 2.6s ease-in-out infinite;
+  }
+  .living:is(.victory, .stretch) [data-slot='rightArm'] {
+    animation: raiseRight 2.6s ease-in-out infinite;
+  }
+  .living.victory .bodybot {
+    animation: hop 1.3s ease-in-out infinite;
+  }
+  .living.victory .sparkle {
+    animation: drift 1.3s steps(10) infinite;
+  }
+  .living.hum .helmet {
+    animation: nod 0.32s steps(5) 4 0.24s;
+  }
+  .living.hum .song {
+    animation: drift 0.32s steps(6) 4 0.24s;
+  }
+  .living.pleased .helmet {
+    animation: nod 0.6s steps(8) 2;
+  }
+  .living.charge .bodybot {
+    animation: power 1s ease-in-out 4;
+  }
+  .living.frozen * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25%,
+  65% {
+    rotate: -63deg;
+  }
+  45%,
+  80% {
+    rotate: -37deg;
+  }
+}
+@keyframes toss {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  20% {
+    translate: -30% -180%;
+  }
+  45% {
+    translate: -75% -250%;
+  }
+  65% {
+    translate: -92% -218%;
+  }
+  90% {
+    translate: -30% -103%;
+  }
+}
+@keyframes cradle {
+  0%,
+  100% {
+    rotate: 8deg;
+  }
+  50% {
+    rotate: 24deg;
+  }
+}
+@keyframes nod {
+  50% {
+    transform: translateY(2px) rotate(6deg);
+  }
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 35% -150%;
+  }
+}
+@keyframes chase {
+  0%,
+  100% {
+    right: 12%;
+  }
+  34% {
+    right: 83%;
+  }
+  55% {
+    right: 69%;
+  }
+  75% {
+    right: 5%;
+    opacity: 1;
+  }
+  82% {
+    opacity: 0;
+  }
+}
+@keyframes trackDot {
+  0%,
+  100% {
+    rotate: 9deg;
+  }
+  42%,
+  56% {
+    rotate: -15deg;
+  }
+  80% {
+    rotate: 18deg;
+  }
+}
+@keyframes pounce {
+  55% {
+    translate: -4% 0;
+  }
+  68% {
+    scale: 1 0.92;
+  }
+  78% {
+    translate: 9% -6%;
+  }
+  85% {
+    translate: 10% 0;
+  }
+}
+@keyframes jab {
+  20%,
+  48% {
+    translate: 2px 1px;
+  }
+  30%,
+  56% {
+    translate: -4px -1px;
+    rotate: 16deg;
+  }
+  38%,
+  65% {
+    translate: 0 0;
+  }
+}
+@keyframes lift {
+  35%,
+  64% {
+    rotate: -70deg;
+  }
+}
+@keyframes raiseRight {
+  35%,
+  64% {
+    rotate: 70deg;
+  }
+}
+@keyframes hop {
+  15% {
+    scale: 1 0.92;
+  }
+  45% {
+    translate: 0 -10%;
+  }
+  73% {
+    scale: 1 0.95;
+  }
+}
+@keyframes power {
+  50% {
+    filter: brightness(1.35) drop-shadow(0 0 5px #80f7de);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .living * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  .barrio .scene:before {
+    font-size: 8svh;
+  }
+  .barrio .scene .badge {
+    top: 17%;
+  }
+}
