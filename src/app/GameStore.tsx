@@ -16,6 +16,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from 'react';
 import type { AttackType, SaveState, Slot } from '../shared';
@@ -25,6 +26,7 @@ import {
   gameReducer,
   INITIAL_STATE,
   resolveInitialSave,
+  UnsupportedSaveError,
   type GameAction,
   type GameState,
 } from './gameState';
@@ -35,6 +37,7 @@ export interface GameStoreValue {
   dispatch: (action: GameAction) => void;
   /** true hasta que termina la carga/bootstrap inicial. */
   loading: boolean;
+  saving: boolean;
 }
 
 const GameStoreContext = createContext<GameStoreValue | null>(null);
@@ -70,57 +73,75 @@ export function GameStoreProvider({
 
   const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE);
 
-  // Evita re-persistir el mismo save y evita persistir el save hidratado inicial.
-  const lastPersistedRef = useRef<SaveState | null>(null);
+  const [attempt, retry] = useReducer((n: number) => n + 1, 0);
+  const [problem, setProblem] = useState('');
+  const [committed, setCommitted] = useState<SaveState | null>(null);
+  const pending = useRef(Promise.resolve());
+  const save = state.save;
+  const saving = save !== committed;
 
-  // --- Carga / bootstrap al montar ---------------------------------------
   useEffect(() => {
+    if (save) return;
     let cancelled = false;
-    (async () => {
-      const current = now();
-      const existing = await repo.load();
-      if (cancelled) return;
+    async function load() {
+      try {
+        const existing = await repo.load();
+        if (cancelled) return;
+        const initial = resolveInitialSave(existing, deriveSeedFromClock(now), now());
+        dispatch({ type: 'hydrate', save: initial });
+      } catch (error) {
+        if (cancelled) return;
+        setProblem(error instanceof UnsupportedSaveError
+          ? 'Esta versión del juego no puede abrir tu partida. Se conservó intacta.'
+          : 'No se pudo leer tu partida. Revisa el acceso al almacenamiento.');
+      }
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [repo, now, save, attempt]);
 
-      // Carga ⇒ decay+hatching; o bootstrap de partida nueva (seed del reloj).
-      const save: SaveState = resolveInitialSave(
-        existing,
-        deriveSeedFromClock(now),
-        current,
-      );
-      // Persistimos el save normalizado y lo marcamos como ya persistido para
-      // que el efecto de guardado no lo reescriba de inmediato.
-      lastPersistedRef.current = save;
-      await repo.save(save);
-      if (cancelled) return;
-      dispatch({ type: 'hydrate', save });
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Solo al montar: repo y now son estables por diseño.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // --- Persistencia en cada cambio relevante del save --------------------
   useLayoutEffect(() => {
-    const save = state.save;
     if (!save) return;
-    // Mismo objeto que ya persistimos (p.ej. tras la hidratación): no reescribir.
-    if (save === lastPersistedRef.current) return;
-    lastPersistedRef.current = save;
-    void repo.save(save);
-  }, [state.save, repo]);
+    let current = true;
+    // Las escrituras se completan en orden. Solo la última puede confirmar o mostrar un error.
+    pending.current = pending.current.then(() => repo.save(save)).then(
+      () => {
+        if (current) {
+          setCommitted(save);
+          setProblem('');
+        }
+      },
+      () => {
+        if (current) setProblem('Cambios sin guardar. Mantén el juego abierto y revisa el espacio disponible.');
+      },
+    );
+    return () => { current = false; };
+  }, [repo, save, attempt]);
+
+  useEffect(() => {
+    if (!saving) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [saving]);
 
   const loading = state.save === null;
 
   const value = useMemo<GameStoreValue>(
-    () => ({ state, dispatch, loading }),
-    [state, loading],
+    () => ({ state, dispatch, loading, saving }),
+    [state, loading, saving],
   );
 
   return (
     <GameStoreContext.Provider value={value}>
-      {children}
+      {problem && (
+        <div role="alert" style={{ position: 'fixed', inset: '0 0 auto', zIndex: 9999,
+          background: '#211c37', color: '#fff', padding: '1rem' }}>
+          {problem}{' '}
+          <button onClick={() => { setProblem(''); retry(); }}>Reintentar</button>
+        </div>
+      )}
+      {(save || !problem) && children}
     </GameStoreContext.Provider>
   );
 }

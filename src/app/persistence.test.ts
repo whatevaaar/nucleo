@@ -68,26 +68,16 @@ describe('resolveInitialSave (decisión bootstrap vs carga)', () => {
     expect(save.lastSeenAt).toBe(twentyHoursLater);
   });
 
-  it('save con schemaVersion incompatible (< actual) ⇒ DESCARTA y bootea nuevo', () => {
-    // Save de v1: esquema viejo + un bot de 4 piezas (sin `torso`), que es el que
-    // reventaba el combate. resolveInitialSave debe descartarlo por completo.
-    const legacy: SaveState = {
-      ...bootstrapNewGame(SEED, T0),
-      schemaVersion: 1,
-      bots: [
-        // Bot malformado "de v1" (sin torso); si se cargara, crashearía el render.
-        { id: 'old-bot', nucleoId: 'old', name: 'Legacy', tinpet: 'male', parts: {} as never },
-      ],
-    };
+  it.each([1, 2, APP_SCHEMA_VERSION + 1])('protege la partida v%i', (schemaVersion) => {
+    const old = { ...bootstrapNewGame(SEED, T0), schemaVersion };
+    expect(() => resolveInitialSave(old, 9, T0)).toThrow('Versión de partida incompatible');
+  });
 
-    const save = resolveInitialSave(legacy, SEED, T0);
-
-    // Es un bootstrap nuevo: esquema actual, núcleo nuevo y SIN el bot viejo.
-    expect(save.schemaVersion).toBe(APP_SCHEMA_VERSION);
-    expect(save.bots).toEqual([]);
-    expect(save.nucleos).toHaveLength(1);
-    expect(save.nucleos[0].id).not.toBe('old');
-    expect(primaryNucleo(save)!.energy).toBe(100);
+  it('migra v3 una vez y conserva identidad, inventario y recuerdos', () => {
+    const old = { ...bootstrapNewGame(SEED, T0), schemaVersion: 3, memories: ['Primer duelo'] };
+    const migrated = resolveInitialSave(old, 9, T0);
+    expect(migrated).toEqual({ ...old, schemaVersion: APP_SCHEMA_VERSION });
+    expect(resolveInitialSave(migrated, 10, T0)).toEqual(migrated);
   });
 
   it('save de la versión ACTUAL ⇒ carga normal (con decay/hatching)', () => {

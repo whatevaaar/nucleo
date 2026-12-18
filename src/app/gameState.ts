@@ -651,6 +651,8 @@ export function loadWithDecayAndHatching(save: SaveState, now: number): SaveStat
   };
 }
 
+export class UnsupportedSaveError extends Error {}
+
 /** v4 mantiene el armado, núcleo e inventario de v3. */
 export function resolveInitialSave(
   existing: SaveState | null,
@@ -661,9 +663,9 @@ export function resolveInitialSave(
     const bots = existing.bots.filter((b) => b.parts.torso);
     return loadWithDecayAndHatching({ ...existing, bots }, now);
   }
-  if (!existing || existing.schemaVersion !== APP_SCHEMA_VERSION) {
-    // Sin save, o save de un esquema incompatible: partida nueva (descarta el viejo).
-    return bootstrapNewGame(seed, now);
+  if (existing === null) return bootstrapNewGame(seed, now);
+  if (existing.schemaVersion !== APP_SCHEMA_VERSION) {
+    throw new UnsupportedSaveError('Versión de partida incompatible');
   }
   return loadWithDecayAndHatching(existing, now);
 }
