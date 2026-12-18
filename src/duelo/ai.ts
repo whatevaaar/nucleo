@@ -6,13 +6,7 @@
 // orden estable. Cada rival tiene un `AiPattern` que modula prioridad y objetivo.
 
 import type { Slot } from '../shared';
-import type {
-  AiPattern,
-  CardInstance,
-  Fighter,
-  Intention,
-  IntentionStep,
-} from './types';
+import type { AiPattern, CardInstance, Fighter, Intention, IntentionStep } from './types';
 import { cardDef } from './cards';
 import { computeDirectDamage } from './resolve';
 
@@ -38,7 +32,8 @@ function vulnerableArms(defender: Fighter): Slot[] {
 function chooseTarget(defender: Fighter, focus: AiPattern['focus']): Slot {
   const arms = vulnerableArms(defender);
   if (focus === 'arm' && arms.length > 0) return arms[0];
-  if (focus === 'mixed' && arms.length > 0) return arms[0];
+  // Puño remata componentes que ya puede romper en un solo golpe.
+  if (focus === 'mixed' && arms.length && defender.pieces[arms[0]].hp <= 24) return arms[0];
   // Por defecto, o si no hay brazos: apunta a la cabeza (condición de derrota).
   return 'head';
 }
@@ -76,11 +71,7 @@ function orderedAttacks(hand: CardInstance[], pattern: AiPattern): CardInstance[
  * ataques que quepa en su energía. Publica source/target/predictedDamage por paso.
  * NO muta estado (computeDirectDamage recibe clones ligeros para la predicción).
  */
-export function decideIntention(
-  attacker: Fighter,
-  defender: Fighter,
-  pattern: AiPattern,
-): Intention {
+export function decideIntention(attacker: Fighter, defender: Fighter, pattern: AiPattern): Intention {
   const steps: IntentionStep[] = [];
   let energy = attacker.energy;
 
@@ -92,18 +83,33 @@ export function decideIntention(
     return piece && !piece.broken && piece.disabledTtl === 0;
   });
 
-  for (const card of orderedAttacks(usableHand, pattern)) {
+  const attacks = orderedAttacks(usableHand, pattern);
+  const target = chooseTarget(defender, pattern.focus);
+  const setup = usableHand.find((c) => c.cardId === (pattern.id === 'puno' ? 'sujetar' : 'marcar'));
+  const combo =
+    setup &&
+    (pattern.id === 'puno' || pattern.id === 'fantasma') &&
+    attacks.length > 0 &&
+    cardDef(attacks[0].cardId).cost + cardDef(setup.cardId).cost <= energy;
+  if (combo) {
+    steps.push({ cardId: setup.cardId, source: setup.source, target, resolved: false });
+    energy -= cardDef(setup.cardId).cost;
+  }
+  const forecast = structuredClone(attacker);
+  for (const card of attacks) {
     const def = cardDef(card.cardId);
     if (def.cost > energy) continue;
-    const target = chooseTarget(defender, pattern.focus);
+
     const targetPiece = defender.pieces[target];
     // Predicción informativa (no muta: computeDirectDamage solo lee salvo bladeBonus).
-    const { damage } = computeDirectDamage(
-      { ...attacker, bladeBonusReady: false },
+    const { damage, extraSelfHeat } = computeDirectDamage(
+      forecast,
       defender,
       def,
       card.source,
-      targetPiece,
+      combo && setup.cardId === 'marcar' && forecast.attacksThisRound === 0
+        ? { ...targetPiece, marked: true }
+        : targetPiece,
     );
     steps.push({
       cardId: card.cardId,
@@ -113,6 +119,10 @@ export function decideIntention(
       resolved: false,
     });
     energy -= def.cost;
+    forecast.attacksThisRound++;
+    if (card.source === 'leftArm' || card.source === 'rightArm') forecast.armAttacks[card.source]++;
+    forecast.heat += extraSelfHeat + (def.effect?.selfHeat ?? 0);
+    if (forecast.heat >= 100) break;
   }
 
   return { side: attacker.side, steps };

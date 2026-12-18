@@ -12,6 +12,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -101,7 +102,7 @@ export function GameStoreProvider({
   }, []);
 
   // --- Persistencia en cada cambio relevante del save --------------------
-  useEffect(() => {
+  useLayoutEffect(() => {
     const save = state.save;
     if (!save) return;
     // Mismo objeto que ya persistimos (p.ej. tras la hidratación): no reescribir.

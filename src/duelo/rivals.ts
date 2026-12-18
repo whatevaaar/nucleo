@@ -66,7 +66,7 @@ export const CHATARRA_NOVATA: RivalDef = {
 export const PUNO_DE_HIERRO: RivalDef = {
   id: 'puno-de-hierro',
   name: 'Puño de Hierro',
-  teaches: 'Control cuerpo a cuerpo. Desactiva el martillo, desvía o rompe su movilidad.',
+  teaches: 'Presiona tu cabeza. Puede proteger la cabeza hasta dos veces al quedar con 40 de vida o menos.',
   models: loadout({
     head: 'optica-scout',
     torso: 'torso-fortaleza',

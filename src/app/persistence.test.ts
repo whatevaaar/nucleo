@@ -73,7 +73,7 @@ describe('resolveInitialSave (decisión bootstrap vs carga)', () => {
     // reventaba el combate. resolveInitialSave debe descartarlo por completo.
     const legacy: SaveState = {
       ...bootstrapNewGame(SEED, T0),
-      schemaVersion: APP_SCHEMA_VERSION - 1,
+      schemaVersion: 1,
       bots: [
         // Bot malformado "de v1" (sin torso); si se cargara, crashearía el render.
         { id: 'old-bot', nucleoId: 'old', name: 'Legacy', tinpet: 'male', parts: {} as never },

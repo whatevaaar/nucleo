@@ -168,9 +168,9 @@ export interface HitOutcome {
 
 /**
  * Reparte `amount` sobre el `target` del `defender` aplicando COBERTURA cuando el
- * objetivo es la cabeza y el torso funciona (salvo marca que la saltó). Redirige
+ * objetivo es la cabeza y el torso funciona (la marca reduce el reparto). Redirige
  * ceil(amount/2) al torso; el excedente que el torso no absorba vuelve a la cabeza.
- * `bypassCoverage` = la marca saltó la cobertura esta vez (se consume fuera).
+ * `bypassCoverage` = la marca reduce la cobertura esta vez (se consume fuera).
  * Muta las piezas del defender. Devuelve el desglose para el log/preview.
  */
 export function dealDamage(
@@ -187,7 +187,7 @@ export function dealDamage(
   }
 
   const coverageApplies =
-    target === 'head' && torsoCovers(defender) && !bypassCoverage;
+    target === 'head' && torsoCovers(defender);
 
   if (!coverageApplies) {
     const r = applyToPiece(targetPiece, amount, ignoreArmor);
@@ -197,7 +197,7 @@ export function dealDamage(
 
   // Cobertura: la mitad (hacia arriba) va al torso; el resto a la cabeza.
   const torso = defender.pieces.torso;
-  const torsoShare = Math.ceil(amount / 2);
+  const torsoShare = Math.ceil(amount / (bypassCoverage ? 4 : 2));
   let headBound = amount - torsoShare;
 
   const tr = applyToPiece(torso, torsoShare, ignoreArmor);

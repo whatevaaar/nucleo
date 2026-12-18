@@ -239,15 +239,12 @@ export interface Intention {
  *   finished      → duelo terminado
  */
 export type DuelPhase =
-  | 'upkeep'
-  | 'enemyIntent'
-  | 'playerAction'
-  | 'reactionWindow'
-  | 'endRound'
-  | 'finished';
+  'upkeep' | 'enemyIntent' | 'playerAction' | 'reactionWindow' | 'endRound' | 'finished';
 
 /** Tipos de evento del log (suficientes para verificar y animar). */
 export type DuelEventType =
+  | 'signal'
+  | 'guard'
   | 'round_start'
   | 'upkeep'
   | 'intent_committed'
@@ -317,6 +314,7 @@ export interface KeepInput {
   uids: string[];
 }
 export type DuelInput =
+  | { kind: 'signal'; side: 'a'; uid: string }
   | PlayCardInput
   | ReactInput
   | PassInput
@@ -355,6 +353,8 @@ export interface FighterSetup {
 
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
+  guardRound?: number;
+  signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string };
   seed: number;
   /** Estado RNG resumible (mulberry32 state). El único consumidor: barajar. */
   rngState: number;

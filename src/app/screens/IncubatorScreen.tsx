@@ -128,7 +128,7 @@ export function IncubatorScreen() {
           <div className="card naming-card">
             <h3 className="card-title">Te está mirando…</h3>
             <p className="screen-note naming-note">
-              El núcleo responde a tu voz. ¿Cómo lo llamarás?
+              ¿Cómo lo llamarás?
             </p>
             <input
               className="name-input"
@@ -141,7 +141,7 @@ export function IncubatorScreen() {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => actions.rename(nameDraft ?? suggestName(nucleo.seed))}
+              onClick={() => actions.rename(nameDraft?.trim() || suggestName(nucleo.seed))}
             >
               Es {(nameDraft ?? suggestName(nucleo.seed)).trim() || suggestName(nucleo.seed)}
             </button>
@@ -154,7 +154,7 @@ export function IncubatorScreen() {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => actions.navigate('taller')}
+              onClick={() => actions.navigate('crianza')}
             >
               Ir al Taller con {nucleo.name}
             </button>

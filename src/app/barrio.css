@@ -1,0 +1,923 @@
+:root {
+  --bg: #191830;
+  --fg: #fff2d8;
+  --muted: #dbcadd;
+  --accent: #ffc768;
+  --ink: #1e122d;
+}
+.barrio {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top, #492553, #150f22 75%);
+  font-family: ui-monospace, monospace;
+}
+.barrio button {
+  font-family: inherit;
+  cursor: pointer;
+}
+.barrio button:disabled {
+  cursor: default;
+}
+.barrio button:focus-visible {
+  outline: 3px solid #96ffff;
+  outline-offset: 2px;
+}
+.barrio.incubadora,
+.barrio.taller {
+  background:
+    linear-gradient(#150926aa, #150926e6),
+    url(/taller.png) center/cover fixed;
+  padding: 16px;
+}
+.barrio .card,
+.barrio .deck-preview,
+.barrio .slot-block {
+  background: #282542;
+  border-color: #80577a;
+}
+.barrio .btn--primary,
+.home .warning {
+  background: #ffce6b;
+  color: #28122a;
+  border-color: #ffe6ac;
+}
+.home {
+  width: min(100%, 160dvh);
+  position: relative;
+}
+.scene {
+  position: relative;
+  aspect-ratio: 1.6;
+  background: url(/taller.png) center / cover;
+  isolation: isolate;
+}
+.badge,
+.home button:not(.pet),
+.round,
+.quit,
+.hud .fighter-panel,
+.match .intention-banner,
+.tray {
+  background: #282542;
+  color: #ffefd4;
+  border: 2px solid #ebdbb4;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px #191830,
+    0 6px 0 #191830;
+  padding: 0.5em 0.85em;
+  font-weight: bold;
+}
+.badge,
+.hot,
+.warning,
+.pet {
+  position: absolute;
+  z-index: 2;
+  font-size: clamp(14px, 1.7vw, 24px);
+}
+.hot {
+  min-height: 42px;
+  transform: translate(-50%, -50%);
+}
+.hot:after {
+  content: '';
+  position: absolute;
+  left: 45%;
+  top: 100%;
+  border: 9px solid transparent;
+  border-top-color: #ffdb94;
+}
+.arm {
+  left: 30%;
+  top: 24%;
+}
+.terminal {
+  left: 88%;
+  top: 32%;
+}
+.meet {
+  left: 50%;
+  top: 78%;
+}
+.album {
+  left: 16%;
+  top: 43%;
+}
+.badge {
+  top: 4%;
+  left: 3%;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.badge span {
+  color: #ff7096;
+}
+.warning {
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+}
+.pet {
+  top: 9%;
+  left: 28%;
+  width: 44%;
+  z-index: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.riko {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 6px 1px #34133065);
+}
+.helmet,
+.eyes,
+.joint {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: idle 3s ease-in-out infinite alternate;
+}
+.eyes {
+  transform-origin: center;
+  animation: blink 4.3s infinite;
+}
+.pet:hover .helmet {
+  animation: none;
+  transform: rotate(9deg);
+}
+.joint {
+  animation-duration: 1.8s;
+}
+@keyframes idle {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: translateY(-2px) rotate(3deg);
+  }
+}
+@keyframes blink {
+  0%,
+  44%,
+  49%,
+  100% {
+    transform: scaleY(1);
+  }
+  47% {
+    transform: scaleY(0.05);
+  }
+}
+.tray {
+  position: absolute;
+  z-index: 4;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 640px);
+  text-align: center;
+  max-height: 65dvh;
+  overflow: auto;
+}
+.tray h2 {
+  font-size: 1.2rem;
+  margin: 0.5em 2em 1em;
+}
+.tray p {
+  font: 1rem/1.5 system-ui;
+}
+.tray button {
+  margin: 6px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.tray .exit {
+  position: absolute;
+  right: 6px;
+  top: 2px;
+}
+.rival {
+  display: block;
+  width: 95%;
+  text-align: left;
+}
+.rival small {
+  display: block;
+  font-weight: normal;
+  margin-top: 4px;
+}
+.notes {
+  font-size: 1.6em;
+  letter-spacing: 0.5em;
+}
+.barrio .taller-card {
+  max-width: 1024px;
+}
+.taller-preview .riko {
+  background: url(/taller.png) center/cover;
+  border-radius: 12px;
+}
+.barrio .slot-opt {
+  background: #25474a;
+  border-color: #916988;
+}
+.barrio .slot-opt--active {
+  border-color: #ffd064;
+  background: #315a58;
+  box-shadow: inset 0 0 0 1px #ffcd68;
+}
+.barrio .slot-options {
+  flex-wrap: wrap;
+}
+.barrio .slot-opt {
+  flex: 1 1 128px;
+  min-width: 0;
+}
+.barrio.arena {
+  display: block;
+  max-width: none;
+}
+.barrio .arena {
+  width: min(100%, 1280px);
+  max-width: none;
+  gap: 8px;
+  --arena-cool: #97eddf;
+  --arena-line: #73557e;
+  padding-bottom: 12px;
+}
+.match {
+  background: url(/taller.png) center 56% / cover;
+  position: relative;
+  height: clamp(360px, 54dvh, 660px);
+  padding: 10px;
+  isolation: isolate;
+}
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 12px;
+}
+.hud .fighter-panel {
+  padding: 8px;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+.hud .fighter-panel--enemy {
+  flex-direction: row-reverse;
+}
+.hud .fighter-name {
+  overflow-wrap: anywhere;
+}
+.hud .piece-rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  width: 100%;
+}
+.hud .piece-row:first-child {
+  grid-column: 1/-1;
+}
+.hud .piece-row {
+  min-width: 0;
+  gap: 4px;
+  padding: 2px 4px;
+  background: #191830;
+}
+.hud .piece-label {
+  font-size: 11px;
+  min-width: 0;
+}
+.hud .piece-hpbar {
+  min-width: 44px;
+  flex: 1;
+  height: 17px;
+}
+.hud .piece-hpnum {
+  font-size: 11px;
+  color: white;
+  text-shadow: 1px 1px 2px black;
+}
+.hud .piece-hpfill {
+  background: #19856b;
+}
+.hud .piece-row--targetable {
+  outline: 1px solid #ffdc78;
+}
+.round {
+  text-align: center;
+}
+.round button,
+.quit button {
+  display: block;
+  margin: 6px auto 0;
+  background: none;
+  color: inherit;
+  border: 1px solid #bf95b8;
+  border-radius: 5px;
+  padding: 0.3em 1em;
+}
+.quit {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+}
+.match .intention-banner {
+  width: fit-content;
+  margin: 10px auto;
+  max-width: 100%;
+  font-size: clamp(12px, 1.25vw, 16px);
+}
+.intention-step strong {
+  color: #fc8790;
+}
+.ring {
+  position: absolute;
+  inset: auto 9% 2%;
+  height: 60%;
+  display: flex;
+  justify-content: space-between;
+  z-index: -1;
+  align-items: end;
+}
+.fighter {
+  height: 100%;
+  width: 42%;
+}
+.fighter .riko {
+  height: 100%;
+}
+.fighter:last-child {
+  transform: scaleX(-1);
+}
+.arena > :not(.match) {
+  margin: 0 10px;
+}
+.barrio .hand-label {
+  display: none;
+}
+.barrio .hand-cards {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: visible;
+  gap: 7px;
+}
+.barrio .preview-panel,
+.barrio .target-row {
+  padding: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+.barrio .preview-list {
+  margin: 0;
+}
+.barrio .arena-actions {
+  justify-content: center;
+}
+.barrio .btn {
+  width: auto;
+  margin: 0;
+  min-height: 42px;
+}
+.arena-controls .btn {
+  flex: 1;
+}
+.barrio .arena-result,
+.barrio .reaction-bar,
+.barrio .keep-bar {
+  text-align: center;
+}
+.barrio .reaction-cards,
+.barrio .keep-cards {
+  justify-content: center;
+}
+@media (max-width: 940px) {
+  .hud .fighter-panel {
+    flex-direction: column;
+  }
+  .hud .fighter-stage,
+  .hud .fighter-meta {
+    width: 100%;
+    min-width: 0;
+  }
+  .hud .fighter-meta,
+  .hud .meters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .hud .piece-rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .hud .piece-row {
+    width: 100%;
+  }
+  .hud .meter-track {
+    display: none;
+  }
+  .ring {
+    height: 47%;
+    inset: auto 3% 1%;
+  }
+  .match {
+    height: 440px;
+  }
+  .barrio .hand-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .scene {
+    aspect-ratio: auto;
+    height: 80svh;
+    background-size: auto 100%;
+  }
+  .home {
+    width: 100%;
+  }
+  .pet {
+    width: 82%;
+    left: 9%;
+    top: 24%;
+  }
+  .arm {
+    left: 17%;
+    top: 19%;
+  }
+  .terminal {
+    left: 83%;
+    top: 19%;
+  }
+  .album {
+    left: 23%;
+    top: 83%;
+  }
+  .meet {
+    left: 76%;
+    top: 83%;
+  }
+  .tray {
+    bottom: 0;
+    max-height: 55svh;
+  }
+  .barrio.taller {
+    padding: 10px;
+  }
+  .barrio .taller-preview,
+  .barrio .taller-slots {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .taller-preview .riko {
+    max-height: 210px;
+  }
+  .hud {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .round {
+    grid-row: 1;
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 1px 7px;
+    font-size: 12px;
+    justify-self: center;
+  }
+  .round button {
+    margin: 0;
+  }
+  .hud .fighter-panel {
+    padding: 4px;
+    gap: 3px;
+  }
+  .hud .fighter-meta {
+    display: block;
+  }
+  .hud .fighter-name {
+    font-size: 12px;
+  }
+  .match {
+    padding: 6px;
+    height: 395px;
+  }
+  .match .intention-banner {
+    font-size: 11px;
+    margin-top: 7px;
+    padding: 4px;
+  }
+  .ring {
+    height: 39%;
+  }
+  .barrio .hand-cards {
+    gap: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .arena > :not(.match) {
+    margin-inline: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barrio * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.fighter {
+  position: relative;
+}
+.fighter:first-child .helmet {
+  transform-origin: right bottom;
+}
+.fighter:first-child .eyes {
+  translate: 5px 0;
+}
+.fighter:last-child .helmet {
+  transform-origin: left bottom;
+}
+.impact {
+  position: absolute;
+  top: 20%;
+  right: 9%;
+  font-size: clamp(22px, 4vw, 48px);
+  color: #fff7be;
+  text-shadow:
+    2px 3px #a51238,
+    -2px -2px #311329;
+  animation: impact 0.95s ease-out forwards;
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.fighter:last-child .impact {
+  scale: -1 1;
+}
+@keyframes impact {
+  0%,
+  40% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+.chosen {
+  color: #ffedc6;
+  font-size: 13px;
+}
+.chosen button {
+  background: none;
+  color: inherit;
+  border: 1px solid;
+  border-radius: 6px;
+  padding: 6px;
+  margin-left: 6px;
+}
+.match {
+  display: flex;
+  flex-direction: column;
+}
+.match .ring {
+  position: static;
+  flex: 1;
+  min-height: 0;
+  margin-inline: 8%;
+}
+.match .fighter {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: end;
+}
+.match .fighter .riko {
+  min-height: 0;
+}
+@media (max-width: 640px) {
+  .match .ring {
+    margin-inline: 1%;
+  }
+  .match .fighter {
+    width: 48%;
+  }
+  .barrio .arena:has(.chosen) .match {
+    height: auto;
+    min-height: 0;
+    background-position: center;
+  }
+  .barrio .arena:has(.chosen) .ring {
+    display: none;
+  }
+}
+.scene.aggressive .joint {
+  animation-duration: 0.65s;
+}
+.scene.defensive .helmet {
+  animation-duration: 5s;
+}
+.scene.erratic .eyes {
+  animation-duration: 1.6s;
+}
+.tray summary {
+  padding: 8px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .swing .riko {
+    animation: swing 0.38s ease-out;
+  }
+  .recoil .riko {
+    animation: stagger 0.32s 0.1s ease-out;
+  }
+  @keyframes swing {
+    30% {
+      transform: translateX(13%) rotate(7deg);
+    }
+  }
+  @keyframes stagger {
+    25% {
+      transform: translateX(-8%) rotate(-4deg);
+      filter: brightness(2.5);
+    }
+  }
+}
+
+.barrio {
+  background: #191830;
+}
+.home {
+  width: min(100%, 155svh);
+}
+.scene {
+  height: min(64vw, 100svh);
+  aspect-ratio: auto;
+  background: #23203b url(/taller.png) center top / 100% 73% no-repeat;
+  border: 8px solid #23203b;
+}
+.scene:before {
+  content: 'NÚCLEO';
+  position: absolute;
+  top: 6%;
+  left: 4%;
+  font:
+    1000 italic clamp(30px, 7vw, 110px)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.08em;
+  color: #23203b;
+  text-shadow: 3px 3px #fff1c3;
+}
+.scene:after {
+  content: 'TALLER   /   01';
+  position: absolute;
+  right: 4%;
+  top: 6%;
+  background: #23203b;
+  color: #fff1c3;
+  padding: 8px 12px;
+  letter-spacing: 0.12em;
+  font-weight: 900;
+}
+.scene .pet {
+  width: min(40%, 62svh);
+  left: 50%;
+  top: auto;
+  bottom: 29%;
+  transform: translateX(-50%);
+}
+.scene .badge {
+  left: 4%;
+  top: 20%;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.scene .badge span {
+  color: #ff966a;
+}
+.home .scene .hot {
+  transform: none;
+  top: 77%;
+  width: 21.5%;
+  height: 10%;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 5px #93839e;
+  background: #fff1c3;
+  color: #282542;
+  font:
+    800 clamp(16px, 2vw, 30px) Arial,
+    sans-serif;
+}
+.scene .hot:after {
+  display: none;
+}
+.scene .arm {
+  left: 4%;
+}
+.scene .album {
+  left: 27.5%;
+}
+.scene .meet {
+  left: 51%;
+}
+.home .scene .terminal {
+  left: 74.5%;
+  background: #ff7043;
+  box-shadow: 0 5px #a33b24;
+}
+.home .scene .hot:hover {
+  background: #fff5da;
+}
+.home .scene .warning {
+  bottom: 1%;
+  font-size: 14px;
+  padding: 5px;
+}
+.match {
+  background: #23203b url(/techo.png) center bottom / 100% 80% no-repeat;
+}
+.hud .fighter-panel,
+.round,
+.match .intention-banner {
+  border-radius: 2px;
+  box-shadow: none;
+}
+.barrio .arena {
+  background: #191830;
+}
+@media (max-width: 640px) {
+  .scene {
+    height: max(590px, 100svh);
+    background-size: max(880px, 100%) 65%;
+  }
+  .scene:before {
+    font-size: 14vw;
+    top: 4%;
+  }
+  .scene:after {
+    font-size: 10px;
+    top: 5%;
+    padding: 6px;
+  }
+  .scene .badge {
+    top: 15%;
+  }
+  .scene .pet {
+    width: min(94%, 56svh);
+    bottom: 36%;
+  }
+  .home .scene .hot {
+    width: 44%;
+    height: 9%;
+    font-size: 18px;
+  }
+  .scene .arm,
+  .scene .album {
+    left: 4%;
+  }
+  .scene .meet,
+  .home .scene .terminal {
+    left: 52%;
+  }
+  .home .scene .arm,
+  .home .scene .meet {
+    top: 68%;
+  }
+  .home .scene .album,
+  .home .scene .terminal {
+    top: 79%;
+  }
+  .match {
+    background-size: 640px 48%;
+    height: 410px;
+  }
+  .hud .piece-row {
+    padding: 0 3px;
+  }
+  .hud .piece-hpbar {
+    height: 15px;
+  }
+  .barrio .hand-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .barrio .card-name {
+    font-size: 12px;
+  }
+}
+.riko {
+  filter: none;
+}
+.riko .helmet,
+.riko .joint,
+.pet:hover .helmet {
+  animation: pixel-idle 1.6s steps(1) infinite;
+  transform: none;
+}
+.riko .joint {
+  animation-delay: -0.4s;
+}
+.fighter:first-child .eyes {
+  translate: none;
+}
+.riko .eyes {
+  animation-timing-function: steps(1);
+}
+@keyframes pixel-idle {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .riko .helmet,
+  .riko .joint,
+  .riko .eyes,
+  .pet:hover .helmet {
+    animation: none;
+  }
+}
+.scene,
+.match,
+.taller-preview .riko {
+  image-rendering: pixelated;
+}
+.scene:before {
+  font: 900 clamp(30px, 5vw, 80px)/1 monospace;
+  color: #fff1c3;
+  text-shadow: 3px 3px #b04446;
+  letter-spacing: -0.06em;
+  top: 4%;
+}
+.scene:after {
+  top: 4%;
+  color: #ffcf54;
+}
+.scene .badge {
+  top: 15%;
+  box-shadow: 0 0 0 2px #fff1c3;
+}
+.scene .pet {
+  width: min(36%, 55svh);
+  bottom: 31%;
+}
+.home .scene .hot {
+  font-family: monospace;
+  text-transform: uppercase;
+  border-radius: 0;
+  box-shadow:
+    inset -4px -4px #dcae8c,
+    inset 4px 4px #fffee3,
+    0 4px #100f25;
+}
+.home .scene .terminal {
+  box-shadow:
+    inset -4px -4px #af2843,
+    inset 4px 4px #ffbd68,
+    0 4px #100f25;
+}
+.match {
+  background-size: 100% 78%;
+}
+.barrio .arena {
+  background: #191830;
+}
+@media (max-width: 640px) {
+  .scene {
+    background-size: max(800px, 115svh) 65%;
+  }
+  .scene:before {
+    font-size: 10vw;
+  }
+  .scene .badge {
+    top: 14%;
+    left: 5%;
+  }
+  .scene .pet {
+    width: min(92%, 51svh);
+    bottom: 38%;
+  }
+  .home .scene .hot {
+    font-size: clamp(14px, 4.5vw, 18px);
+  }
+  .match {
+    background-size: 430px 49%;
+  }
+}
+@media (max-width: 350px) {
+  .home .scene .hot {
+    padding: 4px;
+  }
+}

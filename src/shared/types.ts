@@ -19,6 +19,7 @@ export type Affinities = Record<AttackType | 'defense', number>;
 
 /** El "medal": la IA que da identidad y comportamiento al bot. */
 export interface Nucleo {
+  practice?: AttackType;
   id: string;
   name: string;
   seed: number;
@@ -93,6 +94,12 @@ export interface Bot {
  * `version` permite migraciones; `schemaVersion` refleja el formato del save.
  */
 export interface SaveState {
+  arena?: import('../duelo').DuelState;
+  matches?: number;
+  reward?: string;
+  damage?: Slot[];
+  memories?: string[];
+  rhythms?: number[];
   schemaVersion: number;
   savedAt: number; // timestamp del último guardado
   lastSeenAt: number; // para calcular decaimiento de energía al cargar

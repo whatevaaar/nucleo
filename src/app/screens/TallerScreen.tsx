@@ -1,13 +1,15 @@
+import { matchesSignal, signalFor, styles } from '../../duelo/signal';
+import { PixelArt } from '../PixelArt';
 // TallerScreen — Taller por CARTAS (NUCLEO_PLAN §4.1 + §6 "Equipar da una vista
 // previa… pasivas, cartas entrantes y salientes"). Elige un modelo de pieza por
 // slot entre los poseídos, previsualiza el bot (drawBot) y el mazo resultante
 // (15 cartas), y guarda el armado en el save (loadout). El combate lee ese armado.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Slot } from '../../shared';
 import { cardDef, PIECE_BY_ID, pieceModel, type PieceModel } from '../../duelo';
-import { drawBot } from '../../render';
-import { displayBot } from '../dueloDisplay';
+import { Riko } from '../Riko';
+
 import { useGameActions, useGameStore } from '../GameStore';
 import { ownedModels, playerLoadout, primaryNucleo } from '../gameState';
 
@@ -43,7 +45,6 @@ function kindForSlot(slot: Slot): 'head' | 'torso' | 'arm' | 'legs' {
 export function TallerScreen() {
   const { state } = useGameStore();
   const actions = useGameActions();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const save = state.save;
   const nucleo = save ? primaryNucleo(save) : undefined;
 
@@ -73,30 +74,18 @@ export function TallerScreen() {
 
   // Mazo resultante (15 cartas) agrupado por carta, para la curva/lista.
   const deckList = useMemo(() => {
-    if (!models) return [] as { name: string; cost: number; count: number }[];
-    const counts = new Map<string, { name: string; cost: number; count: number }>();
+    if (!models) return [] as { id: string; name: string; cost: number; count: number }[];
+    const counts = new Map<string, { id: string; name: string; cost: number; count: number }>();
     for (const slot of SLOTS) {
       for (const cid of models[slot].cards) {
         const def = cardDef(cid);
-        const e = counts.get(cid) ?? { name: def.name, cost: def.cost, count: 0 };
+        const e = counts.get(cid) ?? { id: cid, name: def.name, cost: def.cost, count: 0 };
         e.count += 1;
         counts.set(cid, e);
       }
     }
     return [...counts.values()].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
   }, [models]);
-
-  // Previsualización del bot.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !models || !nucleo) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const loadout = { ...models };
-    const bot = displayBot(loadout, nucleo.seed, { botId: 'preview', nucleoId: nucleo.id, name: nucleo.name });
-    const pad = canvas.width * 0.08;
-    drawBot(ctx, bot, { bounds: { x: pad, y: pad, width: canvas.width - pad * 2, height: canvas.height - pad * 2 } });
-  }, [models, nucleo]);
 
   if (!nucleo) return <p className="screen-note">Sin núcleo todavía.</p>;
   if (nucleo.stage !== 'hatched') {
@@ -112,6 +101,15 @@ export function TallerScreen() {
   const savedLoadout = save ? playerLoadout(save) : null;
   const isSaved = SLOTS.every((s) => savedLoadout && savedLoadout[s].id === selected[s]);
 
+  const signal = signalFor(nucleo);
+  const previous = savedLoadout ? SLOTS.flatMap((s) => savedLoadout[s].cards) : [];
+  const changes = [...new Set([...previous, ...deckList.map((d) => d.id)])]
+    .map((id) => ({
+      id,
+      delta:
+        (deckList.find((d) => d.id === id)?.count ?? 0) - previous.filter((k) => k === id).length,
+    }))
+    .filter((d) => d.delta);
   const equip = () => {
     actions.setLoadout({ ...selected });
     setSavedPulse(true);
@@ -123,12 +121,25 @@ export function TallerScreen() {
 
       <div className="taller-grid">
         <div className="taller-preview">
-          <canvas ref={canvasRef} className="preview-canvas" width={260} height={300} aria-label="Previsualización del bot" />
+          <Riko parts={selected} seed={nucleo.seed} name={nucleo.name} />
           <div className="deck-preview">
-            <div className="deck-title">Mazo · {deckList.reduce((n, d) => n + d.count, 0)} cartas</div>
+            <div className="deck-title">
+              Mazo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
+            </div>
+            <div className="deck-signal">
+              Señal · {styles[signal.focus]}
+              {!signal.level ? ' · Aprende el primer ritmo en Jugar' : ''}
+              {!deckList.some((d) => matchesSignal(d.id, signal.focus, signal.level))
+                ? ' · Sin cartas compatibles'
+                : ''}
+            </div>
             <ul className="deck-list">
               {deckList.map((d) => (
-                <li key={d.name}>
+                <li
+                  key={d.name}
+                  className={matchesSignal(d.id, signal.focus, signal.level) ? 'compatible' : ''}
+                >
+                  <PixelArt id={d.id} />
                   <span className="deck-cost">{d.cost}</span>
                   <span className="deck-name">{d.name}</span>
                   {d.count > 1 && <span className="deck-count">×{d.count}</span>}
@@ -146,19 +157,31 @@ export function TallerScreen() {
               <div className="slot-block" key={slot}>
                 <div className="slot-head">
                   <span className="slot-name">{SLOT_LABEL[slot]}</span>
-                  <span className="slot-passive">{cur.passive ? PASSIVE_TEXT[cur.passive] : '—'}</span>
+                  <span className="slot-passive">
+                    {cur.passive ? PASSIVE_TEXT[cur.passive] : '—'}
+                  </span>
                 </div>
                 <div className="slot-options">
                   {opts.map((m) => (
                     <button
                       key={m.id}
+                      aria-pressed={selected[slot] === m.id}
                       type="button"
                       className={`slot-opt${selected[slot] === m.id ? ' slot-opt--active' : ''}`}
-                      onClick={() => { setSavedPulse(false); setSelected((p) => (p ? { ...p, [slot]: m.id } : p)); }}
+                      onClick={() => {
+                        setSavedPulse(false);
+                        setSelected((p) => (p ? { ...p, [slot]: m.id } : p));
+                      }}
                     >
+                      <PixelArt kind="part" id={m.id} />
                       <span className="slot-opt-name">{m.name}</span>
-                      <span className="slot-opt-meta">HP {m.maxHp}{m.armor ? ` · arm ${m.armor}` : ''}</span>
-                      <span className="slot-opt-cards">{m.cards.map((c) => cardDef(c).name).join(', ')}</span>
+                      <span className="slot-opt-meta">
+                        HP {m.maxHp}
+                        {m.armor ? ` · arm ${m.armor}` : ''}
+                      </span>
+                      <span className="slot-opt-cards">
+                        {m.cards.map((c) => cardDef(c).name).join(', ')}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -169,12 +192,26 @@ export function TallerScreen() {
       </div>
 
       <div className="taller-actions">
+        {!!changes.length && (
+          <div className="deck-delta" role="status">
+            {changes.map((d) => (
+              <span className={d.delta > 0 ? 'gain' : 'loss'} key={d.id}>
+                {d.delta > 0 ? '+' : ''}
+                {d.delta} {cardDef(d.id).name}
+              </span>
+            ))}
+          </div>
+        )}
         <button type="button" className="btn btn--primary" disabled={isSaved} onClick={equip}>
           {isSaved ? '✓ Armado guardado' : 'Equipar armado'}
         </button>
-        {isSaved && savedPulse && <span className="workshop-saved" role="status">✓ Listo para pelear.</span>}
-        <button type="button" className="btn" onClick={() => actions.navigate('arena')}>
-          A la Arena ▸
+        {isSaved && savedPulse && (
+          <span className="workshop-saved" role="status">
+            ✓ Listo para pelear.
+          </span>
+        )}
+        <button type="button" className="btn" onClick={() => actions.navigate('crianza')}>
+          {isSaved ? 'Volver al banco' : 'Descartar cambios'}
         </button>
       </div>
     </section>

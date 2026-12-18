@@ -23,8 +23,13 @@ interface NucleoDb extends DBSchema {
   };
 }
 
-function openNucleoDb(): Promise<IDBPDatabase<NucleoDb>> {
+function openNucleoDb(reset: () => void): Promise<IDBPDatabase<NucleoDb>> {
   return openDB<NucleoDb>(DB_NAME, DB_VERSION, {
+    blocking(_old, _next, event) {
+      (event.target as IDBDatabase).close();
+      reset();
+    },
+    terminated: reset,
     upgrade(db) {
       if (!db.objectStoreNames.contains(STORE)) {
         db.createObjectStore(STORE);
@@ -34,18 +39,30 @@ function openNucleoDb(): Promise<IDBPDatabase<NucleoDb>> {
 }
 
 export function createIndexedDbRepository(): SaveRepository {
+  // Reutiliza la conexión de carga para iniciar la escritura sin otra apertura
+  // asíncrona al entrar en una decisión que el jugador podría recargar.
+  let connection: Promise<IDBPDatabase<NucleoDb>> | undefined;
+  const reset = () => {
+    connection = undefined;
+  };
+  function database() {
+    return (connection ??= openNucleoDb(reset).catch((error) => {
+      reset();
+      throw error;
+    }));
+  }
   return {
     async load() {
-      const db = await openNucleoDb();
+      const db = await database();
       const state = await db.get(STORE, ACTIVE_SAVE_KEY);
       return state ?? null;
     },
     async save(state) {
-      const db = await openNucleoDb();
+      const db = await database();
       await db.put(STORE, state, ACTIVE_SAVE_KEY);
     },
     async clear() {
-      const db = await openNucleoDb();
+      const db = await database();
       await db.delete(STORE, ACTIVE_SAVE_KEY);
     },
   };

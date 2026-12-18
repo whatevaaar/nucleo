@@ -1,3 +1,5 @@
+import { signalFor } from '../duelo/signal';
+import { cardDef } from '../duelo/cards';
 // gameState.ts — núcleo PURO del store de la app (sin React, sin IO).
 //
 // Mantiene el SaveState como fuente única de verdad y expone:
@@ -9,16 +11,10 @@
 // entran como parámetros. La capa React (GameStore.tsx) inyecta el reloj real.
 // Comentarios en español; identificadores en inglés.
 
-import type {
-  AttackType,
-  Bot,
-  Nucleo,
-  Part,
-  SaveState,
-  Slot,
-} from '../shared';
+import type { AttackType, Bot, Nucleo, Part, SaveState, Slot } from '../shared';
 import type { BattleResult } from '../combate';
 import {
+  needsNaming,
   advanceHatching,
   createNucleo,
   HATCH_DURATION_MS,
@@ -27,15 +23,14 @@ import {
   withName,
   withStage,
 } from '../nucleo';
-import {
-  addPart,
-  buildBot,
-  createPart,
-  seedStarterInventory,
-  type Inventory,
-} from '../taller';
+import { addPart, buildBot, createPart, seedStarterInventory, type Inventory } from '../taller';
 import { applyEnergyDecay, feed, play, repairBot, train } from '../crianza';
 import {
+  applyInput,
+  createDuel,
+  rivalById,
+  PIECE_MODELS,
+  type DuelInput,
   DUEL_SLOTS,
   PIECE_BY_ID,
   STARTER_PLAYER,
@@ -47,11 +42,12 @@ import type { ScreenId } from './screens';
  * Versión de esquema que escribe esta capa de app.
  *
  * v2: el modelo de bot pasó de 4 a 5 slots (se añadió `torso`) + `tinpet`.
+ * v4: duelo reanudable, recuerdos, progreso de ritmos y roturas.
  * v3: combate por CARTAS (`duelo/`): el save guarda `loadout` (armado de duelo por
  * id de modelo) + `ownedModels` (piezas desbloqueadas). Additivo, pero subimos la
  * versión por la regla del proyecto (todo cambio de SaveState sube schemaVersion).
  */
-export const APP_SCHEMA_VERSION = 3;
+export const APP_SCHEMA_VERSION = 4;
 
 /**
  * Armado de duelo inicial por slot (ids de modelo del catálogo `duelo/`).
@@ -109,6 +105,11 @@ export const INITIAL_STATE: GameState = {
  * `now` entra como dato en las acciones que dependen del reloj real.
  */
 export type GameAction =
+  | { type: 'start'; rival: string; now: number }
+  | { type: 'move'; input: DuelInput; now: number }
+  | { type: 'leave'; now: number }
+  | { type: 'claim'; model: string; now: number }
+  | { type: 'mend'; now: number }
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
   | { type: 'navigate'; screen: ScreenId }
   | { type: 'skipHatch'; now: number }
@@ -118,7 +119,7 @@ export type GameAction =
   | { type: 'buildBot'; parts: Record<Slot, Part>; now: number }
   | { type: 'feed'; now: number }
   | { type: 'train'; attack: AttackType; now: number }
-  | { type: 'play'; now: number }
+  | { type: 'play'; now: number; level?: number }
   | { type: 'repair'; now: number }
   | { type: 'applyBattleResult'; result: BattleResult; reward: Part; now: number }
   | { type: 'setPendingResult'; result: BattleResult | null }
@@ -188,9 +189,7 @@ export function isSameAsBuiltBot(
  * Helper interno para las transiciones de crianza/hatching.
  */
 function withPrimaryNucleo(save: SaveState, next: Nucleo, now: number): SaveState {
-  const nucleos = save.nucleos.length > 0
-    ? [next, ...save.nucleos.slice(1)]
-    : [next];
+  const nucleos = save.nucleos.length > 0 ? [next, ...save.nucleos.slice(1)] : [next];
   return { ...save, nucleos, savedAt: now, lastSeenAt: now };
 }
 
@@ -209,8 +208,16 @@ function withCurrentBot(save: SaveState, bot: Bot, now: number): SaveState {
  */
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
-    case 'hydrate':
-      return { ...state, save: action.save };
+    case 'hydrate': {
+      const n = primaryNucleo(action.save);
+      const ready = n?.stage === 'hatched' && !needsNaming(n.name, n.id);
+      const screen = !ready
+        ? 'incubadora'
+        : action.save.arena && action.save.arena.phase !== 'finished'
+          ? 'arena'
+          : 'crianza';
+      return { ...state, save: action.save, screen };
+    }
 
     case 'navigate':
       return { ...state, screen: action.screen };
@@ -228,11 +235,138 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   switch (action.type) {
+    case 'start': {
+      if (
+        save.arena?.winner === 'a' &&
+        !save.reward &&
+        PIECE_MODELS.some((m) => !ownedModels(save).includes(m.id))
+      )
+        return state;
+      const rival = rivalById(action.rival);
+      if (
+        !rival ||
+        !nucleo ||
+        nucleo.stage !== 'hatched' ||
+        needsNaming(nucleo.name, nucleo.id) ||
+        save.damage?.length ||
+        (save.arena && save.arena.phase !== 'finished')
+      )
+        return state;
+      const matches = (save.matches ?? 0) + 1;
+      const arena = createDuel({
+        seed: (nucleo.seed ^ Math.imul(matches, 0x9e3779b1)) >>> 0,
+        sideA: {
+          botId: 'player',
+          nucleoId: nucleo.id,
+          name: nucleo.name,
+          models: playerLoadout(save),
+        },
+        sideB: { botId: rival.id, nucleoId: rival.id, name: rival.name, models: rival.models },
+        pattern: rival.pattern,
+      });
+      return {
+        ...state,
+        screen: 'arena',
+        save: {
+          ...save,
+          matches,
+          arena: { ...arena, signal: signalFor(nucleo) },
+          reward: undefined,
+          savedAt: action.now,
+        },
+      };
+    }
+    case 'move': {
+      if (!save.arena || save.arena.phase === 'finished') return state;
+      const arena = applyInput(save.arena, action.input);
+      const next = { ...save, arena, savedAt: action.now };
+      if (arena.phase === 'finished') {
+        next.damage = DUEL_SLOTS.filter((s) => arena.a.pieces[s].broken);
+        const last = [...arena.log]
+          .reverse()
+          .find((e) => e.side === 'a' && e.cardId && e.type === 'card_played');
+        const piece =
+          last?.source && last.source !== 'core' ? arena.a.pieces[last.source].modelId : '';
+        const ending = arena.draw ? 'Empate' : arena.winner === 'a' ? 'Victoria' : 'Derrota';
+        const memory =
+          ending +
+          ' ante ' +
+          arena.b.name +
+          ' · ' +
+          arena.round +
+          ' rondas' +
+          (piece
+            ? ' · Última pieza usada: ' + PIECE_BY_ID[piece].name
+            : last?.source === 'core'
+              ? ' · Último movimiento del núcleo'
+              : '') +
+          (next.damage.length
+            ? ' · Perdimos ' +
+              next.damage.map((s) => PIECE_BY_ID[arena.a.pieces[s].modelId].name).join(', ')
+            : ' · Sin roturas');
+        const assisted = arena.signal?.used;
+        const finalHit = [...arena.log].reverse().find((e) => e.type === 'hit');
+        const coda =
+          arena.winner === 'a' &&
+          finalHit?.round === arena.round &&
+          finalHit.side === 'a' &&
+          finalHit.target === 'head' &&
+          finalHit.cardId === 'pulso-basico' &&
+          next.damage.includes('leftArm') &&
+          next.damage.includes('rightArm')
+            ? ' · Sin brazos, ' + arena.a.name + ' ganó con Pulso básico.'
+            : '';
+        next.memories = [
+          memory +
+            coda +
+            (assisted
+              ? ' · ' + arena.a.name + ' respondió a tu señal con ' + cardDef(assisted).name + '.'
+              : ''),
+          ...(save.memories ?? []),
+        ];
+      }
+      return { ...state, save: next };
+    }
+    case 'leave':
+      if (save.arena?.phase === 'finished') return state;
+      return {
+        ...state,
+        screen: 'crianza',
+        save: { ...save, arena: undefined, savedAt: action.now },
+      };
+    case 'claim': {
+      const owned = ownedModels(save);
+      if (
+        save.arena?.phase !== 'finished' ||
+        save.arena.winner !== 'a' ||
+        save.reward ||
+        !PIECE_MODELS.filter((m) => !owned.includes(m.id))
+          .slice(0, 3)
+          .some((m) => m.id === action.model)
+      )
+        return state;
+      return {
+        ...state,
+        save: {
+          ...save,
+          ownedModels: [...owned, action.model],
+          reward: action.model,
+          savedAt: action.now,
+        },
+      };
+    }
+    case 'mend':
+      if (!save.damage?.length) return state;
+      return { ...state, save: { ...save, damage: [], savedAt: action.now } };
     case 'rename': {
       if (!nucleo) return state;
       const name = sanitizeName(action.name);
-      if (!name) return state; // nombre vacío: no-op (conserva el actual)
-      return { ...state, save: withPrimaryNucleo(save, withName(nucleo, name), action.now) };
+      if (!name || needsNaming(name, nucleo.id)) return state; // nombre vacío: no-op (conserva el actual)
+      return {
+        ...state,
+        screen: 'crianza',
+        save: withPrimaryNucleo(save, withName(nucleo, name), action.now),
+      };
     }
 
     case 'skipHatch': {
@@ -276,16 +410,36 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'train': {
-      if (!nucleo) return state;
+      if (!nucleo || nucleo.energy < 10) return state;
       return {
         ...state,
-        save: withPrimaryNucleo(save, train(nucleo, action.attack), action.now),
+        save: withPrimaryNucleo(
+          save,
+          { ...train(nucleo, action.attack), practice: action.attack },
+          action.now,
+        ),
       };
     }
 
     case 'play': {
-      if (!nucleo) return state;
-      return { ...state, save: withPrimaryNucleo(save, play(nucleo), action.now) };
+      const level = action.level;
+      if (
+        !nucleo ||
+        nucleo.stage !== 'hatched' ||
+        !level ||
+        ![1, 2, 3].includes(level) ||
+        level !== (save.rhythms?.length ?? 0) + 1 ||
+        save.rhythms?.includes(level)
+      )
+        return state;
+      return {
+        ...state,
+        save: {
+          ...withPrimaryNucleo(save, play(nucleo), action.now),
+          rhythms: [...(save.rhythms ?? []), level],
+          memories: ['Aprendimos el ritmo ' + level + ' juntos.', ...(save.memories ?? [])],
+        },
+      };
     }
 
     case 'repair': {
@@ -302,6 +456,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'setLoadout': {
+      if (
+        !BOT_SLOTS.every(
+          (slot) =>
+            ownedModels(save).includes(action.loadout[slot]) &&
+            PIECE_BY_ID[action.loadout[slot]]?.kind === kindForSlot(slot),
+        )
+      )
+        return state;
+      if (save.damage?.length || (save.arena && save.arena.phase !== 'finished')) return state;
       const next: SaveState = {
         ...save,
         loadout: { ...action.loadout },
@@ -395,23 +558,16 @@ export function loadWithDecayAndHatching(save: SaveState, now: number): SaveStat
   };
 }
 
-/**
- * Decide el SaveState inicial dado lo que haya en persistencia:
- *   - si NO hay save ⇒ bootstrap de partida nueva con `seed` en `now`.
- *   - si hay save pero su `schemaVersion` NO coincide con el actual ⇒ se DESCARTA
- *     y se bootea partida nueva. En este prototipo NO migramos saves viejos
- *     (p.ej. bots de 4→5 piezas de v1): no vale la pena. Esto implica que al subir
- *     `APP_SCHEMA_VERSION` se pierden los saves de versiones previas (aceptable en
- *     prototipo). Defensa #1 contra el crash de `torso` undefined en combate.
- *   - si hay save compatible ⇒ normalizar con decaimiento + hatching al `now`.
- * Pura: el provider le pasa el save cargado, el seed y el `now` reales. Separar
- * esta decisión la hace testeable sin montar React ni IndexedDB.
- */
+/** v4 mantiene el armado, núcleo e inventario de v3. */
 export function resolveInitialSave(
   existing: SaveState | null,
   seed: number,
   now: number,
 ): SaveState {
+  if (existing?.schemaVersion === 3) {
+    const bots = existing.bots.filter((b) => b.parts.torso);
+    return loadWithDecayAndHatching({ ...existing, bots }, now);
+  }
   if (!existing || existing.schemaVersion !== APP_SCHEMA_VERSION) {
     // Sin save, o save de un esquema incompatible: partida nueva (descarta el viejo).
     return bootstrapNewGame(seed, now);

@@ -1,0 +1,87 @@
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--disable-gpu'],
+});
+const url = process.env.URL ?? pathToFileURL(resolve('Nucleo-Complicidad.html')).href;
+mkdirSync('scripts/shots', { recursive: true });
+try {
+  for (const width of [360, 1280]) {
+    const p = await browser.newPage({
+      viewport: { width, height: width === 360 ? 800 : 820 },
+      hasTouch: width === 360,
+      isMobile: width === 360,
+    });
+    p.setDefaultTimeout(4000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const click = (name) => p.getByRole('button', { name }).first().click();
+    const shot = async (name) => {
+      await p.evaluate(() => window.scrollTo(0, 0));
+      assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth), name);
+      await p.screenshot({ path: 'scripts/shots/' + name + width + '.png' });
+    };
+    await p.clock.setFixedTime(1800000000001);
+    await p.goto(url);
+    await click('Acelerar');
+    await p.locator('input').fill('Tuerca');
+    await click(/^Es /);
+    await p.locator('.meet').click();
+    for (let i = 1; i <= 3; i++) {
+      const pattern = await p.locator('.notes span').allTextContents();
+      assert.equal(pattern.length, i + 2);
+      for (const c of pattern) await click(c);
+      await p.getByText('Vínculo ' + (10 + 8 * i), { exact: false }).waitFor();
+      if (i === 1) await shot('ritmo');
+    }
+    await p.locator('.practice summary').click();
+    await click('Puntería');
+    await click('Volver al banco');
+    await click('Armar');
+    await p.getByText('Martillo hidráulico', { exact: true }).last().click();
+    await p.locator('.deck-delta').waitFor();
+    await shot('armado');
+    await click('Equipar');
+    await click('Volver al banco');
+    await click('Arena');
+    await click('Chatarra');
+    await click('Pasar turno');
+    while (await p.locator('.reaction-bar').isVisible()) await click('Dejar pasar');
+    await click('Cerrar ronda');
+    await p.locator('.guard-tip').waitFor();
+    await shot('guardia');
+    if (width === 360)
+      assert.ok(
+        await p
+          .locator('.arena-controls .btn--primary')
+          .evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
+      );
+    await p.locator('.card-tile:enabled').filter({ hasText: 'Aplastar' }).first().click();
+    await p.locator('.target-btn').first().click();
+    assert.match(await p.locator('.preview-list').innerText(), /bloquea 16/);
+    await p.locator('.target-btn.opening').click();
+    assert.match(await p.locator('.preview-list').innerText(), /Guardia abierta/);
+    await shot('apertura');
+    await click('Cancelar');
+    await p.locator('.call').click();
+    await p.locator('.offer').first().waitFor();
+    await shot('senal');
+    await p.locator('.signal-sheet header button').click();
+    await p.locator('.call').click();
+    const offered = await p.locator('.offer').first().innerText();
+    await p.locator('.offer').first().click();
+    await p.locator('.from-signal').waitFor();
+    await p.reload();
+    await p.locator('.from-signal').waitFor();
+    assert.equal(await p.locator('.call').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log('OK', width, offered);
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}
