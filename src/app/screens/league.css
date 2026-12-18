@@ -1,0 +1,94 @@
+.barrio.liga {
+  padding: 14px 8px;
+  background: linear-gradient(#16152caa, #101128ef), url(/techo.png) center/cover;
+}
+.barrio .tray button.league-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 96%;
+  margin: 8px auto;
+  font: 16px var(--display);
+  text-transform: uppercase;
+  color: var(--night);
+  background: var(--gold);
+  border-color: var(--paper);
+}
+.league-ticket small { font: bold 12px monospace; text-transform: none }
+.league-board {
+  width: min(100%, 530px);
+  min-width: 0;
+  background: var(--night);
+  border: 3px solid var(--line);
+  box-shadow: 0 0 0 4px var(--night), 0 9px 0 4px #100c20;
+  font: 14px/1.4 monospace;
+  overflow-wrap: anywhere;
+}
+.league-board header, .league-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.league-board header { padding: 13px 16px; color: var(--gold) }
+.league-board h1, .league-board h2 {
+  font: clamp(18px, 5vw, 23px) var(--display);
+  margin: 0;
+  text-transform: uppercase;
+}
+.league-board ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 3px;
+  text-align: center;
+  font-size: clamp(11px, 3vw, 14px);
+}
+.league-board li { padding: 7px 0; background: var(--panel); color: var(--muted) }
+.league-board li b { display: block; color: var(--ice) }
+.league-board li[aria-current] { box-shadow: inset 0 -3px var(--gold); background: #503350; color: #fff }
+.league-roof {
+  background: url(/techo.png) center bottom/cover;
+  image-rendering: pixelated;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  padding: 12px 0 4px;
+  border-bottom: 3px solid var(--line);
+}
+.league-roof .riko { width: 35%; max-width: 142px; height: auto }
+.league-roof .riko:last-child { transform: scaleX(-1) }
+.league-roof strong { align-self: center; font: 24px var(--display); text-shadow: 2px 2px var(--night) }
+.league-cup { width: 18%; margin-bottom: 4% }
+.league-copy { padding: 14px }
+.league-copy h2, .league-score { color: var(--gold) }
+.league-copy p { margin: 9px 0 }
+.league-note { background: var(--panel); border-left: 3px solid var(--ice); padding: 8px }
+.league-record, .league-score { font: bold 13px/1.4 monospace; color: var(--ice) }
+.league-tools { display: flex; gap: 6px }
+.league-board .league-tools > button, .league-board .league-home, .league-board .league-fight {
+  min-height: 44px;
+  flex: auto;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  color: var(--paper);
+  margin: 4px 0;
+  padding: 6px;
+  font: bold 14px monospace;
+}
+.league-board .league-fight {
+  width: 100%;
+  color: var(--night);
+  background: var(--gold);
+  border-color: #fff0aa #b45832 #b45832 #fff0aa;
+  font: 17px var(--display);
+  text-transform: uppercase;
+  margin-top: 10px;
+}
+.league-board .league-home { width: 100%; border: 0; background: transparent }
+.league-board .league-copy > small { display: block; color: var(--muted); text-align: center }
+.league-board button:enabled:hover { filter: brightness(1.15) }
+.league-honours { padding: 10px; border: 2px solid var(--gold); background: var(--night) }
+.league-honours b { display: block; color: var(--gold); font: 18px var(--display); text-transform: uppercase }

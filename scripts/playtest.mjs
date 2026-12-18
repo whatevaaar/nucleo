@@ -89,6 +89,7 @@ async function test(seed, lose) {
   if (!lose) await claim(p, click);
   await click('Al taller');
   await p.locator('.home').waitFor();
+  await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
   assert.ok((await p.locator('.tray').innerText()).includes(outcome + ' ante Chatarra Novata'));
@@ -111,6 +112,7 @@ async function test(seed, lose) {
 async function claim(p, click) {
   const choices = p.locator('.reward-btn');
   const offered = await choices.allTextContents();
+  await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Arena');
   await click('Elegir recompensa pendiente');
@@ -151,6 +153,7 @@ async function claim(p, click) {
     });
   });
   assert.equal(count, 16);
+  await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
   await click('Ver último duelo');
@@ -171,6 +174,7 @@ async function playDuel(p, click, lose) {
       if (!restored) {
         const intent = p.locator('.intention-banner');
         const before = await intent.innerText();
+        await p.locator('main[data-saving="false"]').waitFor();
         await p.reload();
         await p.locator('.reaction-bar').waitFor();
         assert.equal(await intent.innerText(), before);
@@ -194,9 +198,56 @@ async function act(p, click, lose) {
   if (await target.isVisible()) await target.click();
   await click('Confirmar');
 }
+async function tournament() {
+  const p = await browser.newPage({ viewport, reducedMotion: 'reduce', hasTouch: mobile, isMobile: mobile });
+  p.setDefaultTimeout(5000);
+  const errors = [];
+  p.on('pageerror', error => errors.push(error));
+  const click = name => p.getByRole('button', { name }).first().click();
+  await p.clock.setFixedTime(1800000000155);
+  await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
+  for (const label of ['Oso', 'Escuchar su recuerdo', 'Elegir a Oso', /^Es /, 'Arena', 'Liga del Barrio'])
+    await click(label);
+  await click(/^Armar$/);
+  await click('Volver a la liga');
+  for (const [index, name] of ['Remache', 'Yunque', 'Remache'].entries()) {
+    await p.locator('.league-board h2').filter({ hasText: name }).waitFor();
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await p.screenshot({ path: directory + '/liga-' + index + '.png' });
+    await click(/Pelear/);
+    await p.locator('.match').waitFor();
+    await playDuel(p, click, false);
+    assert.equal(await p.locator('.reward-btn').count(), 3);
+    await click('Omitir carta');
+    await p.getByText(/Carta omitida/).waitFor();
+    if (index === 0) {
+      await p.locator('main[data-saving="false"]').waitFor();
+      await p.reload();
+      await click('Arena');
+      await click('Liga del Barrio');
+    } else {
+      await click(index === 2 ? 'Ver copa' : /Liga ·/);
+    }
+  }
+  await p.getByText('¡Campeones invictos!').waitFor();
+  await p.screenshot({ path: directory + '/copa.png' });
+  await click('Nueva temporada');
+  await click('Salir');
+  await click('Abandonar');
+  await p.getByText(/Retirada/).waitFor();
+  assert.equal(await p.locator('.league-record span').first().textContent(), '0/3 victorias · 1 derrota');
+  await click('Volver al banco');
+  await click('Recuerdos');
+  assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');
+  assert.deepEqual(errors, []);
+  console.log('Liga completa, recarga y nueva temporada', viewport.width);
+  await p.close();
+}
+
 try {
   await test(1800000000005, true);
   await test(1800000000002, false);
+  if (mobile) await tournament();
 } finally {
   await browser.close();
 }

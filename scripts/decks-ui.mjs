@@ -60,6 +60,7 @@ try {
     await shot('mazos');
     await click('Guardar y usar');
     await click('Volver al banco');
+    await p.locator('main[data-saving="false"]').waitFor();
     await p.reload();
     await click('Arena');
     await p.getByText('Mazos · Mi taller', { exact: false }).waitFor();

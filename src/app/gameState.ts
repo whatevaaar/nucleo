@@ -1,3 +1,4 @@
+import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } from '../duelo/league';
 import { advance, choose } from './ritual';
 import { initialLife } from './companion';
 import { experience, type Experience } from './companion';
@@ -44,13 +45,14 @@ import type { ScreenId } from './screens';
 /**
  * Versión de esquema que escribe esta capa de app.
  *
+ * v5: progreso opcional de la Liga del Barrio.
  * v2: el modelo de bot pasó de 4 a 5 slots (se añadió `torso`) + `tinpet`.
  * v4: duelo reanudable, recuerdos, progreso de ritmos y roturas.
  * v3: combate por CARTAS (`duelo/`): el save guarda `loadout` (armado de duelo por
  * id de modelo) + `ownedModels` (piezas desbloqueadas). Additivo, pero subimos la
  * versión por la regla del proyecto (todo cambio de SaveState sube schemaVersion).
  */
-export const APP_SCHEMA_VERSION = 4;
+export const APP_SCHEMA_VERSION = 5;
 
 /**
  * Armado de duelo inicial por slot (ids de modelo del catálogo `duelo/`).
@@ -92,6 +94,7 @@ export interface GameState {
   save: SaveState | null;
   /** Pantalla activa (routing en memoria). */
   screen: ScreenId;
+  fromLeague?: boolean;
 }
 
 /** Estado inicial antes de cargar/bootear (la UI muestra "cargando"). */
@@ -105,6 +108,7 @@ export const INITIAL_STATE: GameState = {
  * `now` entra como dato en las acciones que dependen del reloj real.
  */
 export type GameAction =
+  | { type: 'leagueStart'; now: number }
   | { type: 'start'; rival: string; now: number }
   | { type: 'move'; input: DuelInput; now: number }
   | { type: 'leave'; now: number }
@@ -223,7 +227,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'navigate':
-      return { ...state, screen: action.screen };
+      return { ...state, screen: action.screen, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
 
     default:
       break;
@@ -235,9 +239,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   switch (action.type) {
+    case 'leagueStart':
     case 'start': {
       if (save.arena?.winner === 'a' && !save.reward) return state;
-      const rival = rivalById(action.rival);
+      const league = save.league ?? opening;
+      const rival = action.type === 'leagueStart' ? opponent(league.wins === 3 ? opening : league)
+        : rivalById(action.rival);
       if (
         !rival ||
         !nucleo ||
@@ -265,6 +272,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         screen: 'arena',
         save: {
           ...save,
+          ...(action.type === 'leagueStart' ? { league: enterLeague(league, arena) } : {}),
           matches,
           arena: { ...arena, signal: signalFor(nucleo) },
           reward: undefined,
@@ -278,6 +286,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const arena = applyInput(save.arena, action.input);
       const next = { ...save, arena, savedAt: action.now };
       if (arena.phase === 'finished') {
+        if (save.league && inLeague(arena)) next.league = finishLeague(save.league, arena);
         next.damage = DUEL_SLOTS.filter((s) => arena.a.pieces[s].broken);
         const last = [...arena.log]
           .reverse()
@@ -331,7 +340,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             ...save.nucleos.slice(1),
           ];
         }
+        const champion = next.league?.wins === 3 && inLeague(arena);
         next.memories = [
+          ...(champion && next.league ? [titleLine(next.league, arena.a.name)] : []),
           memory +
             coda +
             (assisted
@@ -342,13 +353,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
       return { ...state, save: next };
     }
-    case 'leave':
-      if (save.arena?.phase === 'finished') return state;
+    case 'leave': {
+      if (!save.arena || save.arena.phase === 'finished') return state;
+      if (save.league && inLeague(save.arena)) {
+        const league = { ...save.league, losses: save.league.losses + 1, setback: 'quit' as const };
+        return { ...state, screen: 'liga', save: { ...save, league, arena: undefined, savedAt: action.now } };
+      }
       return {
         ...state,
         screen: 'crianza',
         save: { ...save, arena: undefined, savedAt: action.now },
       };
+    }
     case 'saveDeck': {
       const l = library(save.library);
       const d = action.deck;
@@ -632,7 +648,7 @@ export function loadWithDecayAndHatching(save: SaveState, now: number): SaveStat
 
 export class UnsupportedSaveError extends Error {}
 
-/** v4 mantiene el armado, núcleo e inventario de v3. */
+/** v5 conserva los duelos v4 y normaliza los bots v3. */
 export function resolveInitialSave(
   existing: SaveState | null,
   seed: number,
@@ -643,7 +659,7 @@ export function resolveInitialSave(
     return loadWithDecayAndHatching({ ...existing, bots }, now);
   }
   if (existing === null) return bootstrapNewGame(seed, now);
-  if (existing.schemaVersion !== APP_SCHEMA_VERSION) {
+  if (existing.schemaVersion !== 4 && existing.schemaVersion !== APP_SCHEMA_VERSION) {
     throw new UnsupportedSaveError('Versión de partida incompatible');
   }
   return loadWithDecayAndHatching(existing, now);

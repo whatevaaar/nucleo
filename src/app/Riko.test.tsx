@@ -40,3 +40,12 @@ it('conserva el chasis al volver a montar y mantiene el aspecto del rival', () =
   expect(render(5)).toBe(first);
   expect(render(5, true)).toBe(render(24, true));
 });
+
+it('Remache conserva su paleta en la final y se distingue de Yunque', () => {
+  const draw = (rivalId: string) => renderToStaticMarkup(
+    <Riko parts={DEFAULT_LOADOUT} seed={0} name="" enemy rivalId={rivalId} />,
+  );
+  expect(draw('liga-remache')).toBe(draw('liga-final'));
+  expect(draw('liga-remache')).not.toBe(draw('liga-yunque'));
+  expect(draw('liga-yunque')).not.toBe(draw('puno-de-hierro'));
+});

@@ -3,6 +3,7 @@ import { GameStoreProvider, useGameStore } from './GameStore';
 import { IncubatorScreen } from './screens/IncubatorScreen';
 import { TallerScreen } from './screens/TallerScreen';
 import { CareScreen } from './screens/CareScreen';
+import { LeagueScreen } from './screens/LeagueScreen';
 import { ArenaScreen } from './screens/ArenaScreen';
 import './barrio.css';
 import './pixel.css';
@@ -19,15 +20,18 @@ export function App() {
 function AppShell() {
   const {
     state: { screen, save },
+    saving,
   } = useGameStore();
   return (
-    <main className={'barrio ' + screen}>
+    <main data-saving={saving} className={'barrio ' + screen}>
       {!save ? (
         'Cargando…'
       ) : screen === 'incubadora' ? (
         <IncubatorScreen />
       ) : screen === 'arena' && save.arena ? (
         <ArenaScreen />
+      ) : screen === 'liga' ? (
+        <LeagueScreen />
       ) : screen === 'taller' ? (
         <TallerScreen />
       ) : (

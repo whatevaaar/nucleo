@@ -1,6 +1,12 @@
 # Aplicación
 
-`App.tsx` monta Incubadora, Crianza, Taller o Arena según el estado de `GameStore`. La recompensa forma parte del duelo terminado. El esquema de guardado sigue en v4.
+`App.tsx` monta Incubadora, Crianza, Taller, Liga o Arena según el estado de `GameStore`. La recompensa forma parte del duelo terminado. El esquema v5 carga v3 y v4 sin interrumpir duelos.
+
+## Liga del Barrio
+
+Desde Arena se puede entrar a la liga o pelear libremente. El reducer elige al rival del torneo. Tras ganar en el tianguis, Remache adapta su armado para la final según haya perdido un brazo o conservado los dos. Yunque es el segundo rival. Las derrotas y retiradas conservan la etapa y descartan la insignia de invicto de esa temporada. Los empates permiten repetir. Los duelos libres no alteran el torneo.
+
+La copa se registra al resolver la final. Cobrar u omitir la carta permite comenzar otra temporada. El álbum conserva el palmarés. La liga compara las cinco piezas al empezar cada encuentro y muestra el número de cambios al final. El contador local no distingue el motivo del cambio ni envía datos.
 
 ## Arena
 
