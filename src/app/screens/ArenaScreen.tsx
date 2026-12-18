@@ -48,7 +48,7 @@ const tags: Record<string, string> = {
   melee: 'Cuerpo a cuerpo',
 };
 export function ArenaScreen() {
-  const { state } = useGameStore();
+  const { state, saving } = useGameStore();
   const actions = useGameActions();
   const nucleo = state.save ? primaryNucleo(state.save) : undefined;
 
@@ -466,7 +466,7 @@ export function ArenaScreen() {
           )}
           {rewardClaimed && (
             <p className="reward-done">
-              ✓ {rewardClaimed === 'skip' ? 'Carta omitida' : 'Recompensa guardada'}{' '}
+              {saving ? 'Guardando…' : rewardMessage(rewardClaimed)}{' '}
               {state.save?.bonusPart &&
                 ' · Pieza extra: ' + PIECE_MODELS.find((m) => m.id === state.save?.bonusPart)?.name}
             </p>
@@ -1028,4 +1028,8 @@ function summarize(before: DuelState, after: DuelState): PreviewSummary {
   const de = after.a.energy - before.a.energy;
   if (de !== 0) lines.push(`Energía ${de > 0 ? '+' : ''}${de}`);
   return { lines };
+}
+
+function rewardMessage(reward: string) {
+  return reward === 'skip' ? '✓ Carta omitida' : '✓ Recompensa guardada';
 }

@@ -115,26 +115,46 @@ async function claim(p, click) {
   await click('Arena');
   await click('Elegir recompensa pendiente');
   assert.deepEqual(await choices.allTextContents(), offered);
+  if (mobile) {
+    // Simular un aborto real de la transacción del premio en esta pestaña aislada.
+    await p.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, ...args) {
+        const request = put.call(this, value, ...args);
+        if (this.name === 'saves' && value.reward) {
+          IDBObjectStore.prototype.put = put;
+          this.transaction.abort();
+        }
+        return request;
+      };
+    });
+  }
   await choices.first().click();
-  await p.locator('.reward-done').waitFor();
-  // El render precede al commit asíncrono de IndexedDB. Verificar el dato durable.
-  await p.waitForFunction(async () => {
+  if (mobile) {
+    await p.getByRole('alert').waitFor();
+    assert.equal(await p.getByText(/Recompensa guardada/i).count(), 0);
+    await click('Reintentar');
+  }
+  await p.getByText(/Recompensa guardada/i).waitFor();
+  // Una sola lectura al aparecer la confirmación debe devolver el premio.
+  const count = await p.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open('nucleo');
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const read = db.transaction('saves').objectStore("saves").get('active');
+    const read = db.transaction('saves').objectStore('saves').get('active');
     db.close();
     return new Promise((resolve, reject) => {
-      read.onsuccess = () => resolve(read.result?.library?.collection.length === 16);
+      read.onsuccess = () => resolve(read.result?.library?.collection.length);
       read.onerror = () => reject(read.error);
     });
   });
+  assert.equal(count, 16);
   await p.reload();
   await click('Recuerdos');
   await click('Ver último duelo');
-  await p.locator('.reward-done').waitFor();
+  await p.getByText(/Recompensa guardada/i).waitFor();
   assert.equal(await choices.count(), 0);
 }
 
