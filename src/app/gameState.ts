@@ -1,3 +1,5 @@
+import { advance, choose } from './ritual';
+import { initialLife } from './companion';
 import { experience, type Experience } from './companion';
 import { library, validDeck, activeDeck, loot, type Deck } from '../duelo/programs';
 import { signalFor } from '../duelo/signal';
@@ -124,6 +126,7 @@ export type GameAction =
   | { type: 'buildBot'; parts: Record<Slot, Part>; now: number }
   | { type: 'feed'; now: number }
   | { type: 'train'; attack: AttackType; now: number }
+  | { type: 'observed'; count: number; now: number }
   | { type: 'experience'; event: Experience; now: number }
   | { type: 'play'; now: number; level?: number }
   | { type: 'repair'; now: number }
@@ -486,6 +489,24 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
+    case 'observed': {
+      if (
+        !nucleo ||
+        nucleo.stage !== 'hatched' ||
+        (nucleo.life?.history?.count ?? 0) !== action.count
+      )
+        return state;
+      const life = nucleo.life ?? initialLife;
+      const history = advance(life.history, choose(nucleo, save.damage ?? []).pose);
+      return {
+        ...state,
+        save: {
+          ...save,
+          savedAt: action.now,
+          nucleos: [{ ...nucleo, life: { ...life, history } }, ...save.nucleos.slice(1)],
+        },
+      };
+    }
     case 'experience': {
       if (!nucleo || nucleo.stage !== 'hatched') return state;
       const updated = experience(nucleo, action.event, action.now);

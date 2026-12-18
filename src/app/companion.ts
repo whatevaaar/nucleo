@@ -22,6 +22,7 @@ export type Experience =
   | { kind: 'miss' }
   | { kind: 'catch'; side: Side; streak: number; tricks?: number };
 export interface Life {
+  history?: import('./ritual').History;
   keepsakes?: Keepsakes;
   affection: number;
   catches: number;
