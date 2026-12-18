@@ -20,7 +20,6 @@
     0 7px 14px #08061588;
   border-radius: 9px;
   text-align: center;
-  line-height: 1.02;
   font: 700 clamp(10px, 8cqi, 16px)/1.05 system-ui;
 }
 .cart[data-kind='Ataque'] {
