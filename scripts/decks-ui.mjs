@@ -52,6 +52,9 @@ try {
     await p.getByLabel('Cargar mazo').selectOption('Chatarrero');
     await p.getByLabel('Nombre del mazo').fill('Mi taller');
     if (width === 360) await click('Mi mazo ·');
+    await click('Ver Guardia');
+    await p.locator('.magnify [data-action=guardia]').waitFor();
+    await p.locator('.magnify').click();
     await click('Metralla ×');
     await p.locator('.program-grid .add:enabled').first().click();
     await shot('mazos');

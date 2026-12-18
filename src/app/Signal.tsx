@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { cardDef, effectiveCost, type DuelState } from '../duelo';
 import { signalChoices, styles } from '../duelo/signal';
-import { PixelArt } from './PixelArt';
+import { ActionArt } from './Cartridge';
 
 export function Signal({ duel, onCall }: { duel: DuelState; onCall: (uid: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,7 +40,7 @@ export function Signal({ duel, onCall }: { duel: DuelState; onCall: (uid: string
                 onCall(c.uid);
               }}
             >
-              <PixelArt id={c.cardId} />
+              <ActionArt id={c.cardId} />
               <span>
                 <strong>
                   {def.name} · {cost} de energía

@@ -58,6 +58,27 @@ export function category(id: string) {
   if (d.effect?.shield || ['fortin', 'retales'].includes(id)) return 'Defensa';
   return 'Apoyo';
 }
+const scenes: Record<string, string> = {
+  corte: '0% 0%',
+  guardia: '50% 0%',
+  esquivar: '100% 0%',
+  analizar: '0% 100%',
+  inyeccion: '50% 100%',
+  frecuencia: '100% 100%',
+};
+export function ActionArt({ id }: { id: string }) {
+  const position = scenes[id];
+  return position ? (
+    <span
+      aria-hidden="true"
+      className="px-card scene-art"
+      data-action={id}
+      style={{ backgroundPosition: position }}
+    />
+  ) : (
+    <PixelArt id={id} />
+  );
+}
 export function Cartridge({
   id,
   cost,
@@ -77,7 +98,7 @@ export function Cartridge({
   return (
     <span className="cart" data-kind={category(id)} data-rare={!!p?.rare}>
       <span className="art">
-        <PixelArt id={id} />
+        <ActionArt id={id} />
         <b className="charge" aria-label={(cost ?? d.cost) + ' de energía'}>
           {cost ?? d.cost}
         </b>

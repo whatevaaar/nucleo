@@ -217,7 +217,16 @@ export function Decks() {
                 <p key={i}>
                   {m.name}
                   <br />
-                  {m.cards.map((id) => cardDef(id).name).join(' · ')}
+                  {[...new Set(m.cards)].map((id) => (
+                    <button
+                      key={id}
+                      className="equip-view"
+                      aria-label={'Ver ' + cardDef(id).name}
+                      onClick={() => zoom(id)}
+                    >
+                      {cardDef(id).name} ×{count(m.cards, id)}
+                    </button>
+                  ))}
                 </p>
               ) : null,
             )}
@@ -226,7 +235,10 @@ export function Decks() {
         {detail && (
           <button className="magnify" onClick={() => zoom('')}>
             <span>
-              <Cartridge id={detail} />
+              <Cartridge
+                id={detail}
+                source={equipment.find((m) => m.cards.includes(detail))?.name}
+              />
             </span>
             {cardDef(detail).text}
             <b>Cerrar ×</b>

@@ -1,4 +1,5 @@
-import { Cartridge, expression } from '../Cartridge';
+import { reactionHint } from '../ReactionHint';
+import { ActionArt, Cartridge, expression } from '../Cartridge';
 import { catalog } from '../../duelo/programs';
 import { useRef, useLayoutEffect } from 'react';
 import { Signal } from '../Signal';
@@ -70,11 +71,16 @@ export function ArenaScreen() {
     return playableHand(duel.a).find((c) => c.uid === selectedUid) ?? null;
   }, [duel, selectedUid]);
 
+  const reaction = !!selectedCard && !!cardDef(selectedCard.cardId).reaction;
+  const advice = useMemo(
+    () => (duel && selectedCard && reaction ? reactionHint(duel, selectedCard) : null),
+    [duel, selectedCard, reaction],
+  );
   const needsTarget = selectedCard ? !!cardDef(selectedCard.cardId).needsTarget : false;
   const selfTarget = selectedCard ? !!cardDef(selectedCard.cardId).selfTarget : false;
 
   const previewInput = useMemo<DuelInput | null>(() => {
-    if (!duel || !selectedCard) return null;
+    if (!duel || !selectedCard || reaction) return null;
     if (needsTarget && !selectedTarget) return null;
     return {
       kind: !boost && canPlayCard(duel, selectedCard.uid).ok ? 'play' : 'overclock',
@@ -82,7 +88,7 @@ export function ArenaScreen() {
       uid: selectedCard.uid,
       target: selectedTarget ?? undefined,
     };
-  }, [duel, selectedCard, needsTarget, selectedTarget, boost]);
+  }, [duel, selectedCard, needsTarget, selectedTarget, boost, reaction]);
 
   const preview = useMemo(() => {
     if (!duel || !previewInput) return null;
@@ -300,7 +306,7 @@ export function ArenaScreen() {
                   ? '↻ Barajar'
                   : motion.type === 'discard'
                     ? '↗ Cementerio'
-                    : motion.id && <PixelArt id={motion.id} />}
+                    : motion.id && <ActionArt id={motion.id} />}
             </span>
           )}
           {[duel.a, duel.b].map((f, i) => (
@@ -358,19 +364,28 @@ export function ArenaScreen() {
           {selectedCard ? (
             <>
               <div className="brief">
-                <PixelArt id={selectedCard.cardId} />
+                <ActionArt id={selectedCard.cardId} />
                 <div>
                   <strong>{cardDef(selectedCard.cardId).name}</strong> ·{' '}
                   {cardDef(selectedCard.cardId).text}
                   {needsTarget && !selectedTarget && (
                     <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.</b>
                   )}
+                  {advice && <div className="reaction-advice">{advice}</div>}
                   {preview && <div className="preview-list">{preview.lines.join(' · ')}</div>}
                 </div>
               </div>
               <div className="decision">
                 <button onClick={() => choose(selectedCard.uid)}>Cancelar</button>
-                {overclockReady && cardDef(selectedCard.cardId).cost <= 2 && (
+                {reaction && (
+                  <button
+                    className="pass-response"
+                    onClick={() => dispatch({ kind: 'pass', side: 'a' })}
+                  >
+                    Pasar turno ▸
+                  </button>
+                )}
+                {!reaction && overclockReady && cardDef(selectedCard.cardId).cost <= 2 && (
                   <button
                     className="boost"
                     disabled={!canPlayCard(duel, selectedCard.uid).ok}
@@ -803,6 +818,7 @@ function Hand({
                 <button
                   key={c.uid}
                   data-uid={c.uid}
+                  data-card={d.id}
                   className={
                     'card-tile socket' +
                     (family && family === catalog[d.id]?.family ? ' linked' : '')
@@ -828,7 +844,7 @@ function Hand({
                   }}
                   onDragEnd={() => onDrag('')}
                   aria-pressed={selectedUid === c.uid}
-                  disabled={off}
+                  disabled={off && !d.reaction}
                   title={d.text + (off ? ' ' + check.reason : '')}
                   onPointerEnter={() => onInspect(d.id)}
                   onPointerLeave={() => onInspect('')}
@@ -846,7 +862,7 @@ function Hand({
                     reason={
                       off
                         ? d.reaction
-                          ? 'Reacción'
+                          ? undefined
                           : check.reason?.startsWith('Falta energía')
                             ? 'Sin energía'
                             : check.reason
@@ -876,7 +892,7 @@ function ReactionBar({
 }) {
   return (
     <div className="reaction-bar card">
-      <span className="reaction-label">¿Reaccionar? (energía {duel.a.energy})</span>
+      <span className="reaction-label">Elige tu reacción · {duel.a.energy} ϟ</span>
       <div className="reaction-cards">
         {reactions.map((inst) => {
           const def = cardDef(inst.cardId);
@@ -888,8 +904,10 @@ function ReactionBar({
               onClick={() => onReact(inst.uid)}
               title={def.text}
             >
-              <PixelArt id={def.id} />
-              {def.name} ({effectiveCost(duel.a, inst.cardId)})
+              <ActionArt id={def.id} />
+              <span>
+                {def.name} · {effectiveCost(duel.a, inst.cardId)} ϟ<small>{def.text}</small>
+              </span>
             </button>
           );
         })}
@@ -925,7 +943,7 @@ function KeepBar({
               className={`chip${kept.includes(inst.uid) ? ' chip--active' : ''}`}
               onClick={() => onToggle(inst.uid)}
             >
-              <PixelArt id={def.id} />
+              <ActionArt id={def.id} />
               {def.name}
             </button>
           );

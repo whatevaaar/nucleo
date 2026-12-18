@@ -1,4 +1,4 @@
-import { expression } from '../Cartridge';
+import { ActionArt, expression } from '../Cartridge';
 import { Decks } from '../Decks';
 import { matchesSignal, signalFor, styles } from '../../duelo/signal';
 import { PixelArt } from '../PixelArt';
@@ -142,7 +142,7 @@ export function TallerScreen() {
                   key={d.name}
                   className={matchesSignal(d.id, signal.focus, signal.level) ? 'compatible' : ''}
                 >
-                  <PixelArt id={d.id} />
+                  <ActionArt id={d.id} />
                   <span className="deck-cost">{d.cost}</span>
                   <span className="deck-name">{d.name}</span>
                   {d.count > 1 && <span className="deck-count">×{d.count}</span>}
