@@ -1,0 +1,186 @@
+.barrio.incubadora {
+  background-image: linear-gradient(#19132c55, #160e24a1 50%, #170f26f2), url(/taller.png);
+  grid-template-columns: minmax(0, 1fr);
+}
+.encounter {
+  text-align: center;
+  width: min(100%, 560px);
+  font-size: clamp(15px, 2.2vw, 18px);
+  line-height: 1.45;
+  text-shadow: 1px 2px 2px #100821;
+  text-wrap: balance;
+}
+.encounter header {
+  background: radial-gradient(ellipse, #160e24ee, transparent 74%);
+}
+.encounter small {
+  color: var(--paper);
+  display: block;
+}
+.encounter header small {
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.encounter h1 {
+  font: clamp(32px, 6vw, 52px) var(--display);
+  margin: 10px 0;
+}
+.coins {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: clamp(20px, 6vh, 56px) 0;
+}
+.coins button {
+  width: 30%;
+  color: var(--paper);
+  background: transparent;
+  border: none;
+  font: clamp(17px, 3vw, 23px) var(--display);
+  text-shadow: 2px 2px #130c21;
+  padding: 0;
+}
+.coins svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 7px 0 #100821aa);
+  transition: transform 0.25s;
+}
+.coins button:is(:hover, [aria-pressed='true']) svg {
+  filter: drop-shadow(0 0 12px #ffe298ab);
+  transform: translateY(-10px);
+}
+.coins button[aria-pressed='true'] {
+  color: var(--gold);
+}
+.receiver {
+  background: repeating-linear-gradient(#211d38 0 3px, #25213d 3px 6px);
+  border: 3px solid #baa9ce;
+  box-shadow:
+    0 0 0 4px var(--night),
+    inset 0 0 0 4px #433958;
+  padding: 18px;
+  min-height: 235px;
+}
+.receiver strong {
+  color: var(--ice);
+  font: bold 27px monospace;
+}
+.receiver p {
+  margin: 8px auto 14px;
+  max-width: 40ch;
+}
+.receiver button {
+  margin-top: 12px;
+  padding: 12px;
+  width: 100%;
+  font-weight: bold;
+  font-size: 16px;
+  background: var(--gold);
+  color: var(--night);
+  border: 2px solid #ffebba;
+  box-shadow: 0 4px #a95e42;
+  overflow-wrap: anywhere;
+}
+.receiver button:active {
+  transform: translateY(3px);
+}
+.receiver button:disabled {
+  opacity: 0.55;
+}
+.receiver input {
+  display: block;
+  margin-top: 8px;
+}
+.awakening {
+  width: min(58vw, 32svh, 270px);
+  margin: 12px auto;
+}
+@keyframes stand {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) rotate(-15deg);
+  }
+  52% {
+    opacity: 1;
+    transform: rotate(8deg);
+  }
+  76% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes buzz {
+  35%,
+  75% {
+    transform: translateY(-12px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+}
+@keyframes peek {
+  0%,
+  50% {
+    transform: scaleX(-1);
+  }
+  51% {
+    transform: scaleX(0.35);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .awakening {
+    animation: stand 1.6s both;
+    transform-origin: bottom;
+  }
+  .awakening.Abeja {
+    animation: buzz 1s;
+  }
+  .awakening.Gato {
+    animation: peek 1.4s;
+  }
+}
+.first-words {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.first-words input {
+  display: block;
+  margin: 12px auto;
+  width: min(100%, 260px);
+}
+.receiver.waiting {
+  display: grid;
+  place-items: center;
+}
+@keyframes pulseMedal {
+  0%,
+  65%,
+  100% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.38;
+  }
+}
+@keyframes signalIn {
+  from {
+    opacity: 0.15;
+    transform: translateY(5px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coins button[aria-pressed='false'] .pulse {
+    animation: pulseMedal 3.4s infinite;
+  }
+  .coins button:nth-child(2) .pulse {
+    animation-delay: 0.7s;
+  }
+  .coins button:nth-child(3) .pulse {
+    animation-delay: 1.4s;
+  }
+  .receiver div,
+  .first-words {
+    animation: signalIn 0.36s ease-out;
+  }
+}
