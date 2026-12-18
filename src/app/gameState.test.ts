@@ -155,11 +155,11 @@ describe('gameReducer — crianza', () => {
     expect(nucleo.energy).toBeLessThan(before.energy);
   });
 
-  it('play sube el bond', () => {
+  it('play sin completar un ritmo no otorga vínculo', () => {
     const state = hydratedState();
     const before = primaryNucleo(state.save!)!.bond;
     const after = gameReducer(state, { type: 'play', now: T0 });
-    expect(primaryNucleo(after.save!)!.bond).toBeGreaterThan(before);
+    expect(primaryNucleo(after.save!)!.bond).toBe(before);
   });
 
   it('refresca lastSeenAt al mutar (el decaimiento futuro parte de ahora)', () => {

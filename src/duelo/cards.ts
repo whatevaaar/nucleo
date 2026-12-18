@@ -20,7 +20,7 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 1,
     tags: [],
     needsTarget: true,
-    text: 'Marca una pieza enemiga hasta el fin de la ronda siguiente. El próximo impacto directo ignora su cobertura.',
+    text: 'Marca una pieza enemiga hasta el fin de la ronda siguiente. El próximo impacto directo reduce la cobertura del torso a 25%.',
     effect: { mark: true },
   },
   analizar: {
@@ -37,8 +37,8 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 2,
     tags: ['guided'],
     needsTarget: true,
-    text: 'Inflige 20 e ignora armadura. Conserva cobertura y escudo.',
-    effect: { damage: 20, ignoreArmor: true },
+    text: 'Inflige 20 e ignora armadura. Genera 18 de calor.',
+    effect: { damage: 20, selfHeat: 18, ignoreArmor: true },
   },
 
   // --- Brazos ofensivos ---
@@ -48,8 +48,8 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 1,
     tags: ['dodgeable'],
     needsTarget: true,
-    text: 'Inflige 10 a distancia. Esquivable.',
-    effect: { damage: 10 },
+    text: 'Inflige 10 a distancia. Calor +8. Esquivable.',
+    effect: { damage: 10, selfHeat: 8 },
   },
   corte: {
     id: 'corte',
@@ -66,8 +66,8 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 2,
     tags: ['melee', 'dodgeable'],
     needsTarget: true,
-    text: 'Inflige 24 y genera 10 de calor propio.',
-    effect: { damage: 24, selfHeat: 10 },
+    text: 'Inflige 24 y genera 25 de calor propio.',
+    effect: { damage: 24, selfHeat: 25 },
   },
   sujetar: {
     id: 'sujetar',
@@ -177,8 +177,8 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     name: 'Sobrecarga',
     cost: 0,
     tags: [],
-    text: 'Gana 2 de energía y 30 de calor (una vez por ronda).',
-    effect: { energyGain: 2, selfHeat: 30 },
+    text: 'Gana 2 de energía y 35 de calor (una vez por ronda).',
+    effect: { energyGain: 2, selfHeat: 35 },
   },
   ventilar: {
     id: 'ventilar',
@@ -217,8 +217,8 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 2,
     tags: ['guided'],
     needsTarget: true,
-    text: 'Inflige 32, guiado. El lanzador anuncia su trayectoria al prepararlo.',
-    effect: { damage: 32 },
+    text: 'Inflige 32, guiado. Calor +30. El lanzador anuncia su trayectoria al prepararlo.',
+    effect: { damage: 32, selfHeat: 30 },
   },
 
   // --- Respaldo del núcleo (fuera del mazo, siempre disponible) ---

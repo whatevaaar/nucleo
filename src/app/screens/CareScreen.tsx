@@ -1,116 +1,187 @@
-// CareScreen — pantalla Crianza.
-// Muestra energy/bond/affinities del núcleo y las 4 acciones de cuidado:
-//   - Alimentar (feed), Entrenar (elige AttackType → train), Jugar (play),
-//   - Reparar (repairBot sobre el bot actual).
-// Cada acción despacha al store (que aplica el mutador puro de crianza/) y
-// persiste vía el provider.
-
-import { useState } from 'react';
-import type { AttackType } from '../../shared';
+import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
-import { currentBot, primaryNucleo } from '../gameState';
-import { StatBar } from './IncubatorScreen';
+import { DEFAULT_LOADOUT, ownedModels, primaryNucleo } from '../gameState';
+import { Riko } from '../Riko';
+import { PIECE_BY_ID, PIECE_MODELS, LEAGUE_RIVALS } from '../../duelo';
 
-const ATTACKS: readonly AttackType[] = ['shoot', 'aim', 'melee'];
-
+const notes = ['◆', '●', '▲'];
 export function CareScreen() {
-  const { state } = useGameStore();
-  const actions = useGameActions();
-  const [attack, setAttack] = useState<AttackType>('shoot');
-
-  const save = state.save;
-  const nucleo = save ? primaryNucleo(save) : undefined;
-  const bot = save ? currentBot(save) : undefined;
-
-  if (!nucleo) {
-    return <p className="screen-note">Sin núcleo todavía.</p>;
+  const {
+    state: { save },
+  } = useGameStore();
+  const a = useGameActions();
+  const [panel, open] = useState<'play' | 'album' | 'league' | 'repair'>();
+  const [progress, setProgress] = useState(0);
+  const [message, say] = useState('');
+  const [happy, smile] = useState(false);
+  useEffect(() => {
+    if (!happy) return;
+    const timer = setTimeout(() => smile(false), 2600);
+    return () => clearTimeout(timer);
+  }, [happy]);
+  const n = save && primaryNucleo(save);
+  if (!save || !n) return null;
+  const parts = save.loadout ?? DEFAULT_LOADOUT;
+  const broken = save.damage ?? [];
+  const level = Math.min(3, (save.rhythms?.length ?? 0) + 1);
+  const pattern = Array.from(
+    { length: level + 2 },
+    (_, i) => ((n.seed % 3) + [0, 1, 2, 1, 0][i] + level) % 3,
+  );
+  const duel = save.arena;
+  const prize =
+    duel?.winner === 'a' && !save.reward && PIECE_MODELS.some((m) => !ownedModels(save).includes(m.id));
+  function play(i: number) {
+    if (i !== pattern[progress]) {
+      say('Otra vez, desde el inicio.');
+      setProgress(0);
+      smile(false);
+      return;
+    }
+    if (progress + 1 === pattern.length) {
+      a.dispatch({ type: 'play', level, now: Date.now() });
+      say('¡Al mismo ritmo!');
+      setProgress(0);
+      smile(true);
+    } else {
+      setProgress(progress + 1);
+      say('');
+      smile(false);
+    }
   }
-
-  // HP total del bot (para mostrar cuánto hay que reparar).
-  const hp = bot
-    ? Object.values(bot.parts).reduce((a, p) => a + p.hp, 0)
-    : 0;
-  const maxHp = bot
-    ? Object.values(bot.parts).reduce((a, p) => a + p.maxHp, 0)
-    : 0;
-  const damaged = bot ? hp < maxHp : false;
-
   return (
-    <section className="screen screen--left">
-      <h2 className="screen-title">Crianza</h2>
-
-      <div className="card">
-        <div className="card-row">
-          <span className="label">Energy</span>
-          <StatBar value={nucleo.energy} />
+    <section className="home">
+      <div className={'scene ' + n.temperament}>
+        <div className="badge">
+          <strong>{n.name}</strong> <span>♥ {n.bond}</span>
         </div>
-        <div className="card-row">
-          <span className="label">Bond</span>
-          <StatBar value={nucleo.bond} />
-        </div>
-        {nucleo.energy < 30 && (
-          <p className="warn-text">Energía baja: penalización suave en combate.</p>
+        <button className="pet" aria-label={'Jugar con ' + n.name} onClick={() => open('play')}>
+          <Riko name={n.name} parts={parts} seed={n.seed} damage={broken} happy={happy} />
+        </button>
+        <button
+          className="hot arm"
+          onClick={() => (broken.length ? open('repair') : a.navigate('taller'))}
+        >
+          {broken.length ? 'Reparar' : 'Armar'}
+        </button>
+        <button className="hot album" onClick={() => open('album')}>
+          Recuerdos
+        </button>
+        <button className="hot terminal" onClick={() => open('league')}>
+          Arena
+        </button>
+        <button className="hot meet" onClick={() => open('play')}>
+          Jugar
+        </button>
+        {broken.length > 0 && (
+          <button className="warning" onClick={() => open('repair')}>
+            ⚠ {broken.map((s) => PIECE_BY_ID[parts[s]].name).join(' · ')} · Reparar gratis
+          </button>
         )}
       </div>
-
-      <div className="card">
-        <h3 className="card-title">Afinidades</h3>
-        {(['shoot', 'aim', 'melee', 'defense'] as const).map((key) => (
-          <div className="card-row" key={key}>
-            <span className="label">{key}</span>
-            <StatBar value={nucleo.affinities[key]} />
-          </div>
-        ))}
-      </div>
-
-      <div className="card">
-        <h3 className="card-title">Acciones</h3>
-        <div className="action-grid">
-          <button type="button" className="btn" onClick={() => actions.feed()}>
-            Alimentar
-          </button>
-          <button type="button" className="btn" onClick={() => actions.play()}>
-            Jugar
-          </button>
-        </div>
-
-        <div className="train-row">
-          <select
-            className="select"
-            value={attack}
-            onChange={(e) => setAttack(e.target.value as AttackType)}
-            aria-label="Tipo de ataque a entrenar"
-          >
-            {ATTACKS.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
+      {panel && (
+        <div className="tray">
           <button
-            type="button"
-            className="btn"
-            onClick={() => actions.train(attack)}
+            className="exit"
+            aria-label="Volver al banco"
+            onClick={() => {
+              open(undefined);
+              say('');
+              setProgress(0);
+            }}
           >
-            Entrenar
+            ×
           </button>
+          {panel === 'repair' && (
+            <>
+              <h2>Banco de reparación</h2>
+              <p>{save.memories?.find((m) => m.includes(' ante '))}</p>
+              <button
+                onClick={() => {
+                  a.dispatch({ type: 'mend', now: Date.now() });
+                  smile(true);
+                  open(undefined);
+                }}
+              >
+                Reparar gratis
+              </button>
+            </>
+          )}
+          {panel === 'play' && (
+            <>
+              <h2>Imita a {n.name}</h2>
+              <div className="notes">
+                {pattern.map((v, i) => (
+                  <span key={i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
+                    {notes[v]}
+                  </span>
+                ))}
+              </div>
+              {notes.map((v, i) => (
+                <button key={v} onClick={() => play(i)}>
+                  {v}
+                </button>
+              ))}
+              <p role="status">{message || 'Repite la secuencia de izquierda a derecha.'}</p>
+              <details>
+                <summary>Entrenar · 10 de energía</summary>
+                {(['shoot', 'aim', 'melee'] as const).map((skill, i) => (
+                  <button
+                    key={skill}
+                    disabled={n.energy < 10}
+                    onClick={() => {
+                      a.train(skill);
+                      smile(true);
+                    }}
+                  >
+                    {['Tiro', 'Puntería', 'Cuerpo a cuerpo'][i]} · {n.affinities[skill]}
+                  </button>
+                ))}
+              </details>
+              <button
+                disabled={n.energy >= 100}
+                onClick={() => {
+                  a.feed();
+                  smile(true);
+                }}
+              >
+                Recargar · {n.energy}%
+              </button>
+            </>
+          )}
+          {panel === 'album' && (
+            <>
+              <h2>Recuerdos de {n.name}</h2>
+              {duel && <button onClick={() => a.navigate('arena')}>Ver último duelo</button>}
+              {save.memories?.map((m, i) => (
+                <p key={i}>{m}</p>
+              ))}
+              <p>Primer encuentro · Elegiste el nombre {n.name}.</p>
+            </>
+          )}
+          {panel === 'league' && (
+            <>
+              <h2>Liga de barrio</h2>
+              {prize ? (
+                <button onClick={() => a.navigate('arena')}>Elegir recompensa pendiente</button>
+              ) : broken.length ? (
+                <button onClick={() => open('repair')}>Reparar antes del duelo</button>
+              ) : (
+                LEAGUE_RIVALS.map((r) => (
+                  <button
+                    key={r.id}
+                    className="rival"
+                    onClick={() => a.dispatch({ type: 'start', rival: r.id, now: Date.now() })}
+                  >
+                    {r.name}
+                    <small>{r.teaches}</small>
+                  </button>
+                ))
+              )}
+            </>
+          )}
         </div>
-
-        <div className="card-row">
-          <span className="label">Bot HP</span>
-          <span className="value value--mono">
-            {bot ? `${hp} / ${maxHp}` : 'sin bot'}
-          </span>
-        </div>
-        <button
-          type="button"
-          className="btn"
-          disabled={!bot || !damaged}
-          onClick={() => actions.repair()}
-        >
-          Reparar bot
-        </button>
-      </div>
+      )}
     </section>
   );
 }

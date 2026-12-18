@@ -1,0 +1,67 @@
+import { it, expect } from 'vitest';
+import {
+  bootstrapNewGame,
+  gameReducer,
+  INITIAL_STATE,
+  resolveInitialSave,
+  type GameState,
+} from './gameState';
+import { legalReactions } from '../duelo';
+
+function start(seed: number) {
+  const old = { ...bootstrapNewGame(seed, 0), schemaVersion: 3 };
+  old.nucleos[0].name = 'Riko';
+  const save = resolveInitialSave(old, 99, 60000);
+  const ready = gameReducer(INITIAL_STATE, { type: 'hydrate', save });
+  expect(ready.screen).toBe('crianza');
+  expect(save.nucleos[0].name).toBe('Riko');
+  expect(save.nucleos[0].seed).toBe(seed);
+  return gameReducer(ready, { type: 'start', rival: 'chatarra-novata', now: 60001 });
+}
+function reload(state: GameState) {
+  return gameReducer(INITIAL_STATE, {
+    type: 'hydrate',
+    save: resolveInitialSave(structuredClone(state.save), 9, 60004),
+  });
+}
+it('preserva una reacción y rechaza cambiar rival durante el duelo', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const s = gameReducer(start(seed), { type: 'move', input: { kind: 'pass', side: 'a' }, now: 60002 });
+    if (s.save?.arena?.phase !== 'reactionWindow') continue;
+    const loaded = reload(s);
+    expect(loaded.screen).toBe('arena');
+    expect(loaded.save?.arena).toEqual(s.save.arena);
+    expect(legalReactions(loaded.save!.arena!).length).toBeGreaterThan(0);
+    expect(gameReducer(loaded, { type: 'start', rival: 'fantasma-gris', now: 60005 })).toBe(loaded);
+    return;
+  }
+  throw Error('Falta ventana de reacción');
+});
+it('una victoria persiste, otorga una sola pieza y reparar conserva el informe', () => {
+  const s = start(3);
+  const duel = s.save!.arena!;
+  duel.b.pieces.head.hp = 1;
+  duel.a.pieces.leftArm.broken = true;
+  duel.a.pieces.leftArm.hp = 0;
+  const won = gameReducer(s, {
+    type: 'move',
+    input: { kind: 'play', side: 'a', uid: 'core-pulso-basico', target: 'head' },
+    now: 60002,
+  });
+  expect(won.save?.arena?.winner).toBe('a');
+  const claimed = reload(gameReducer(won, { type: 'claim', model: 'interceptor', now: 60003 }));
+  expect(claimed.save?.reward).toBe('interceptor');
+  expect(gameReducer(claimed, { type: 'claim', model: 'lanzallamas', now: 60005 })).toBe(claimed);
+  expect(claimed.save?.damage).toEqual(['leftArm']);
+  const repaired = gameReducer(claimed, { type: 'mend', now: 60006 });
+  expect(repaired.save?.damage).toEqual([]);
+  expect(repaired.save?.arena?.a.pieces.leftArm.broken).toBe(true);
+  expect(repaired.save?.memories?.length).toBe(1);
+});
+it('repetir el mismo ritmo después de volver no da vínculo extra', () => {
+  const s = gameReducer(start(8), { type: 'leave', now: 60002 });
+  const play = { type: 'play', level: 1, now: 60003 } as const;
+  const after = reload(gameReducer(s, play));
+  expect(after.save?.nucleos[0].bond).toBeGreaterThan(s.save!.nucleos[0].bond);
+  expect(gameReducer(after, play)).toBe(after);
+});

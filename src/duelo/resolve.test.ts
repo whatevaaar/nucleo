@@ -102,13 +102,13 @@ describe('dealDamage — cobertura (§4.1)', () => {
     expect(def.pieces.head.hp).toBe(def.pieces.head.maxHp - 17);
   });
 
-  it('la marca salta la cobertura una vez (todo el daño a la cabeza)', () => {
+  it('la marca reduce a la mitad el reparto al torso', () => {
     const def = fighterFrom({ ...STARTER_PLAYER, torso: pieceModel('torso-reactor') });
     const out = dealDamage(def, 'head', 20, false, /*bypassCoverage*/ true);
-    expect(out.covered).toBe(false);
-    expect(out.redirected).toBe(0);
-    expect(def.pieces.head.hp).toBe(def.pieces.head.maxHp - 20);
-    expect(def.pieces.torso.hp).toBe(def.pieces.torso.maxHp);
+    expect(out.covered).toBe(true);
+    expect(out.redirected).toBe(5);
+    expect(def.pieces.head.hp).toBe(def.pieces.head.maxHp - 15);
+    expect(def.pieces.torso.hp).toBe(def.pieces.torso.maxHp - 5);
   });
 
   it('sin torso funcional no hay cobertura', () => {

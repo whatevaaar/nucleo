@@ -1,94 +1,102 @@
-// Playtest con Playwright: hatch → Arena → jugar una carta → previsualizar →
-// confirmar → pasar turno. Captura screenshots para inspección crítica.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-
-const URL = process.env.URL || 'http://localhost:5174/';
-const OUT = 'scripts/shots';
-mkdirSync(OUT, { recursive: true });
-
-const shot = async (page, name) => {
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
-  console.log('shot:', name);
-};
-
-const run = async () => {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+import assert from 'node:assert/strict';
+mkdirSync('scripts/shots', { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: process.env.CHROMIUM_PATH ? ['--disable-gpu'] : [],
+});
+async function test(seed, reload) {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  p.setDefaultTimeout(5000);
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
-
-  await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-  await shot(page, '01-incubadora');
-
-  // Hatch: acelerar eclosión.
-  const skip = page.getByRole('button', { name: /Acelerar eclosión/i });
-  if (await skip.count()) { await skip.first().click(); await page.waitForTimeout(400); }
-  await shot(page, '02-hatched');
-
-  // Primer contacto: nombrar (editar la sugerencia y confirmar).
-  const nameInput = page.locator('.name-input');
-  if (await nameInput.count()) {
-    await nameInput.fill('Momo');
-    await page.waitForTimeout(200);
-    await shot(page, '02b-nombrar');
-    const confirm = page.getByRole('button', { name: /^Es /i });
-    if (await confirm.count()) { await confirm.first().click(); await page.waitForTimeout(300); }
-    await shot(page, '02c-nombrado');
+  p.on('pageerror', (e) => errors.push(e));
+  const click = (name) => p.getByRole('button', { name }).first().click();
+  const shot = async (name) => {
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= window.innerWidth));
+    await p.screenshot({ path: 'scripts/shots/' + name + '.png' });
+  };
+  await p.clock.setFixedTime(seed);
+  await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
+  await click('Acelerar');
+  await p.getByRole('textbox').fill('Riko');
+  await click(/^Es /);
+  await p.waitForSelector('.pet');
+  await click('Armar');
+  await p.getByText('Martillo hidráulico', { exact: true }).last().click();
+  await click('Equipar');
+  await click('Volver al banco');
+  await shot('banco');
+  await click('Arena');
+  await click('Chatarra');
+  await p.waitForSelector('.match');
+  await shot('arena');
+  await p.setViewportSize({ width: 360, height: 800 });
+  await shot('movil');
+  await p.setViewportSize({ width: 1280, height: 820 });
+  const visible = (c) => p.locator(c).first().isVisible();
+  let reaction = false;
+  for (let i = 0; i < 40; i++) {
+    if (await visible('.arena-result')) break;
+    if (await visible('.keep-bar')) {
+      await click('Cerrar ronda');
+      continue;
+    }
+    if (await visible('.reaction-bar')) {
+      if (!reaction) {
+        const t = await p.locator('.intention-banner').innerText();
+        await p.reload();
+        await p.waitForSelector('.reaction-bar');
+        if (t !== (await p.locator('.intention-banner').innerText())) throw Error('reaction lost');
+        reaction = true;
+      }
+      await p.locator('.btn--react').first().click();
+      continue;
+    }
+    let card;
+    for (const text of ['Aplastar', 'Perforante', 'Ráfaga', 'Pulso básico']) {
+      card = p.locator('.card-tile:enabled').filter({ hasText: text }).first();
+      if (await card.isVisible()) break;
+    }
+    if (!(await card.isVisible()) || (reload && !reaction && i === 0)) {
+      await click('Pasar turno');
+      continue;
+    }
+    await card.click();
+    await p.locator('.target-btn').first().click();
+    await click('Confirmar');
   }
-
-  // Taller: equipar (cambiar una pieza de brazo y guardar).
-  await page.getByRole('button', { name: 'Taller', exact: true }).first().click();
-  await page.waitForTimeout(500);
-  await shot(page, '02d-taller');
-  // Cambia el brazo derecho: elige la 2ª opción de ese bloque si existe.
-  const armOpts = page.locator('.slot-block').nth(3).locator('.slot-opt');
-  if ((await armOpts.count()) > 1) { await armOpts.nth(1).click(); await page.waitForTimeout(250); }
-  const equip = page.getByRole('button', { name: /Equipar armado/i });
-  if (await equip.count()) { await equip.first().click(); await page.waitForTimeout(250); }
-  await shot(page, '02e-taller-equipado');
-
-  // Ir a la Arena.
-  await page.getByRole('button', { name: 'Arena', exact: true }).first().click();
-  await page.waitForTimeout(700);
-  await shot(page, '03-arena-inicial');
-
-  // Selecciona la primera carta jugable (habilitada).
-  const firstCard = page.locator('.card-tile:not(.card-tile--disabled)').first();
-  if (await firstCard.count()) {
-    await firstCard.click();
-    await page.waitForTimeout(300);
-    await shot(page, '04-carta-seleccionada');
-    // Si hay objetivos, elige la cabeza del rival.
-    const target = page.locator('.target-btn').first();
-    if (await target.count()) { await target.click(); await page.waitForTimeout(300); }
-    await shot(page, '05-preview');
-    // Confirmar.
-    const confirm = page.getByRole('button', { name: 'Confirmar' });
-    if (await confirm.count()) { await confirm.click(); await page.waitForTimeout(400); }
-    await shot(page, '06-tras-jugar');
+  console.log('reactionReload', reaction, await p.locator('.arena-result').innerText());
+  const win = await visible('.reward-btn');
+  if (win) await click('Interceptor');
+  await click('Al taller');
+  await p.waitForSelector('.home');
+  await p.reload();
+  await p.waitForSelector('.home');
+  if (await visible('.warning')) {
+    await p.locator('.warning').click();
+    await p.locator('.tray').getByText('Reparar gratis').click();
   }
-
-  // Pasar turno → ventana de reacción o resolución.
-  const pass = page.getByRole('button', { name: /Pasar turno/i });
-  if (await pass.count()) { await pass.first().click(); await page.waitForTimeout(500); }
-  await shot(page, '07-tras-pasar');
-
-  // Si hay ventana de reacción, dejar pasar; repetir hasta cierre.
-  for (let i = 0; i < 6; i++) {
-    const react = page.getByRole('button', { name: /Dejar pasar/i });
-    const keep = page.getByRole('button', { name: /Cerrar ronda/i });
-    if (await react.count()) { await react.first().click(); await page.waitForTimeout(300); }
-    else if (await keep.count()) { await keep.first().click(); await page.waitForTimeout(300); break; }
-    else break;
+  await click('Recuerdos');
+  console.log(await p.locator('.tray').innerText());
+  assert.deepEqual(errors, []);
+  if (reload) assert.ok(reaction);
+  if (win) {
+    await click('Volver al banco');
+    await click('Armar');
+    await p.getByText('Interceptor', { exact: true }).first().click();
+    await click('Equipar');
+    await click('Volver al banco');
+    await click('Arena');
+    await click('Chatarra');
+    await p.waitForSelector('.match');
   }
-  await shot(page, '08-nueva-ronda');
-
-  console.log('\nconsole errors:', errors.length);
-  for (const e of errors.slice(0, 20)) console.log('  -', e);
+  await p.close();
+  return win;
+}
+try {
+  await test(1800000000000, true);
+  assert.ok(await test(1800000000001, false));
+} finally {
   await browser.close();
-};
-
-run().catch((e) => { console.error(e); process.exit(1); });
+}

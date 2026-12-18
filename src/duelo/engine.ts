@@ -216,6 +216,15 @@ function beginRound(state: DuelState): void {
 /** La IA (lado B) compromete una secuencia legal y gasta sus recursos. */
 function commitAiIntention(state: DuelState): void {
   const b = state.b;
+  // Puño paga la defensa antes de anunciar sus ataques. El escudo queda a la vista.
+  const guard = b.hand.find(c=>c.cardId==='guardia'&&c.source!=='core'&&!b.pieces[c.source].disabledTtl);
+  if(state.aiPattern.id==='puno' && guard && b.pieces.head.hp<=40 && b.energy>=1 && state.log.filter(e=>e.side==='b'&&e.cardId==='guardia').length<2){
+    b.energy-=cardDef(guard.cardId).cost;
+    b.hand=b.hand.filter(c=>c.uid!==guard.uid);
+    b.discard.push(guard);
+    resolveNonDamageCard(state,b,state.a,cardDef(guard.cardId),'head');
+    log(state,{type:'card_played',side:'b',cardId:'guardia',text:'Puño protege la cabeza con Guardia.'});
+  }
   const intention = decideIntention(b, state.a, state.aiPattern);
   state.intention = intention;
   state.resolvingStep = 0;
@@ -308,7 +317,7 @@ function resolveDamageCard(
     dmg = Math.max(0, dmg - mod.reduceBy - mod.absorb);
   }
 
-  // Marca: el próximo impacto directo ignora cobertura y consume la marca.
+  // Marca: el próximo impacto directo reduce cobertura y consume la marca.
   const bypassCoverage = targetPiece.marked;
   if (targetPiece.marked) {
     targetPiece.marked = false;
@@ -581,7 +590,7 @@ function advanceResolution(state: DuelState): void {
 }
 
 /** Devuelve un motivo si el paso de intención es inválido (o null si es legal). */
-function stepInvalid(state: DuelState, step: IntentionStep): string | null {
+export function stepInvalid(state: DuelState, step: IntentionStep): string | null {
   if (step.source !== 'core') {
     const src = state.b.pieces[step.source];
     if (!src || src.broken) return 'fuente rota';
