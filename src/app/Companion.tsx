@@ -1,3 +1,4 @@
+import { Prop } from './Props';
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from 'react';
 import type { Nucleo } from '../shared';
 import { act, voice, type Act } from './ritual';
@@ -106,23 +107,27 @@ export function Companion({
           <Riko {...sprite} happy={sprite.happy || stroked || mood === 'victory'} />
           {mood === 'juggle' && (
             <span className="bolt" aria-hidden>
-              ✦
+              <Prop id="bolt" />
             </span>
           )}
           {mood === 'warm' && (
             <span className="steam" aria-hidden>
-              ≈
+              <Prop id="steam" />
             </span>
           )}
           {mood === 'hum' && (
             <span className="song" aria-hidden>
-              ♫
+              <Prop id="note" />
             </span>
           )}
-          {mood === 'stalk' && <span className="dot" aria-hidden />}
+          {mood === 'stalk' && (
+            <span className="dot" aria-hidden>
+              <Prop id="dot" />
+            </span>
+          )}
           {mood === 'victory' && (
             <span className="sparkle" aria-hidden>
-              ✦　✧　✦
+              <Prop id="spark" />
             </span>
           )}
         </span>
@@ -135,11 +140,13 @@ export function Companion({
         onClick={play}
         aria-label="Jugar a la pelota"
       >
-        <span className="orb">{l.catches >= 5 ? '★' : ''}</span>
+        <span className="orb">
+          <Prop id="ball" star={l.catches >= 5} />
+        </span>
       </button>
       {tune && (
         <span className="tape" aria-hidden>
-          {tune.map((i) => ['▂', '▄', '▇'][i]).join('')}
+          <Prop id="tape" />
         </span>
       )}
       {mood === 'space' && <span className="boundary">Un ratito a solas…</span>}
@@ -271,7 +278,7 @@ export function Court({ n, sprite, close }: Props & { close: () => void }) {
             }
           }}
         >
-          {l.catches >= 5 ? '★' : ''}
+          <Prop id="ball" ball={b} star={l.catches >= 5} />
         </button>
       </div>
       <div className="tip" role="status">
