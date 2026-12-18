@@ -19,3 +19,17 @@ Quedan fuera las excursiones, la crianza de varios robots, el mantenimiento manu
 8. Vida cotidiana. Intercalar gestos propios, ensayos y actividades aprendidas. Conservar la melodía en el banco. Respetar la preferencia de movimiento reducido.
 
 Verificar en vertical y horizontal. Probar una partida sin recuerdos, dos derrotas con consuelo intermedio y el retorno después de recargar. El sonido espontáneo depende de la activación de audio del navegador.
+
+## Verificación de variedad y movimiento
+
+Ejecutar `npm test -- --maxWorkers=3 --minWorkers=1`. La prueba `variety.test.ts` recorre 100 semillas por medalla y escenario, con 180 segundos simulados en cada combinación. El historial guarda las últimas cuatro actividades. Entre dos invitaciones espontáneas deben transcurrir al menos tres actividades. El consuelo por derrota y las respuestas directas tienen prioridad aparte.
+
+| Indicador por sesión nueva de tres minutos | Oso | Abeja | Gato |
+| --- | ---: | ---: | ---: |
+| Invitaciones antes del ajuste | 5.98 | 5.98 | 5.98 |
+| Invitaciones tras el ajuste | 3.48 | 4.84 | 4.32 |
+| Aperturas distintas en 100 semillas | 8 | 8 | 8 |
+
+Los escenarios son partida nueva, avanzada, daño de brazo y piernas, y derrota. En 1,200 sesiones se registraron 32,617 decisiones autónomas sin repeticiones inmediatas de familia ni incumplimientos de las restricciones comprobadas. La partida avanzada produjo diez aperturas distintas por medalla. El ciclo anterior arrancaba siempre por la misma actividad para un estado dado.
+
+En Chromium móvil se revisaron las tres invitaciones, la orientación horizontal y vertical, el seguimiento de la luz con orugas, patas y sin piernas y la preferencia de movimiento reducido. Quedan pendientes Safari en iPhone y la evaluación con jugadores externos. Preguntar qué quería el robot, qué gesto cambió después de responder y si se percibió una secuencia fija.

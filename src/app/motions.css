@@ -101,12 +101,6 @@
   .living:is(.salute, .hand, .test, .juggle) [data-slot='leftArm'] {
     animation: wave 2.1s steps(12) infinite;
   }
-  .living.juggle [data-slot='leftArm'] {
-    animation-duration: 1.6s;
-  }
-  .living.juggle .bolt {
-    animation: toss 1.6s linear infinite;
-  }
   .living:is(.warm, .nap) [data-slot='leftArm'] {
     animation: cradle 3s ease-in-out infinite;
   }
@@ -126,7 +120,7 @@
   .living.stalk .helmet {
     animation: trackDot 3.2s steps(14) infinite;
   }
-  .living.stalk .bodybot {
+  .living.stalk:not(.stationary) .bodybot {
     animation: pounce 3.2s ease-in-out infinite;
   }
   .living:is(.practice, .repair) [data-slot='rightArm'] {
@@ -141,7 +135,7 @@
   .living:is(.victory, .stretch) [data-slot='rightArm'] {
     animation: raiseRight 2.6s ease-in-out infinite;
   }
-  .living.victory .bodybot {
+  .living.victory:not(.stationary) .bodybot {
     animation: hop 1.3s ease-in-out infinite;
   }
   .living.victory .sparkle {
@@ -175,24 +169,6 @@
   45%,
   80% {
     rotate: -37deg;
-  }
-}
-@keyframes toss {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  20% {
-    translate: -30% -180%;
-  }
-  45% {
-    translate: -75% -250%;
-  }
-  65% {
-    translate: -92% -218%;
-  }
-  90% {
-    translate: -30% -103%;
   }
 }
 @keyframes cradle {
@@ -322,5 +298,195 @@
   }
   .barrio .scene .badge {
     top: 17%;
+  }
+}
+/* The shadow stays on the bench even while the chassis jumps. */
+.scene .living .ground {
+  position: absolute;
+  left: 13%;
+  bottom: 3%;
+  width: 74%;
+  height: 7%;
+  background: #17142c73;
+  clip-path: polygon(
+    0 33%,
+    10% 33%,
+    10% 0,
+    90% 0,
+    90% 33%,
+    100% 33%,
+    100% 67%,
+    90% 67%,
+    90% 100%,
+    10% 100%,
+    10% 67%,
+    0 67%
+  );
+}
+.living .riko > path:first-child {
+  visibility: hidden;
+}
+.living.stationary .bodybot {
+  animation: none;
+  translate: none;
+  rotate: 0deg;
+}
+.living.stationary.stalk .helmet {
+  animation: none;
+}
+.living.stationary .riko {
+  translate: 0 23%;
+}
+.barrio .scene .living.stationary .thought {
+  bottom: 83%;
+}
+.living .bodybot .riko {
+  filter: none;
+}
+.living .bolt {
+  width: 24px;
+  right: 16%;
+  top: 45%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .living.stalk .eyes {
+    animation: scan 3.2s steps(4) infinite;
+  }
+  .living.juggle .helmet {
+    animation: followBolt 1.6s steps(5) infinite;
+  }
+  .living.juggle [data-slot='leftArm'] {
+    animation: throwBolt 1.6s steps(8) infinite;
+  }
+  .living.juggle .bolt {
+    animation: flightBolt 1.6s steps(10) infinite;
+  }
+  .scene:has(.invitation.Gato) .helmet {
+    animation: anticipate 1.5s steps(8) forwards;
+  }
+  .scene:has(.invitation.Abeja.look) [data-slot='rightArm'] {
+    animation: knock 0.51s steps(4) 0.17s 2;
+  }
+  .scene:has(.invitation.Oso) [data-slot='leftArm'] {
+    animation: extend 0.5s steps(7) forwards;
+  }
+  .scene:has(.invitation.shared) .helmet {
+    animation: nod 0.45s steps(5) 2;
+  }
+  .scene:has(.invitation.Gato.alone) [data-slot='legs'] {
+    animation: trap 0.85s steps(5);
+  }
+  .living:not(.stationary).victory [data-slot='legs'] {
+    animation: tuck 1.3s steps(6) infinite;
+  }
+}
+@keyframes scan {
+  0%,
+  100% {
+    translate: 1px 0;
+  }
+  31%,
+  56% {
+    translate: -2px 1px;
+  }
+  70% {
+    translate: 2px 1px;
+  }
+}
+@keyframes followBolt {
+  0%,
+  85% {
+    rotate: 7deg;
+  }
+  38%,
+  51% {
+    rotate: -6deg;
+    translate: 0 -1px;
+  }
+}
+@keyframes throwBolt {
+  0%,
+  100% {
+    rotate: 10deg;
+  }
+  18%,
+  76% {
+    rotate: -22deg;
+  }
+  50% {
+    rotate: -8deg;
+  }
+  87% {
+    rotate: 14deg;
+  }
+}
+@keyframes flightBolt {
+  0%,
+  10%,
+  90%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -18% -175%;
+  }
+  48% {
+    translate: -50% -260%;
+  }
+  68% {
+    translate: -45% -216%;
+  }
+  80% {
+    translate: -12% -100%;
+  }
+}
+@keyframes anticipate {
+  20%,
+  45% {
+    rotate: 12deg;
+    translate: 2px 1px;
+  }
+  100% {
+    rotate: 4deg;
+  }
+}
+@keyframes knock {
+  55% {
+    rotate: -24deg;
+    translate: -1px 2px;
+  }
+}
+@keyframes extend {
+  to {
+    rotate: 22deg;
+    translate: -2px 1px;
+  }
+}
+@keyframes trap {
+  45% {
+    translate: 2px -2px;
+  }
+  85% {
+    translate: 1px 0;
+  }
+}
+@keyframes tuck {
+  45% {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .living,
+  .scene .toy,
+  .scene .living *,
+  .scene .invitation * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .scene:has(.invitation.offer) .helmet {
+    translate: 0 1px;
+  }
+  .scene:has(.invitation.shared) .eyes {
+    scale: 1 0.6;
   }
 }

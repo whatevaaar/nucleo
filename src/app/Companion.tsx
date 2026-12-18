@@ -42,7 +42,8 @@ export function Companion({
     time(Date.now());
     const clock = setInterval(() => time(Date.now()), 500);
     function follow(e: globalThis.PointerEvent) {
-      turn(Math.sign(e.clientX - window.innerWidth / 2));
+      const ratio = e.clientX / window.innerWidth;
+      turn(ratio < 0.4 ? -1 : ratio > 0.6 ? 1 : 0);
     }
     window.addEventListener('pointermove', follow);
     return () => {
@@ -121,9 +122,13 @@ export function Companion({
       {!suspended && mood === 'invite' && <Invitation key={count} n={n} />}
       <button
         className={
-          'pet living ' + mood + (stroked ? ' pleased' : '') + (suspended ? ' frozen' : '')
+          'pet living ' +
+          mood +
+          (broken.includes('legs') ? ' stationary' : '') +
+          (stroked ? ' pleased' : '') +
+          (suspended ? ' frozen' : '')
         }
-        style={{ left: 50 + (move[mood] ?? 0) * 9 + '%' }}
+        style={{ left: 50 + (broken.includes('legs') ? 0 : (move[mood] ?? 0)) * 9 + '%' }}
         data-choices={decision.trace?.map((c) => c.pose + '=' + c.weight.toFixed(1)).join(' ')}
         aria-label={'Acariciar a ' + n.name}
         onClick={() => {
@@ -141,6 +146,7 @@ export function Companion({
         <span className="thought" role="status">
           {stroked ? friend.smile : (voice(n, mood) ?? faces[mood])}
         </span>
+        <span className="ground" aria-hidden="true" />
         <span className="bodybot" style={{ scale: mood === 'space' ? '-1 1' : '1 1' }}>
           <Riko {...sprite} happy={sprite.happy || stroked || mood === 'victory'} />
           {mood === 'juggle' && (
