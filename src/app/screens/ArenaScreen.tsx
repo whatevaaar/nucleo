@@ -315,7 +315,7 @@ export function ArenaScreen() {
               <ActionArt id={magnified.cardId} />
               <div>
                 <strong>{cardDef(magnified.cardId).name}</strong>
-                <small>ϟ {effectiveCost(duel.a, magnified.cardId)} · {origin(magnified.source)}</small>
+                <small>ϟ {effectiveCost(duel.a, magnified.cardId)} · {magnified.sourceModelId === 'program' ? 'Programa' : origin(magnified.source)}</small>
                 {cardDef(magnified.cardId).text}
               </div>
               {Object.keys(damage).length > 0 && (
