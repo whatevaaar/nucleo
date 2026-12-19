@@ -151,7 +151,7 @@ export function FighterPanel({
               {p.disabledTtl ? ' ⌁' : ''}
               {p.shield ? ' +' + p.shield : ''}
             </span>
-            {!!incoming[k] && <b title="Integridad que perderás al pasar sin reaccionar">↓{incoming[k]}</b>}
+            {!!incoming[k] && <b title="Integridad que perderás al pasar sin reaccionar">{(incoming[k] ?? 0) >= (next ?? p).hp ? "!" : "↓"}{incoming[k]}</b>}
             <span
               className="hp"
               style={{

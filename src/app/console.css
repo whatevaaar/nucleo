@@ -1730,7 +1730,6 @@
   box-shadow: inset 3px 0 #ff6379;
 }
 .console .part[data-critical=true] b { color: #fff3cb; }
-.console .part[data-critical=true] b::before { content: '!'; }
 @media (prefers-reduced-motion: no-preference) {
   .console .part[data-critical=true] b { animation: warn-break 1.2s steps(2) infinite alternate; }
 }
