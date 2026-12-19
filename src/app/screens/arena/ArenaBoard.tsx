@@ -128,6 +128,7 @@ export function FighterPanel({
         return (
           <button
             key={k}
+            data-slot={k} data-side={side} data-threat={!!incoming[k]}
             aria-disabled={!legal}
             tabIndex={legal ? 0 : -1}
             onDragOver={(e) => e.preventDefault()}
