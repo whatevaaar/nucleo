@@ -22,6 +22,39 @@ async function dragPulse(page) {
   await session.detach();
 }
 
+async function checkInspection(page, fits, width, height) {
+  const core = page.locator('.backups button').first();
+  await core.dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await page.locator('.lens > b').waitFor();
+  await fits('.lens');
+  const lens = await page.locator('.lens').boundingBox();
+  const hand = await page.locator('.rack').boundingBox();
+  assert.ok(lens.y + lens.height <= hand.y + 1, 'La ficha tapa la mano');
+  assert.ok(lens.width * lens.height < width * height * 0.30, 'Ficha demasiado grande');
+  assert.match(await page.locator('.lens > b').innerText(), /Cabeza/);
+  await core.dispatchEvent('pointerup', { pointerType: 'touch' });
+  assert.equal(await page.locator('.lens,.brief').count(), 0);
+}
+
+async function checkExit(page, click, fits, width, height) {
+  await click('Salir');
+  const dialog = page.locator('dialog.quit:modal');
+  await dialog.waitFor();
+  await fits('.quit');
+  const box = await dialog.boundingBox();
+  assert.ok(Math.abs(box.x * 2 + box.width - width) < 3);
+  assert.ok(Math.abs(box.y * 2 + box.height - height) < 3);
+  for (const button of await dialog.getByRole('button').all()) {
+    const rect = await button.boundingBox();
+    assert.ok(rect.height >= 44 && rect.x >= 0 && rect.x + rect.width <= width);
+  }
+  await click('Seguir');
+  assert.equal(await dialog.count(), 0);
+  await click('Salir');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--disable-gpu'],
@@ -65,7 +98,13 @@ try {
     await click('Escuchar su recuerdo');
     await click('Elegir a Oso');
     await click(/^Es /);
+    await fits('.pet');
+    const tapStyle = await p.locator('.pet').evaluate(el => getComputedStyle(el).webkitTapHighlightColor);
+    assert.equal(tapStyle, 'rgba(0, 0, 0, 0)');
     await click('Arena');
+    await p.locator('.tray').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await fits('.tray .exit');
+    await p.locator('.tray').evaluate(el => { el.scrollTop = 0; });
     await click('Mazos ·');
     await fits('dialog.binder');
     await click('Ver Inyección');
@@ -99,6 +138,8 @@ try {
     await p.locator('.binder .deck-tools button').first().click();
     await click('Chatarra');
     await fits('.arena-controls button');
+    await checkExit(p, click, fits, width, height);
+    await checkInspection(p, fits, width, height);
     await fits('.drawn button:last-child');
     await fits('.backups button:last-child');
     if (width === 390) {

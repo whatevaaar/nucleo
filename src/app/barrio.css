@@ -121,6 +121,20 @@
   width: max-content;
   max-width: 90%;
 }
+.home .scene :is(.pet, .toy, .musicBox) {
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.home .scene .pet:is(:active, :focus) {
+  background: transparent;
+  box-shadow: none;
+}
+.home .scene .pet:focus-visible {
+  outline: 2px dashed var(--gold);
+  outline-offset: 3px;
+}
 .pet {
   top: 9%;
   left: 28%;
@@ -196,9 +210,12 @@
   font-size: 1rem;
 }
 .tray .exit {
-  position: absolute;
-  right: 6px;
-  top: 2px;
+  position: sticky;
+  float: right;
+  z-index: 3;
+  top: 0;
+  margin: 0 0 -44px;
+  width: 44px;
 }
 .rival {
   display: block;
@@ -312,8 +329,7 @@
 .round {
   text-align: center;
 }
-.round button,
-.quit button {
+.round button {
   display: block;
   margin: 6px auto 0;
   background: none;
@@ -321,13 +337,6 @@
   border: 1px solid #bf95b8;
   border-radius: 5px;
   padding: 0.3em 1em;
-}
-.quit {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: 30%;
-  transform: translateX(-50%);
 }
 .match .intention-banner {
   width: fit-content;
