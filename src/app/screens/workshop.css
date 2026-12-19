@@ -1,0 +1,64 @@
+.barrio.taller { align-items: start; grid-template-columns: minmax(0,1fr); }
+.bench-head, .part-tabs { display: flex; align-items: center; gap: 4px; }
+.bench-head { justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; }
+.bench-head h2 { margin: 0; overflow-wrap: anywhere; }
+.barrio .taller-grid { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 12px; }
+.bench-stage {
+  background: #16132c url(/taller.png) center/cover;
+  image-rendering: pixelated;
+  border: 2px solid var(--line);
+}
+.part-map {
+  position: relative;
+  width: min(100%, 37svh);
+  aspect-ratio: 64/60;
+  margin: auto;
+}
+.barrio .part-map .riko { background: transparent; height: 100%; max-height: none; }
+.part-map button {
+  position: absolute;
+  translate: -50% -50%;
+  width: 27%;
+  height: 25%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  left: 50%;
+  top: 50%;
+}
+.part-map button[data-slot=head] { top: 22%; }
+.part-map button[data-slot=legs] { top: 78%; width: 46%; }
+.part-map button[data-slot=leftArm] { left: 80%; height: 39%; }
+.part-map button[data-slot=rightArm] { left: 20%; height: 39%; }
+.part-map button:is(:hover,[aria-pressed=true]) { outline: 2px dashed var(--gold); }
+.part-tabs { margin-block: 6px; }
+.part-tabs button, .undo-piece {
+  color: var(--paper);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font: 12px/1.15 var(--display);
+  padding: 3px;
+  min-height: 44px;
+}
+.part-tabs button { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.part-tabs button[aria-pressed=true] { color: var(--night); background: var(--gold); }
+.barrio .taller-slots { min-width: 0; }
+.barrio .taller-card .slot-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(135px,100%),1fr)); overflow: visible; }
+.taller-card .slot-opt { overflow-wrap: anywhere; }
+.taller-card .slot-head { align-items: center; }
+.undo-piece { padding-inline: 10px; }
+.comparison { display: flex; gap: 8px; margin-bottom: 10px; font: 13px/1.35 var(--display); }
+.comparison > div { flex: 1; min-width: 0; background: var(--night); padding: 7px; overflow-wrap: anywhere; }
+.comparison :is(strong,small) { display: block; }
+.comparison small { color: var(--muted); }
+.comparison div:last-child strong { color: var(--ice); }
+.comparison p { margin: 4px 0 0; color: var(--gold); }
+.bench-info { margin-top: 10px; }
+@media (max-width: 740px) {
+  .barrio .taller-grid { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .part-map { width: min(100%, clamp(176px, 26svh, 245px)); }
+  .barrio .taller-card .slot-options { grid-template-columns: 1fr 1fr; }
+  .taller-card .slot-opt .px-part { width: 38px; }
+  .barrio .taller-card .slot-opt { grid-template-columns: 37px minmax(0,1fr); }
+  .taller-card .bench-head h2 { font-size: 16px; }
+}
