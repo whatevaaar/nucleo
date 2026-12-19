@@ -90,6 +90,11 @@ export function ActionArt({ id }: { id: string }) {
     />
   );
 }
+const shortTitle: Record<string, string> = {
+  liquida: 'Refrig. líquida',
+  interferencia: 'Interf.',
+};
+
 export function Cartridge({
   id,
   cost,
@@ -120,7 +125,14 @@ export function Cartridge({
         )}
         {signal && <b className="from-signal">Señal</b>}
       </span>
-      <strong className="title">{d.name}</strong>
+      <strong className="title">
+        {shortTitle[id] ? (
+          <>
+            <span className="full-name">{d.name}</span>
+            <span className="short-name" aria-hidden="true">{shortTitle[id]}</span>
+          </>
+        ) : d.name}
+      </strong>
       <span className="readout">
         <b>{main}</b>
         <small>{sub || (d.exhaust ? 'Exiliar' : category(id))}</small>

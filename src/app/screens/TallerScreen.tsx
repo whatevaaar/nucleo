@@ -155,7 +155,7 @@ export function TallerScreen() {
         <div className="taller-preview">
           <div className="bench-stage">
             <div className="part-map" role="group" aria-label="Seleccionar pieza en el robot">
-              <Riko happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} focusSlot={slot} />
+              <Riko key={SLOTS.map(k => selected[k]).join('|')} happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} focusSlot={slot} />
               {SLOTS.map(k => (
                 <button key={k} data-slot={k} aria-label={'Ver ' + SLOT_LABEL[k]}
                   aria-pressed={k === slot} onClick={() => setSlot(k)} />
@@ -248,11 +248,12 @@ export function TallerScreen() {
           </details>
       </div>
 
-      <div className="taller-actions">
+      <div className="taller-actions" data-dirty={!isSaved}>
         {!isSaved && <button className="undo-piece" onClick={() =>
           document.querySelector('.kit-report')?.scrollIntoView({block:'start'})}>Ver impacto</button>}
-        <button type="button" className="btn btn--primary" disabled={isSaved} onClick={equip}>
-          {isSaved ? '✓ Armado guardado' : 'Equipar · ' + active.name}
+        <button type="button" className="btn btn--primary"
+          aria-label={isSaved ? undefined : 'Equipar · ' + active.name} disabled={isSaved} onClick={equip}>
+          {isSaved ? '✓ Armado guardado' : <>Equipar<span> · {active.name}</span></>}
         </button>
         {isSaved && savedPulse && (
           <span className="workshop-saved" role="status">
@@ -260,7 +261,7 @@ export function TallerScreen() {
           </span>
         )}
         <button type="button" className="btn" onClick={() => actions.navigate(state.fromLeague ? 'liga' : 'crianza')}>
-          {isSaved ? (state.fromLeague ? 'Volver a la liga' : 'Volver al banco') : 'Descartar cambios'}
+          {isSaved ? (state.fromLeague ? 'Volver a la liga' : 'Volver al banco') : <>Descartar<span> cambios</span></>}
         </button>
       </div>
     </section>

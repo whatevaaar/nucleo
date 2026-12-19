@@ -116,6 +116,12 @@ try {
     await filters.first().click();
     await click('Ver Inyección');
     await fits('.magnify .cart');
+    if (width === 390) {
+      await p.keyboard.press('Escape');
+      await p.locator('.magnify').waitFor({state:'hidden'});
+      await fits('dialog.binder');
+      await click('Ver Inyección');
+    }
     await checkTypography(p);
     if (width === 1366) {
       const unique = await p.locator('.magnify .scene-art').evaluate(async (el) => {
@@ -147,6 +153,13 @@ try {
     await fits('.arena-controls button');
     await checkExit(p, click, fits, width, height);
     await checkInspection(p, fits, width, height);
+    if (width === 1366) {
+      await p.locator('.backups button').first().focus();
+      await p.keyboard.down('i');
+      await fits('.lens');
+      await p.keyboard.up('i');
+      assert.equal(await p.locator('.lens,.brief').count(), 0);
+    }
     await fits('.drawn button:last-child');
     await fits('.backups button:last-child');
     if (width === 390) {
