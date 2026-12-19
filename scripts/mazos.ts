@@ -34,8 +34,9 @@ for(const f of frames) {
 }
 const league = [opponent(opening),opponent({...opening,wins:1}),
   opponent({...opening,wins:2,adaptation:'head'}),opponent({...opening,wins:2,adaptation:'arms'})];
-const compare = !!process.env.FRAMES;
-for(const [kit,models] of Object.entries(compare ? kits : {Base: STARTER_PLAYER}))
+const counter = !!process.env.COUNTER;
+const compare = !!process.env.FRAMES || counter;
+for(const [kit,models] of Object.entries(process.env.FRAMES ? kits : {Base: STARTER_PLAYER}))
 for (const build of compare ? starters : builds) {
   // Variante experimental sin alterar el catálogo ni las partidas guardadas.
   const trial = compare && process.env.EIGHT === '1';
@@ -74,9 +75,12 @@ for (const build of compare ? starters : builds) {
                 def.cost === 2 &&
                 !a.overheatedThisRound;
               if (!free && !canPlayCard(s, c.uid).ok) return [];
+              const arm = s.b.pieces.leftArm;
+              const flank = counter && r.id === 'liga-final' && r.pattern.id === 'puno'
+                && arm.hp === arm.maxHp;
               const target = def.selfTarget
                 ? legalTargets(s, c.uid)[0]
-                : (guardSource(s) ?? 'head');
+                : (flank ? 'leftArm' : guardSource(s) ?? 'head');
               const next = applyInput(s, {
                 kind: free ? 'overclock' : 'play',
                 side: 'a',

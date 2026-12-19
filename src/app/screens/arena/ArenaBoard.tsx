@@ -1,3 +1,4 @@
+import { activeTactic } from '../../../duelo/tactics';
 import { ActionArt } from '../../Cartridge';
 import type { Slot } from '../../../shared';
 import { useRef, useLayoutEffect } from 'react';
@@ -194,11 +195,13 @@ export function IntentionBanner({
       </div>
     );
   }
+  const bonus = activeTactic(duel);
   if (!intention || intention.steps.length === 0) {
-    return <div className="intention-banner intention-banner--calm">El rival no prepara nada.</div>;
+    return <div className="intention-banner intention-banner--calm">{bonus?.text ?? 'El rival no prepara nada.'}</div>;
   }
   return (
     <div className="plans">
+      {bonus && <span className="tactic">{bonus.text}</span>}
       {intention.steps.map((s, i) => (
         <span key={i} title={origin(s.source)}>
           <ActionArt id={s.cardId} />

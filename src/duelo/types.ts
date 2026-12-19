@@ -254,6 +254,7 @@ export type DuelPhase =
 export type DuelEventType =
   | 'signal'
   | 'guard'
+  | 'tactic'
   | 'round_start'
   | 'upkeep'
   | 'intent_committed'
