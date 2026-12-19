@@ -1,5 +1,6 @@
+import { playTones } from '../synth';
 import { KitReport } from './KitReport';
-import { profile } from './kit';
+import { profile, tradeoffs } from './kit';
 import { CORE_CARDS } from '../../duelo';
 import './workshop.css';
 import { benchLine } from '../battleMemory';
@@ -71,6 +72,8 @@ export function TallerScreen() {
 
   // Selección por slot (ids de modelo); arranca del armado guardado.
   const [selected, setSelected] = useState<Record<Slot, string> | null>(null);
+  const [removed, remove] = useState<PieceModel>();
+  const [report, showReport] = useState(false);
   const [slot, setSlot] = useState<Slot>('rightArm');
   const [savedPulse, setSavedPulse] = useState(false);
 
@@ -80,6 +83,7 @@ export function TallerScreen() {
     const init = {} as Record<Slot, string>;
     for (const slot of SLOTS) init[slot] = loadout[slot].id;
     setSelected(init);
+    showReport(false);
   }, [save?.loadout]);
 
   const owned = save ? ownedModels(save) : [];
@@ -139,7 +143,25 @@ export function TallerScreen() {
         (deckList.find((d) => d.id === id)?.count ?? 0) - previous.filter((k) => k === id).length,
     }))
     .filter((d) => d.delta);
+  const summary = tradeoffs(before,after);
+  const complete = frames.some(frame=>{
+    const kit = assemble(frame);
+    return SLOTS.every(k=>kit[k]===selected[k]);
+  });
+  function tryKit(kit:Record<Slot,string>) {
+    playTones([[0,1,1,.048,'noise',.045],[.075,190,90,.085,'triangle',.08],[.13,720,860,.045]]);
+    remove(cur.id !== kit[slot] ? cur : undefined);
+    setSavedPulse(false);
+    setSelected(kit);
+    showReport(false);
+  }
+  function openSlot(key:Slot) {
+    remove(undefined);
+    setSlot(key);
+    showReport(false);
+  }
   const equip = () => {
+    showReport(false);
     actions.setLoadout({ ...selected });
     setSavedPulse(true);
   };
@@ -156,37 +178,48 @@ export function TallerScreen() {
           <div className="bench-stage">
             <div className="part-map" role="group" aria-label="Seleccionar pieza en el robot">
               <Riko key={SLOTS.map(k => selected[k]).join('|')} happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} focusSlot={slot} />
+              {removed && <span key={removed.id} className="unplug" aria-hidden="true" onAnimationEnd={()=>remove(undefined)}>
+                <PixelArt kind="part" id={removed.id}/>
+              </span>}
               {SLOTS.map(k => (
                 <button key={k} data-slot={k} aria-label={'Ver ' + SLOT_LABEL[k]}
-                  aria-pressed={k === slot} onClick={() => setSlot(k)} />
+                  aria-pressed={k === slot} onClick={() => openSlot(k)} />
               ))}
             </div>
           </div>
           <div className="part-tabs" role="group" aria-label="Inventario por pieza">
             {SLOTS.map(k => (
-              <button key={k} aria-pressed={k === slot} onClick={() => setSlot(k)}>
+              <button key={k} aria-pressed={k === slot} onClick={() => openSlot(k)}>
                 {SLOT_LABEL[k]}{savedLoadout?.[k].id !== selected[k] && ' *'}
               </button>
             ))}
-          </div>
-          <div className="frames" role="group" aria-label="Probar chasis">
-            {frames.map(frame => {
-              const kit = assemble(frame);
-              return <button key={frame} type="button"
-                aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
-                onClick={() => {setSelected(kit); setSavedPulse(false);}}>
-                <PixelArt kind="part" id={kit.head} />{frame}
-              </button>;
-            })}
           </div>
           {affection && <div className="deck-signal" role="status">{affection}</div>}
         </div>
 
         <div className="taller-slots">
+          {report ? (
+            <KitReport before={before} after={after} changes={changes}
+            signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Jugar')} />
+          ) : <>
+          <details className="kits" open={complete || undefined}>
+            <summary>Probar chasis completo · 5 piezas</summary>
+          <div className="frames" role="group" aria-label="Probar chasis">
+            {frames.map(frame => {
+              const kit = assemble(frame);
+              return <button key={frame} type="button"
+                aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
+                onClick={() => tryKit(kit)}>
+                <PixelArt kind="part" id={kit.head} />{frame}
+              </button>;
+            })}
+          </div>
+
+          </details>
           <div className="slot-block">
             <div className="slot-head">
               <span className="slot-name">{SLOT_LABEL[slot]}</span>
-              {comparing && <button className="undo-piece" onClick={() => setSelected({...selected, [slot]:original.id})}>
+              {comparing && <button className="undo-piece" onClick={() => tryKit({...selected, [slot]:original.id})}>
                 Restaurar pieza
               </button>}
             </div>
@@ -194,6 +227,7 @@ export function TallerScreen() {
               {comparing && <PieceFacts piece={original} label="Equipada" />}
               <PieceFacts piece={cur} label={comparing ? 'En prueba' : 'Equipada'} />
             </div>
+            {summary.length > 0 && <div className="trade" role="status">{summary.join(' · ')}</div>}
                 <div className="slot-options">
                   {optionsFor(slot).map((m) => (
                     <button
@@ -202,8 +236,7 @@ export function TallerScreen() {
                       type="button"
                       className={`slot-opt${selected[slot] === m.id ? ' slot-opt--active' : ''}`}
                       onClick={() => {
-                        setSavedPulse(false);
-                        setSelected((p) => (p ? { ...p, [slot]: m.id } : p));
+                        if(selected[slot] !== m.id) tryKit({...selected,[slot]:m.id});
                       }}
                     >
                       <PixelArt kind="part" id={m.id} />
@@ -219,11 +252,10 @@ export function TallerScreen() {
                   ))}
                 </div>
           </div>
+          </>}
         </div>
       </div>
       <div className="bench-info">
-          <KitReport before={before} after={after} changes={changes}
-            signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Jugar')} />
           {save && <Plans save={save}/>}
           <details className="deck-preview">
             <summary className="deck-title">Cartas por origen · {active.name}</summary>
@@ -249,8 +281,10 @@ export function TallerScreen() {
       </div>
 
       <div className="taller-actions" data-dirty={!isSaved}>
-        {!isSaved && <button className="undo-piece" onClick={() =>
-          document.querySelector('.kit-report')?.scrollIntoView({block:'start'})}>Ver impacto</button>}
+        <button className="undo-piece" aria-pressed={report} onClick={() => {
+          showReport(!report);
+          window.scrollTo(0,0);
+        }}>{report ? 'Ver piezas' : isSaved ? 'Ver mazo' : 'Ver impacto'}</button>
         <button type="button" className="btn btn--primary"
           aria-label={isSaved ? undefined : 'Equipar · ' + active.name} disabled={isSaved} onClick={equip}>
           {isSaved ? '✓ Armado guardado' : <>Equipar<span> · {active.name}</span></>}
@@ -260,7 +294,10 @@ export function TallerScreen() {
             {expression(nucleo.medal, 'joy')} Listo para pelear.
           </span>
         )}
-        <button type="button" className="btn" onClick={() => actions.navigate(state.fromLeague ? 'liga' : 'crianza')}>
+        <button type="button" className="btn" onClick={() => {
+          if (isSaved || !savedLoadout) actions.navigate(state.fromLeague ? 'liga' : 'crianza');
+          else tryKit(Object.fromEntries(SLOTS.map(k=>[k,savedLoadout[k].id])) as Record<Slot,string>);
+        }}>
           {isSaved ? (state.fromLeague ? 'Volver a la liga' : 'Volver al banco') : <>Descartar<span> cambios</span></>}
         </button>
       </div>

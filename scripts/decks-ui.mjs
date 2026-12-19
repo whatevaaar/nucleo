@@ -59,12 +59,14 @@ try {
     await p.locator('.program-grid .add:enabled').first().click();
     await shot('mazos');
     await click('Guardar y usar');
+    if (!await p.locator('.kits').evaluate(el=>el.open)) await p.locator('.kits summary').click();
     await click('Felino');
     await click('Equipar · Mi taller');
     await click('Mazos ·');
     const choose = name => p.getByLabel('Cargar mazo').selectOption(name);
     await choose('Fortaleza');
     await click('Actualizar y usar');
+    if (!await p.locator('.kits').evaluate(el=>el.open)) await p.locator('.kits summary').click();
     await click('Tanque');
     await click('Equipar · Fortaleza');
     await p.locator('main[data-saving="false"]').waitFor();

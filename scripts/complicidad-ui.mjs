@@ -49,11 +49,17 @@ try {
     await click('Volver al banco');
     await click('Armar');
     await p.getByText('Martillo hidráulico', { exact: true }).last().click();
-    await p.locator('.deck-delta').waitFor();
+    assert.match(await p.locator('.trade').innerText(),/Pierdes 1 reacción/);
     await click('Ver impacto');
     assert.match(await p.locator('.deck-delta .gain').innerText(), /2× Aplastar/);
     assert.ok(await p.locator('.deck-delta .loss .scene-art').count());
     await p.screenshot({path:'scripts/shots/impacto' + width + '.png'});
+    assert.ok(!await p.locator('.kit-curve').isVisible());
+    await p.locator('.kit-analysis summary').click();
+    await p.locator('.kit-curve').waitFor();
+    await p.locator('.kit-curve').scrollIntoViewIfNeeded();
+    assert.ok(await p.locator('.bench-stage').evaluate(el=>el.getBoundingClientRect().bottom>0));
+    await click('Ver piezas');
     await shot('armado');
     await click('Equipar');
     await click('Volver al banco');

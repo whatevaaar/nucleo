@@ -22,9 +22,19 @@ export function profile(kit: Kit, programs: string[], skill: ReturnType<typeof s
     passives.has('blade-evade-bonus') && ids.has('esquivar') && ids.has('corte') && 'Esquivar · siguiente Corte +5',
     passives.has('scout-mark-bonus') && ids.has('marcar') && 'Primer ataque contra marca +4',
   ].filter((x): x is string => typeof x === 'string');
-  return { curve, heat, cool, calls, combos };
+  return { curve, heat, cool, calls, combos, reactions:deck.filter(c=>c.reaction).length };
 }
 
 export function change(a:number, b:number) {
   return a === b ? String(b) : a + '→' + b;
+}
+
+export function tradeoffs(before:ReturnType<typeof profile>, after:ReturnType<typeof profile>) {
+  const lines:string[]=[];
+  const delta = after.reactions-before.reactions;
+  if(delta) lines.push((delta>0 ? 'Ganas ' : 'Pierdes ')+Math.abs(delta)+(Math.abs(delta)===1?' reacción':' reacciones'));
+  const heavy = after.curve.slice(2).reduce((a,b)=>a+b) - before.curve.slice(2).reduce((a,b)=>a+b);
+  if(heavy) lines.push(Math.abs(heavy)+(heavy>0?' más':' menos')+' de coste 2 o superior');
+  if(after.heat !== before.heat) lines.push(after.heat>before.heat?'Más calor en las cartas':'Menos calor en las cartas');
+  return lines;
 }
