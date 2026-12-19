@@ -15,6 +15,11 @@ function loadout(ids: Record<Slot, string>): Loadout {
   for (const slot of Object.keys(ids) as Slot[]) {
     out[slot] = ids[slot] === 'lanzador' ? LAUNCHER_MODEL : pieceModel(ids[slot]);
   }
+  // Los rivales conservan sus piezas de campaña y las repeticiones previas.
+  if (ids.head === 'visor-guerra') out.head = { ...out.head, maxHp: 62 };
+  if (ids.torso === 'torso-reactor') {
+    out.torso = { ...out.torso, maxHp: 55, passive: 'reactor-store-energy', cards: ['sobrecarga', 'ventilar', 'ventilar'] };
+  }
   return out;
 }
 

@@ -22,6 +22,9 @@ export function inLeague(duel?: DuelState) {
   return !!duel && ids.includes(duel.b.botId);
 }
 
+// Remache conserva el refuerzo de la final al cambiar la pieza del taller.
+const reinforced = FANTASMA_GRIS.models.head;
+
 export function opponent(league: League): RivalDef {
   if (league.wins === 0) return {
     ...CHATARRA_NOVATA, id: ids[0], name: 'Remache',
@@ -38,7 +41,7 @@ export function opponent(league: League): RivalDef {
   };
   return {
     ...PUNO_DE_HIERRO, id: ids[2], name: 'Remache',
-    models: { ...PUNO_DE_HIERRO.models, head: pieceModel('visor-guerra'),
+    models: { ...PUNO_DE_HIERRO.models, head: reinforced,
       rightArm: CHATARRA_NOVATA.models.rightArm },
     pattern: { ...PUNO_DE_HIERRO.pattern, prefer: ['misil', 'aplastar', 'perforante'] },
     teaches: 'Fortaleza y visor reforzado. Abre la guardia por la izquierda o marca antes de atacar.',

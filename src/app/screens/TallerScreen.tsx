@@ -1,3 +1,4 @@
+import { activeDeck, library } from '../../duelo/programs';
 import { frames, assemble } from '../../duelo/frames';
 import { ActionArt, expression } from '../Cartridge';
 import { Decks } from '../Decks';
@@ -25,6 +26,11 @@ const SLOT_LABEL: Record<Slot, string> = {
   legs: 'Piernas',
 };
 const PASSIVE_TEXT: Record<string, string> = {
+  'cat-pounce': 'Tras moverte, +4 daño esta ronda',
+  siege: '+5 con este brazo si la cabeza tiene escudo',
+  'mantis-hunt': 'Al consumir una marca roba 1',
+  'shell-salvage': 'Perder brazo da 12 escudo a la cabeza',
+  'thermal-cycle': 'Al cruzar a 70–99 calor, +1 energía (1/ronda)',
   'scout-mark-bonus': 'Primer ataque contra marca +4',
   'warhead-first-strike': '1er ataque de la ronda: +5 calor, +2 daño',
   'fortress-armor': 'Armadura propia 3',
@@ -56,12 +62,12 @@ export function TallerScreen() {
   const [savedPulse, setSavedPulse] = useState(false);
 
   useEffect(() => {
-    if (!save || selected) return;
+    if (!save) return;
     const loadout = playerLoadout(save);
     const init = {} as Record<Slot, string>;
     for (const slot of SLOTS) init[slot] = loadout[slot].id;
     setSelected(init);
-  }, [save, selected]);
+  }, [save?.loadout]);
 
   const owned = save ? ownedModels(save) : [];
   const optionsFor = (slot: Slot): PieceModel[] =>
@@ -104,6 +110,18 @@ export function TallerScreen() {
   const savedLoadout = save ? playerLoadout(save) : null;
   const isSaved = SLOTS.every((s) => savedLoadout && savedLoadout[s].id === selected[s]);
 
+  const active = activeDeck(library(save?.library));
+  const combo = new Set([...active.cards, ...deckList.map(c => c.id)]);
+  const tips = [
+    models.head.passive === 'cat-pounce' && combo.has('replegarse') && 'Replegarse activa el Radar de lince. Ataca en la misma ronda para sumar 4 de daño.',
+    models.head.passive === 'mantis-hunt' && 'Marca antes de golpear. Ojos compuestos roba una carta al consumir la marca.',
+    models.torso.passive === 'shell-salvage' && (combo.has('despiece')
+      ? 'Despiece voluntario activa Caparazón y da 12 de escudo a la cabeza.'
+      : 'Prueba Despiece voluntario de Chatarrero para activar Caparazón.'),
+    models.torso.passive === 'thermal-cycle' && 'Prueba Inyección al llegar a 40 de calor. El Reactor devuelve 1 de energía al cruzar 70 sin fusión.',
+    [models.leftArm,models.rightArm].some(m => m.passive === 'siege') &&
+      (combo.has('vigia') ? 'Vigía' : 'Guardia sobre la cabeza') + ' activa el Obús. Sus disparos ganan 5 de daño.',
+  ].filter(Boolean);
   const signal = signalFor(nucleo);
   const previous = savedLoadout ? SLOTS.flatMap((s) => savedLoadout[s].cards) : [];
   const changes = [...new Set([...previous, ...deckList.map((d) => d.id)])]
@@ -140,6 +158,9 @@ export function TallerScreen() {
             <div className="deck-title">
               Equipo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
             </div>
+            {tips.length > 0 && <div className="deck-signal" aria-live="polite">
+              <b>{active.name}</b> · {tips.join(' ')}
+            </div>}
             <div className="deck-signal">
               Señal · {styles[signal.focus]}
               {!signal.level ? ' · Aprende el primer ritmo en Jugar' : ''}
@@ -217,7 +238,7 @@ export function TallerScreen() {
           </div>
         )}
         <button type="button" className="btn btn--primary" disabled={isSaved} onClick={equip}>
-          {isSaved ? '✓ Armado guardado' : 'Equipar armado'}
+          {isSaved ? '✓ Armado guardado' : 'Equipar · ' + active.name}
         </button>
         {isSaved && savedPulse && (
           <span className="workshop-saved" role="status">

@@ -108,6 +108,11 @@ export interface CardDef {
 
 /** Pasiva de una pieza (dato inmutable; el motor la lee por `id`). */
 export type PassiveId =
+  | 'cat-pounce'
+  | 'siege'
+  | 'mantis-hunt'
+  | 'shell-salvage'
+  | 'thermal-cycle'
   | 'scout-mark-bonus' // Óptica Scout: primer ataque contra marca +4
   | 'warhead-first-strike' // Visor de guerra: 1er ataque de la ronda +5 calor +2 daño
   | 'fortress-armor' // Fortaleza: armadura propia 3
@@ -198,6 +203,7 @@ export interface Fighter {
   /** Cartas conservadas para la próxima mano (≤2). */
   reserved: CardInstance[];
   // --- Banderas de duelo / ronda ---
+  thermalUsed?: boolean;
   overclockUsed: boolean;
   /** true si el lado cruzó 100 de calor esta ronda (apagado: corta acciones/reacciones). */
   overheatedThisRound: boolean;

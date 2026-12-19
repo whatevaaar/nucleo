@@ -1,8 +1,9 @@
+import type { Slot } from '../shared';
 import type { CardDef, CardEffect } from './types';
 import { rngNext, shuffle } from './rng';
 export const families = ['Overclock', 'Fortaleza', 'Chatarrero'] as const;
 type Family = (typeof families)[number];
-export type Deck = { name: string; cards: string[] };
+export type Deck = { name: string; cards: string[]; loadout?: Record<Slot,string> };
 export type Library = { collection: string[]; decks: Deck[]; active: string };
 export const LIMIT = 5;
 function program(
@@ -155,7 +156,7 @@ export function library(l?: Library): Library {
     l ?? { collection: starters.flatMap((d) => d.cards), decks: starters, active: starters[0].name }
   );
 }
-export function activeDeck(l: Library) {
+export function activeDeck(l: Library): Deck {
   return l.decks.find((d) => d.name === l.active) ?? starters[0];
 }
 export function count(ids: string[], id: string) {
