@@ -49,3 +49,17 @@ it('Remache conserva su paleta en la final y se distingue de Yunque', () => {
   expect(draw('liga-remache')).not.toBe(draw('liga-yunque'));
   expect(draw('liga-yunque')).not.toBe(draw('puno-de-hierro'));
 });
+
+import { frames, assemble, modules } from '../duelo/frames';
+import { plates } from './frameArt';
+it('cada chasis tiene píxeles propios, dentro de la paleta y con armas desmontables', () => {
+  for (const m of modules) expect(plates[m.id]).toMatch(/^[.#bscwyortd\n]+$/);
+  const shapes = frames.map(frame => {
+    const body = assemble(frame);
+    const svg = renderToStaticMarkup(<Riko parts={body} seed={7} name="Sol" damage={['leftArm']} />);
+    expect(svg).not.toContain('data-slot="leftArm"');
+    expect(svg).toContain('data-slot="rightArm"');
+    return svg.replace(/fill="[^"]*"/g,'');
+  });
+  expect(new Set(shapes).size).toBe(4);
+});

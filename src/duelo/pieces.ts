@@ -1,12 +1,14 @@
-// duelo/pieces.ts — Catálogo inicial de 12 piezas (NUCLEO_PLAN §4.4) + lanzador
+import { modules } from "./frames";
+// duelo/pieces.ts — Catálogo modular (NUCLEO_PLAN §4.4) + lanzador
 // rival. DATOS inmutables. HP = integridad de la pieza. Armadura base 0 salvo
 // indicación. Cada fila suma exactamente tres cartas (copias incluidas). Los
 // brazos (kind 'arm') pueden montarse en cualquier lado.
 
 import type { PieceModel, SlotKind } from './types';
 
-/** Catálogo plano de los 12 modelos jugables. */
+/** Catálogo plano de los modelos jugables. */
 export const PIECE_MODELS: readonly PieceModel[] = [
+  ...modules,
   // --- Cabezas ---
   {
     id: 'optica-scout',
