@@ -250,6 +250,10 @@ try {
     if (width === 390) {
       await p.emulateMedia({reducedMotion:'no-preference'});
       const trail = fx.locator('.trail').first();
+      assert.equal(await fx.locator(".hit-frames path").count(),3);
+      assert.equal(await p.locator(".fighter[data-side=player] .riko").evaluate(el => getComputedStyle(el).animationName),"gun-recoil");
+      await p.evaluate(()=>document.getAnimations().filter(a=>a.effect.target.closest(".ring")).forEach(a=>{a.pause(); a.currentTime=285;}));
+      await p.screenshot({path:"scripts/shots/contacto.png"});
       assert.equal(await trail.evaluate(el => getComputedStyle(el).animationName), 'bolt');
       await click('Animaciones rápidas');
       assert.equal(await trail.evaluate(el => getComputedStyle(el).animationDuration), '0.25s');

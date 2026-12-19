@@ -28,6 +28,7 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
   const dealDelay = mixDelay + (shuffle ? .38 : 0);
   return {
     hits, breaks, played, shuffle,
+    breakBeats: breaks.map(e=>Math.max(0,events.slice(0,events.indexOf(e)).filter(x=>x.type==='hit').length-1)),
     draw: drawn.length,
     discarded: buried.length,
     buried: buried.map(c=>c.uid), dealt: drawn.map(c=>c.uid), mixDelay, dealDelay,
