@@ -235,6 +235,13 @@ async function tournament() {
   await p.getByText('¡Campeones invictos!').waitFor();
   await checkTypography(p);
   await p.screenshot({ path: directory + '/copa.png' });
+  await click(/armar/i);
+  await p.locator('.blueprints summary').click();
+  const plans = await p.locator('.blueprints').innerText();
+  assert.match(plans, /Lanzador de Lía\s+✓ Disponible/);
+  assert.match(plans, /Reactor\s+✓ Disponible/);
+  await p.getByText(/su pieza favorita/).first().waitFor();
+  await click('Volver a la liga');
   await click('Nueva temporada');
   await click('Salir');
   await click('Abandonar');
@@ -242,6 +249,7 @@ async function tournament() {
   assert.equal(await p.locator('.league-record span').first().textContent(), '0/3 victorias · 1 derrota');
   await click('Volver al banco');
   await click('Recuerdos');
+  assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
   assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');
   assert.deepEqual(errors, []);
   console.log('Liga completa, recarga y nueva temporada', viewport.width);

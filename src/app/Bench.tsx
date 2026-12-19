@@ -103,11 +103,11 @@ export function Scrapbook({ n }: { n: Nucleo }) {
     <>
       {n.medal && k?.tune && <blockquote>{echo[n.medal]}</blockquote>}
       {favorite && history && <p>★ {PIECE_BY_ID[favorite]?.name} · Su favorita en el taller. La usó en {history.uses[favorite]} duelos.</p>}
-      {close && <p>Quedaban {close.hp} puntos de cabeza cuando vencimos a {close.rival}. {n.name} todavía guarda el tornillo que se soltó aquella tarde.</p>}
+      {close && <p>{close.hp === 1 ? 'Quedaba un punto' : 'Quedaban ' + close.hp + ' puntos'} de cabeza cuando vencimos a {close.rival}. {n.name} todavía guarda el tornillo que se soltó aquella tarde.</p>}
       {arm && <p>Despiece voluntario × {arm.count} · Contra {arm.rival}, {n.name} te entregó {arm.name} antes de soltar el brazo.</p>}
       {history?.comeback && <p>La revancha contra {history.comeback} · Esta vez ganamos. {n.name} pidió repetir el saludo del final.</p>}
       {history && Object.entries(history.rivals).map(([rival,r]) =>
-        <small key={rival}>{rival} · {r.wins} victorias · {r.losses} derrotas<br/></small>)}
+        <small key={rival}>{rival} · {r.wins} {r.wins === 1 ? 'victoria' : 'victorias'} · {r.losses} {r.losses === 1 ? 'derrota' : 'derrotas'}<br/></small>)}
       {k?.battle && (
         <p>
           Contra {k.battle.rival} · {k.battle.assist ?? k.battle.card ?? 'Último duelo'}{' '}
