@@ -20,11 +20,9 @@
 .debris i:nth-child(4) { --dx:-3vw; }
 .card-flight { width:21px; height:30px; left:50%; bottom:4%; border:2px solid #ffcf61;
   background:repeating-linear-gradient(45deg,#25244f 0 4px,#545490 4px 7px); box-shadow:0 0 0 2px #17172e; }
-.recycle { position:absolute; left:42%;top:38%;background:#171533;color:#ffe38f;padding:8px;opacity:0; }
-.recycle i { bottom:100%; }
 .combat-fx .motion { pointer-events:none; }
 @media (prefers-reduced-motion:no-preference) {
-  .combat-fx i,.recycle { animation:scatter calc(.5s * var(--speed)) steps(7) both; }
+  .combat-fx i { animation:scatter calc(.5s * var(--speed)) steps(7) both; }
   .strike i { animation-delay:calc((.04s + var(--beat) * .23s) * var(--speed)); }
   .strike .trail { animation-name:bolt; }
   .strike.slash .trail { animation-name:cut; }
@@ -32,10 +30,6 @@
   .strike .spark { animation-name:flash-hit; }
   .combat-fx .card-flight { animation-name:bury; animation-delay:calc(.045s * var(--beat) * var(--speed)); }
   .combat-fx .burn { animation-name:ashes; }
-  .combat-fx .draw { animation-name:from-pile; }
-  .combat-fx .mix { animation-name:mix; }
-  .recycle { animation-name:label-pulse; animation-duration:calc(.76s * var(--speed)); }
-  .console .drawn .socket { animation-delay:calc(.04s * var(--deal) * var(--speed)); animation-fill-mode:backwards; }
   .console .fighter[data-pose]:not([data-pose=""]) .riko { animation:drive calc(.49s * var(--speed)) steps(6) both; --rise:0px; --advance:12%; }
   .console .fighter[data-pose]:not([data-pose=""])[data-drive=Felino] .riko { --rise:-12%; --advance:25%; }
   .console .fighter[data-pose]:not([data-pose=""])[data-drive=Tanque] .riko { --rise:2%; --advance:5%; }
@@ -67,9 +61,6 @@
 @keyframes scatter { 22%{opacity:1;transform:translateY(-8px)} 55%{opacity:1;transform:translate(calc(var(--dx) / 2),-48px) rotate(90deg)} 100%{opacity:0;transform:translate(var(--dx),54px) rotate(220deg)} }
 @keyframes bury { 0%{opacity:1} 100%{opacity:0;left:39%;bottom:96%;rotate:85deg} }
 @keyframes ashes { 0%{opacity:1} 45%{opacity:1;background:#ff724e} 100%{opacity:0;bottom:48%;clip-path:inset(0 0 100%)} }
-@keyframes from-pile { 0%{left:12%;bottom:91%;rotate:-25deg;opacity:1} 85%{opacity:1} 100%{left:calc(24% + var(--beat) * 12%);opacity:0} }
-@keyframes mix { 0%,85%{opacity:1} 45%{transform:translateX(calc(var(--beat) * 38px - 38px)) rotate(28deg); opacity:1} }
-@keyframes label-pulse { 0%,75%{opacity:1} 100%{opacity:0} }
 .volume { display:flex;align-items:center;gap:8px;max-width:420px;margin:6px auto;padding:4px 8px;color:#ffe395;background:#242044;font:13px var(--display); }
 .volume input { min-width:50px;flex:1;accent-color:#50ead9;height:32px; }
 .volume span { min-width:65px;text-align:right; }
@@ -77,3 +68,8 @@
 @media (prefers-reduced-motion:no-preference) {
   .console .fighter .face.remark { animation:label-pulse 2s both; }
 }
+
+.console .deal-layer { position:fixed; inset:0; z-index:9; pointer-events:none; overflow:hidden; }
+.deal-layer i { position:absolute; bottom:auto; left:calc(50% - 11px); top:calc(50% - 15px); opacity:0; }
+.console:has(.deal-layer) .drawn .socket { animation:none; }
+@keyframes label-pulse { 0%,75%{opacity:1} 100%{opacity:0} }

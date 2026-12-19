@@ -181,6 +181,7 @@ export function KeepBar({
             <button
               key={inst.uid}
               type="button"
+              data-uid={inst.uid}
               className={`chip${kept.includes(inst.uid) ? ' chip--active' : ''}`}
               onClick={() => onToggle(inst.uid)}
             >

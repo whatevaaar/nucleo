@@ -24,3 +24,16 @@ it('detecta reciclaje incluso si se vacía el mazo al robar y hay exilio',()=>{
   next.a.exile = [next.a.hand.shift()!];
   expect(feedback(s,next)).toMatchObject({shuffle:true,draw:1,exiled:1});
 });
+
+it('reparte solo las nuevas y distingue una carta reciclada de una conservada',()=>{
+  const s = duel();
+  s.phase = 'endRound';
+  const next = structuredClone(s);
+  next.a.hand = [s.a.hand[0],s.a.hand[2]];
+  next.a.deck = [];
+  const cue = feedback(s,next,[s.a.hand[0].uid]);
+  expect(cue.shuffle).toBe(true);
+  expect(cue.dealt).toEqual([s.a.hand[2].uid]);
+  expect(cue.buried).not.toContain(s.a.hand[0].uid);
+  expect(cue.dealDelay).toBeGreaterThan(cue.mixDelay);
+});

@@ -28,10 +28,10 @@ export function score(cue:ReturnType<typeof feedback>, before:DuelState, after:D
     tones.push([.24,1,1,.26,'noise',.13],[.28,445,49,.38,'sawtooth']);
     if (cue.breaks.some(e => e.side === 'a')) tones.push([.42,notes[1],notes[0]/2,.25]);
   }
-  if (cue.shuffle) for (let i=0;i<6;i++) tones.push([i*.042,1,1,.04,'noise',.06]);
+  if (cue.shuffle) for (let i=0;i<6;i++) tones.push([cue.mixDelay+i*.055,1,1,.04,'noise',.06]);
   if (cue.discarded) tones.push([0,420,190,.065]);
   if (cue.exiled) tones.push([.06,860,55,.2,'triangle']);
-  for (let i=0;i<Math.min(cue.draw,5);i++) tones.push([.075+i*.046,535+i*80,700+i*80,.05,'square',.026]);
+  for (let i=0;i<cue.draw;i++) tones.push([cue.dealDelay+.205+i*.055,535+i*80,700+i*80,.05,'square',.026]);
   if (before.a.heat < 90 && after.a.heat >= 90) tones.push([.3,880,880,.11],[.47,880,880,.11]);
   if (after.phase === 'finished') notes.forEach((hz,i) => {
     const pitch = after.winner === 'a' ? hz * 2 : hz / 2;

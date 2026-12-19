@@ -1,3 +1,4 @@
+import { CardMotion, captureHand } from './arena/CardMotion';
 import { arenaLine } from '../battleMemory';
 import { score } from './arena/sounds';
 import { Volume } from '../Volume';
@@ -46,7 +47,7 @@ export function ArenaScreen() {
   const [boost, setBoost] = useState(false);
   const [inspect, look] = useState('');
   const [magnified, enlarge] = useState<CardInstance | null>(null);
-  const [motion, animate] = useState<{n:number;cue?:Sequence}>({ n: 0 });
+  const [motion, animate] = useState<{n:number;cue?:Sequence;previous?:ReturnType<typeof captureHand>;fast?:boolean}>({ n: 0 });
   const dragged = useRef('');
   const quit = useRef<HTMLDialogElement>(null);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -109,9 +110,10 @@ export function ArenaScreen() {
   const dispatch = (input: DuelInput) => {
 
     const next = input === previewInput && preview ? preview.after : applyInput(duel, input);
-    const cue = feedback(duel,next);
+    const cue = feedback(duel,next,input.kind === 'keep' ? input.uids : []);
+    const previous = captureHand();
     playTones(score(cue,duel,next,nucleo.medal ?? 'Oso'),fast ? .5 : 1);
-    animate(m => ({n:m.n+1,cue}));
+    animate(m => ({n:m.n+1,cue,previous,fast}));
     setBoost(false);
     look('');
     enlarge(null);
@@ -170,6 +172,7 @@ export function ArenaScreen() {
   return (
     <section className={'screen arena console' + (fast ? ' fast' : '')}>
       {selectedTarget && selectedCard && <AimLine key={selectedCard.uid + selectedTarget} />}
+      {cue && motion.previous && <CardMotion cue={cue} previous={motion.previous} fast={!!motion.fast}/>}
       <div className="rail">
         <button
           onClick={() => speed(!fast)}
@@ -181,7 +184,7 @@ export function ArenaScreen() {
         </button>
         <details className="piles">
           <summary>
-            Robo {duel.a.deck.length} · Cementerio {duel.a.discard.length} · Exilio{' '}
+            <span className="draw-pile">Robo {duel.a.deck.length}</span> · <span className="grave">Cementerio {duel.a.discard.length}</span> · Exilio{' '}
             {duel.a.exile?.length ?? 0} ▾
           </summary>
           <Volume />

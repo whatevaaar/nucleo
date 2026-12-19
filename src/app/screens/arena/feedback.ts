@@ -9,7 +9,7 @@ export function actionKind(id = '') {
   return 'shot';
 }
 
-export function feedback(before: DuelState, after: DuelState) {
+export function feedback(before: DuelState, after: DuelState, kept:string[] = []) {
   const events = after.log.slice(before.log.length);
   const hits = events.filter(e => e.type === 'hit');
   const breaks = events.filter(e => e.type === 'piece_broken');
@@ -18,13 +18,19 @@ export function feedback(before: DuelState, after: DuelState) {
   const next = after.a;
   const hand = new Set(old.hand.map(c => c.uid));
   const discard = new Set(old.discard.map(c => c.uid));
-  const drawn = next.hand.filter(c => !hand.has(c.uid));
+  const reserved = new Set(kept);
+  const closing = before.phase === 'endRound';
+  const drawn = next.hand.filter(c => closing ? !reserved.has(c.uid) : !hand.has(c.uid));
   const shuffle = [...next.deck,...drawn].some(c => discard.has(c.uid)) ||
-    (before.phase === 'endRound' && next.deck.some(c => hand.has(c.uid)));
+    (closing && [...next.deck,...drawn].some(c => hand.has(c.uid)));
+  const buried = closing ? old.hand.filter(c => !reserved.has(c.uid)) : next.discard.filter(c => hand.has(c.uid));
+  const mixDelay = buried.length ? .18 : 0;
+  const dealDelay = mixDelay + (shuffle ? .38 : 0);
   return {
     hits, breaks, played, shuffle,
     draw: drawn.length,
-    discarded: next.discard.filter(c => hand.has(c.uid)).length,
+    discarded: buried.length,
+    buried: buried.map(c=>c.uid), dealt: drawn.map(c=>c.uid), mixDelay, dealDelay,
     exiled: (next.exile?.length ?? 0) - (old.exile?.length ?? 0),
   };
 }
