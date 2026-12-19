@@ -88,7 +88,16 @@ export function Hand({
                   onPointerEnter={e => { inspect.hover(e,c); onInspect(d.id); }}
                   onPointerLeave={e => { if(e.pointerType === 'mouse') inspect.reset(); onInspect(''); }}
                   onFocus={() => onInspect(d.id)}
-                  onBlur={() => onInspect('')}
+                  aria-keyshortcuts="i"
+                  onKeyDown={event => {
+                    if (event.key === 'i' && !event.repeat) {
+                      inspect.reset();
+                      enlarge(c);
+                    }
+                    if (event.key === 'Escape') inspect.reset();
+                  }}
+                  onKeyUp={event => { if (event.key === 'i') inspect.reset(); }}
+                  onBlur={() => { inspect.reset(); onInspect(''); }}
                   onClick={(e) => {
                     if (!inspect.consumed.current || e.detail === 0) { inspect.reset(); onSelect(c.uid); }
                   }}

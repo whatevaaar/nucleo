@@ -184,7 +184,7 @@ export function ArenaScreen() {
             {duel.a.exile?.length ?? 0} ▾
           </summary>
           <Volume />
-          ↓ indica el daño que recibirás si pasas sin reaccionar. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
+          Mantén I sobre una carta enfocada para inspeccionarla. ↓ indica el daño si pasas sin reaccionar. ! indica rotura. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
           {[
             ['Robo (sin orden)', duel.a.deck],
             ['Cementerio', duel.a.discard],
@@ -378,7 +378,7 @@ export function ArenaScreen() {
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
-                : 'Toca para elegir · Mantén para ver detalles' + (overclockReady ? ' · Overclock disponible' : '')}
+                : 'Toca para elegir · Mantén para ver' + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
           )}
         </div>

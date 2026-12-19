@@ -58,7 +58,13 @@ export function Decks() {
       >
         Mazos · {active.name} ▸
       </button>
-      <dialog className="deck-book binder" aria-label="Mis mazos" ref={dialog}>
+      <dialog className="deck-book binder" aria-label="Mis mazos" ref={dialog}
+        onCancel={event => {
+          if (detail) {
+            event.preventDefault();
+            zoom('');
+          }
+        }}>
         <div className="deck-tools">
           <button onClick={() => dialog.current?.close()}>Cerrar ×</button>
           <strong>Mis mazos</strong>

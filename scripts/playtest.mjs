@@ -66,6 +66,13 @@ async function test(seed, lose) {
     const hammer = p.locator('.slot-opt').filter({hasText:'Martillo hidráulico'});
     await hammer.click();
     assert.equal(await p.locator('.comparison strong').count(), 2);
+    for (const width of [320, 360, 390]) {
+      await p.setViewportSize({width, height: 740});
+      const actions = await p.locator('.taller-actions button').evaluateAll(buttons =>
+        buttons.map(b => b.getBoundingClientRect().top));
+      assert.ok(Math.max(...actions) - Math.min(...actions) < 3, 'Acciones del taller en dos filas');
+      await shot('prueba-' + width);
+    }
     await click('Restaurar pieza');
     assert.equal(await p.locator('.comparison strong').count(), 1);
     assert.ok(await p.locator('.taller-actions .btn--primary').isDisabled());

@@ -91,3 +91,41 @@
   .swap-card { flex-direction: column; align-items: start; }
   .kit-curve { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.barrio .bench-head .deck-open {
+  color: var(--paper);
+  background: var(--panel);
+  border: 2px solid var(--line);
+  font-size: 14px;
+  min-height: 44px;
+}
+.barrio .bench-head .deck-open:hover { border-color: var(--ice); }
+.barrio .taller-actions button { min-height: 44px; overflow-wrap: anywhere; }
+.barrio .taller-actions .btn--primary:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 1;
+}
+.barrio .part-map button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+  .part-map .riko [data-accent=focus] { animation: snap-in .22s steps(4); }
+}
+@keyframes snap-in {
+  from { translate: 0 -3px; opacity: .35; }
+  to { translate: 0 0; opacity: 1; }
+}
+@media (max-width: 640px) {
+  .barrio .taller-actions[data-dirty=true] {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5px;
+  }
+  .barrio .taller-actions[data-dirty=true] button {
+    font-size: clamp(11px, 3vw, 14px);
+    padding-inline: 2px;
+    height: 46px;
+  }
+  .barrio .taller-actions[data-dirty=true] .btn span { display: none; }
+}

@@ -20,15 +20,16 @@ export function AimLine() {
   useLayoutEffect(() => {
     const root = path.current?.closest('.console');
     if (!root) return;
-    const from = root.querySelector('.socket[aria-pressed=true]');
+    const from = root.querySelector('.dock');
     const to = root.querySelector('.spot[aria-pressed=true]');
     if (!from || !to) return;
     const draw = () => {
       const box = root.getBoundingClientRect(),
         a = from.getBoundingClientRect(),
         b = to.getBoundingClientRect();
-      const x = a.left + a.width / 2 - box.left,
-        y = a.top - box.top,
+      const horizontal = a.left >= b.right;
+      const x = a.left + (horizontal ? 0 : a.width / 2) - box.left,
+        y = a.top + (horizontal ? a.height / 2 : 0) - box.top,
         tx = b.left + b.width / 2 - box.left,
         ty = b.top + b.height / 2 - box.top;
       path.current?.setAttribute('d', `M${x} ${y} Q${x} ${ty} ${tx} ${ty}`);
@@ -36,6 +37,7 @@ export function AimLine() {
     const observer = new ResizeObserver(draw);
     observer.observe(root);
     observer.observe(to);
+    observer.observe(from);
     root.addEventListener('scroll', draw, true);
     root.addEventListener('transitionend', draw);
     draw();
