@@ -151,6 +151,9 @@ try {
     await p.locator('.binder .deck-tools button').first().click();
     await click('Chatarra');
     await fits('.arena-controls button');
+    assert.ok(await p.locator('.pass-quiet').isVisible());
+    if (await p.locator('.player [data-critical=true]').count())
+      assert.match(await p.locator('.break-warning').innerText(),/Sin respuesta/);
     await checkExit(p, click, fits, width, height);
     await checkInspection(p, fits, width, height);
     if (width === 1366) {

@@ -31,7 +31,7 @@ import { useGameActions, useGameStore } from '../GameStore';
 import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
-import { ReactionBar, KeepBar, Hand, Reader } from './arena/ArenaCards';
+import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
 import { previewTurn, damageByTarget, incomingDamage } from './arena/preview';
 
 export function ArenaScreen() {
@@ -103,6 +103,7 @@ export function ArenaScreen() {
   const reacting = duel.phase === 'reactionWindow';
   const closing = duel.phase === 'endRound';
   const threat = currentThreat(duel);
+  const hasMove = myTurn && playableHand(duel.a).some(c => !availability(duel,c).off);
   const reactions = reacting ? legalReactions(duel) : [];
 
   const dispatch = (input: DuelInput) => {
@@ -242,7 +243,7 @@ export function ArenaScreen() {
             />
           ))}
         </div>
-        <IntentionBanner duel={forecast ?? duel} threat={threat} />
+        <IntentionBanner duel={forecast ?? duel} threat={threat} incoming={incoming} />
         <div className={alert ? 'ring danger' : 'ring'}>
           {guard && (
             <span className="guard-tip">
@@ -378,6 +379,7 @@ export function ArenaScreen() {
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
+                : !hasMove ? 'Sin jugadas · Pasa para resolver el turno'
                 : 'Toca para elegir · Mantén para ver' + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
           )}
@@ -530,7 +532,7 @@ export function ArenaScreen() {
           {!selectedCard && (
             <button
               type="button"
-              className="btn btn--primary"
+              className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
               onClick={() => dispatch({ kind: 'pass', side: 'a' })}
             >
               Pasar turno ▸
