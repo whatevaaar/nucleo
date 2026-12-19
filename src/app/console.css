@@ -1773,3 +1773,10 @@
 }
 .console .socket:focus-visible .cart { outline: 2px solid var(--ice); }
 .console .socket[aria-pressed=true]:focus-visible .cart { outline-color: var(--gold); }
+
+.cart .short-name { display: none; }
+@container (max-width: 110px) {
+  .drawn .cart .full-name { display: none; }
+  .drawn .cart .short-name { display: block; }
+}
+.barrio .console .drawn .cart { grid-template-columns: minmax(0, 1fr); }

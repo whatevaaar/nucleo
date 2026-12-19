@@ -98,6 +98,10 @@ async function test(seed, lose) {
     await p.setViewportSize({ width, height: 844 });
     await shot('arena' + width);
     const cards = p.locator('.drawn .cart');
+    const clipped = await p.locator('.drawn .title').evaluateAll(titles => titles
+      .filter(t => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 2)
+      .map(t => t.innerText));
+    assert.deepEqual(clipped, [], 'Título recortado a ' + width);
     assert.ok(await cards.count());
     assert.ok(await cards.evaluateAll(nodes => nodes.every(el => {
       const box = el.getBoundingClientRect();
