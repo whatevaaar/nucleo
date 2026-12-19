@@ -1,3 +1,4 @@
+import { Goal } from '../Plans';
 import { Prop } from '../Props';
 import { Radio, Repair, Scrapbook } from '../Bench';
 import { Riko } from '../Riko';
@@ -362,6 +363,7 @@ export function CareScreen() {
                     />
                     {r.name}
                     <small>{r.teaches}</small>
+                    <Goal save={save} rival={r.id}/>
                     <small className="rival-guard">
                       Cobertura en rondas pares · {supportName(r.pattern.id)}
                     </small>

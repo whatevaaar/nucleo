@@ -1,3 +1,4 @@
+import { earned } from '../duelo/blueprints';
 import { modules } from "../duelo/frames";
 import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } from '../duelo/league';
 import { advance, choose } from './ritual';
@@ -278,6 +279,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           arena: { ...arena, signal: signalFor(nucleo) },
           reward: undefined,
           bonusPart: undefined,
+          blueprint: undefined,
           savedAt: action.now,
         },
       };
@@ -377,13 +379,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         : [...l.decks, d];
       return {
         ...state,
-        save: { ...save, loadout: {...kit}, savedAt: action.now, library: { ...l, decks, active: d.name } },
+        save: { ...save, firstChange: changeAt(save,kit), loadout: {...kit}, savedAt: action.now, library: { ...l, decks, active: d.name } },
       };
     }
     case 'claim': {
       if (save.arena?.phase !== 'finished' || save.arena.winner !== 'a' || save.reward)
         return state;
-      const { cards, part } = prizes(save);
+      const { cards, part, plan } = prizes(save);
       if (action.model !== 'skip' && !cards.some((c) => c.id === action.model)) return state;
       const l = library(save.library);
       return {
@@ -393,7 +395,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           savedAt: action.now,
           reward: action.model,
           bonusPart: part,
-          ownedModels: part ? [...ownedModels(save), part] : ownedModels(save),
+          blueprint: plan,
+          ownedModels: [...ownedModels(save), ...[part,plan].filter((id): id is string => !!id)],
           library:
             action.model === 'skip' ? l : { ...l, collection: [...l.collection, action.model] },
         },
@@ -563,6 +566,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const l = library(save.library);
       const next: SaveState = {
         ...save,
+        firstChange: changeAt(save,action.loadout),
         loadout: { ...action.loadout },
         library: { ...l, decks: l.decks.map(d => d.name === l.active
           ? {...d, loadout:{...action.loadout}} : d) },
@@ -671,11 +675,14 @@ export function hatchRemainingMs(nucleo: Nucleo, now: number): number {
 }
 
 export function prizes(save: SaveState) {
-  return loot(
+  const owned = ownedModels(save);
+  const plan = earned(save.arena,owned);
+  const drop = loot(
     save.arena?.seed ?? 0,
-    PIECE_MODELS.filter((m) => !ownedModels(save).includes(m.id)).map((m) => m.id),
+    PIECE_MODELS.filter(m => !owned.includes(m.id) && m.id !== plan && m.id !== 'lanzador-barrio').map((m) => m.id),
     library(save.library).collection,
   );
+  return {...drop,plan};
 }
 
 function validKit(save: SaveState, kit: Record<Slot,string>) {
@@ -688,4 +695,8 @@ export function lockedKit(save: SaveState) {
 }
 export function differentKit(save: SaveState, kit: Record<Slot,string>) {
   return BOT_SLOTS.some(k => kit[k] !== (save.loadout ?? DEFAULT_LOADOUT)[k]);
+}
+
+function changeAt(save:SaveState, kit:Record<Slot,string>) {
+  return save.firstChange ?? (differentKit(save,kit) ? save.matches ?? 0 : undefined);
 }

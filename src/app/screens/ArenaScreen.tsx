@@ -81,7 +81,9 @@ export function ArenaScreen() {
     return previewTurn(duel, previewInput);
   }, [duel, previewInput]);
 
-  const rewardChoices = state.save ? prizes(state.save).cards : [];
+  const rewards = state.save && duel?.winner === 'a' ? prizes(state.save) : undefined;
+  const rewardChoices = rewards?.cards ?? [];
+  const plan = state.save?.blueprint ?? rewards?.plan;
   if (!nucleo) return <p className="screen-note">Sin núcleo todavía.</p>;
   if (nucleo.stage !== 'hatched') {
     return (
@@ -397,6 +399,9 @@ export function ArenaScreen() {
             {duel.winner === 'b' && 'Repara gratis y vuelve a intentarlo.'}
           </p>
 
+          {plan && <p className="plan-tip">
+            {rewardClaimed ? 'Disponible en el taller' : 'Plano ganado'} · {PIECE_MODELS.find(m => m.id === plan)?.name}
+          </p>}
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
             <div className="reward-pick">
               <p className="reward-label">Elige un programa para tu colección</p>

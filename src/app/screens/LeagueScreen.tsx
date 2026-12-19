@@ -1,3 +1,4 @@
+import { Goal } from '../Plans';
 import { opening, opponent, venues, type League } from '../../duelo/league';
 import { supportName } from '../../duelo/guard';
 import { Decks } from '../Decks';
@@ -84,6 +85,7 @@ export function LeagueScreen() {
         ) : (
           <p className="league-note">{rival.teaches} Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
         )}
+        {!final && <Goal save={save} rival={rival.id}/>}
         <div className="league-record">
           <span>{run.wins}/3 victorias · {run.losses} {run.losses === 1 ? 'derrota' : 'derrotas'}</span>
           <span>{final ? record : 'En curso'}</span>

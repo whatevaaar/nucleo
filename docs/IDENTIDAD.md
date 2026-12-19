@@ -9,3 +9,19 @@ Cada etapa se integra con pruebas de regresión y análisis de Sonar en su propi
 5. **Audio.** Sintetizar golpes, cartas, alertas y voz de medalla en Web Audio. Control de volumen persistente y prueba de reanudación en móvil.
 6. **Progresión.** Ofrecer planos de rivales y objetivos concretos para conseguir piezas. Medir tiempo hasta el primer cambio y dificultad de los tres encuentros.
 7. **Personalidad.** Recordar piezas favoritas, sacrificios y revanchas. Mostrar reacciones en el taller y en la arena sin penalizar la estrategia. Probar recuerdos tras recargar.
+
+## Planos del barrio
+
+En Armar, abre Planos del barrio. Gana el encuentro y elige u omite la carta para recibir también el plano. Los planos desbloquean la pieza de inmediato. El lanzador solo se obtiene al ganar la copa. El resto conserva la posibilidad de aparecer como pieza extra.
+
+| Pieza | Objetivo |
+| --- | --- |
+| Reactor | Vencer a Remache en El tianguis |
+| Interceptor | Ganar tras romper un martillo de Yunque o Puño de Hierro |
+| Lanzador de Lía | Ganar la final |
+| Arácnidas | Vencer a Fantasma Gris sin perder las piernas |
+| Lanzallamas | Vencer a Chatarra Novata con 70 a 99 de calor y sin fusión |
+
+El taller anota cuántos duelos se iniciaron antes del primer cambio de equipo registrado. Un cambio antes del primer duelo vale cero. Las partidas anteriores empiezan a registrarlo desde su siguiente cambio.
+
+Con el equipo inicial, las semillas 1 a 50 y los tres mazos, el bot de scripts/mazos.ts ganó 150 de 150 contra Remache, 142 contra Yunque y 102 contra la final blindada. Antes del ajuste ganaba 150 contra Yunque. El segundo rival carga un punto extra de energía en rondas pares solo si ambos martillos funcionan.

@@ -9,6 +9,10 @@ import type { PieceModel, SlotKind } from './types';
 /** Catálogo plano de los modelos jugables. */
 export const PIECE_MODELS: readonly PieceModel[] = [
   ...modules,
+  {
+    id: 'lanzador-barrio', kind:'arm', slot:'rightArm', name:'Lanzador de Lía',
+    maxHp:26, armor:0, passive:null, cards:['misil','marcar','ventilar'],
+  },
   // --- Cabezas ---
   {
     id: 'optica-scout',

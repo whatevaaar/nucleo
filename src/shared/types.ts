@@ -103,6 +103,8 @@ export interface SaveState {
   reward?: string;
   library?: import('../duelo/programs').Library;
   bonusPart?: string;
+  blueprint?: string;
+  firstChange?: number;
   damage?: Slot[];
   memories?: string[];
   rhythms?: number[];

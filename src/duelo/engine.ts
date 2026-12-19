@@ -192,6 +192,11 @@ function beginRound(state: DuelState): void {
   expireAndRecharge(state.a);
   rng = drawTo(state.a, HAND_SIZE, rng);
   expireAndRecharge(state.b);
+  // La pareja de martillos de Yunque se carga en rondas pares.
+  if (state.b.botId === 'liga-yunque' && state.round % 2 === 0 &&
+      [state.b.pieces.leftArm,state.b.pieces.rightArm].every(p => !p.broken && !p.disabledTtl)) {
+    state.b.energy++;
+  }
   rng = drawTo(state.b, HAND_SIZE, rng);
   state.rngState = rng;
 

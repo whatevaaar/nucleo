@@ -92,3 +92,9 @@
 .league-board button:enabled:hover { filter: brightness(1.15) }
 .league-honours { padding: 10px; border: 2px solid var(--gold); background: var(--night) }
 .league-honours b { display: block; color: var(--gold); font: 18px var(--display); text-transform: uppercase }
+.barrio .plan-tip,.blueprints { display:block; font:13px/1.35 var(--display); text-align:left;
+  padding:7px 9px; background:#182c43; border-left:3px solid #64eee4; color:#9affed; margin:6px 0; }
+.blueprints summary { cursor:pointer; padding:4px; color:#ffe496; }
+.blueprints > div { display:flex; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #425369; }
+.blueprints .px-part { flex:none; width:36px; height:36px; }
+.blueprints b { color:#fff1c5; }
