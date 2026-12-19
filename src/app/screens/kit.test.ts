@@ -24,3 +24,9 @@ it('cambiar Hoja por Martillo elimina la cadena de esquiva y suma dos Aplastar',
   expect(change(3, 4)).toBe('3→4');
   expect(change(3, 3)).toBe('3');
 });
+
+it('admite una curva sin costes altos al comparar',()=>{
+  const base=profile(STARTER_PLAYER,[],skill);
+  const light={...base,curve:[3,12]};
+  expect(tradeoffs(light,light)).toEqual([]);
+});
