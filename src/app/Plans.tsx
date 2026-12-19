@@ -21,6 +21,6 @@ export function Plans({save}:{save:SaveState}) {
         {owned.includes(p.model) ? '✓ Disponible para equipar' : p.place+' · '+p.instruction}
       </span>
     </div>)}
-    {save.firstChange !== undefined && <p>Primer cambio de equipo tras {save.firstChange} duelos.</p>}
+    {save.firstChange !== undefined && <p>Primer cambio de equipo · {save.firstChange === 0 ? 'Antes de pelear' : 'Tras ' + save.firstChange + (save.firstChange === 1 ? ' duelo' : ' duelos')}.</p>}
   </details>;
 }

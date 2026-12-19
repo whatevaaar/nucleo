@@ -1,3 +1,4 @@
+import { benchLine } from '../battleMemory';
 import { Plans } from '../Plans';
 import { activeDeck, library } from '../../duelo/programs';
 import { frames, assemble } from '../../duelo/frames';
@@ -111,6 +112,7 @@ export function TallerScreen() {
   const savedLoadout = save ? playerLoadout(save) : null;
   const isSaved = SLOTS.every((s) => savedLoadout && savedLoadout[s].id === selected[s]);
 
+  const affection = benchLine(nucleo,Object.values(selected));
   const active = activeDeck(library(save?.library));
   const combo = new Set([...active.cards, ...deckList.map(c => c.id)]);
   const tips = [
@@ -155,6 +157,7 @@ export function TallerScreen() {
               </button>;
             })}
           </div>
+          {affection && <div className="deck-signal" role="status">{affection}</div>}
           {save && <Plans save={save}/>}
           <div className="deck-preview">
             <div className="deck-title">

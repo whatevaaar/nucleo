@@ -2,6 +2,7 @@ import type { Nucleo, Slot } from '../shared';
 import { initialLife } from './companion';
 
 export type BattleStory = {
+  history?: import('./battleMemory').BattleMemory;
   rival: string;
   won: boolean;
   draw: boolean;
@@ -17,6 +18,7 @@ export interface Keepsakes {
   tune?: number[];
   greetings?: number;
   battle?: BattleStory;
+  battles?: import('./battleMemory').BattleMemory;
   recent?: { kind: Ritual['kind']; at: number };
 }
 function reaction(k: Keepsakes | undefined, now: number) {
@@ -144,6 +146,7 @@ export function voice(n: Nucleo, pose: Act) {
     practice: battle?.assist ?? battle?.card ?? '!!',
     victory: '\\o/',
     repair: '⚙ ?',
+    inspect: life.keepsakes?.battles?.favorite ? '(^.^)' : undefined,
     charge: '▰▰▰',
     nap: 'z Z',
     tired: '▱ …',

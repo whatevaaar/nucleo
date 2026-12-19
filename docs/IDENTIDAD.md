@@ -25,3 +25,9 @@ En Armar, abre Planos del barrio. Gana el encuentro y elige u omite la carta par
 El taller anota cuántos duelos se iniciaron antes del primer cambio de equipo registrado. Un cambio antes del primer duelo vale cero. Las partidas anteriores empiezan a registrarlo desde su siguiente cambio.
 
 Con el equipo inicial, las semillas 1 a 50 y los tres mazos, el bot de scripts/mazos.ts ganó 150 de 150 contra Remache, 142 contra Yunque y 102 contra la final blindada. Antes del ajuste ganaba 150 contra Yunque. El segundo rival carga un punto extra de energía en rondas pares solo si ambos martillos funcionan.
+
+## Lo que recuerda tu compañero
+
+El robot cuenta en cuántos duelos terminados usó cada modelo, incluso como reacción. El primero en alcanzar dos se vuelve favorito. Otro puede sustituirlo si lo supera. Cambia una pieza en Armar para ver su reacción antes de confirmar.
+
+Recuerdos conserva la victoria más ajustada con diez puntos de cabeza o menos, el último brazo entregado con Despiece voluntario, las revanchas y el historial por rival. En Arena la medalla reconoce al rival y las fusiones anteriores. Antes de aprender tu nombre usa gestos. Ninguna preferencia modifica energía, daño, vínculo ni probabilidades.
