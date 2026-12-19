@@ -20,9 +20,7 @@ export function Effects({cue}: {cue:Sequence}) {
       <i/><i/><i/><i/>
     </div>)}
     {cue.played?.cardId && <span className="motion launch"><ActionArt id={cue.played.cardId}/></span>}
-    {cue.shuffle && <span className="recycle">↻ Barajar<Stack count={3} direction="mix"/></span>}
-    <Stack count={cue.discarded} direction="bury"/>
     <Stack count={cue.exiled} direction="burn"/>
-    <Stack count={cue.draw} direction="draw"/>
+
   </div>;
 }

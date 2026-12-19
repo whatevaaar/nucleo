@@ -62,6 +62,9 @@ try {
     await click('Pasar turno');
     while (await p.locator('.reaction-bar').isVisible()) await click('Dejar pasar');
     await click('Cerrar ronda');
+    await p.locator(".deal-layer .card-flight").first().waitFor({state:"attached"});
+    assert.equal(await p.locator(".deal-layer").evaluate(el => getComputedStyle(el).pointerEvents),"none");
+    await p.evaluate(() => Promise.all(document.getAnimations().filter(a=>a.effect.target.closest(".deal-layer, .drawn")).filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{}))));
     await p.locator('.guard-tip').waitFor();
     await shot('guardia');
     if (width === 360)
