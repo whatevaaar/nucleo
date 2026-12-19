@@ -171,8 +171,12 @@ try {
     }
     await click('Pulso básico');
     await fits('.ring .fighter');
+    assert.ok(await p.locator('.aim .riko [data-accent=legal]').count());
     await click('Apuntar a Cabeza');
+    assert.equal(await p.locator('.aim .riko [data-accent=focus]').getAttribute('data-slot'), 'head');
+    assert.match(await p.locator('.preview-list').innerText(), /52→/);
     await fits('.decision .confirm');
+    if ([390,844,1366].includes(width)) await p.screenshot({path: 'scripts/shots/apuntar-' + width + '.png'});
     assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth), "ancho al apuntar "+width);
     assert.ok(await p.locator('.aim-line path').getAttribute('d'));
     assert.ok(

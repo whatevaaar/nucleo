@@ -277,6 +277,8 @@ export function ArenaScreen() {
               )}
               <Riko
                 name={f.name}
+                targets={!!i !== selfTarget ? legal : undefined}
+                focusSlot={!!i !== selfTarget ? selectedTarget : null}
                 seed={i ? 0 : nucleo.seed}
                 enemy={!!i}
                 rivalId={f.botId}
@@ -300,9 +302,7 @@ export function ArenaScreen() {
                     aria-label={'Apuntar a ' + SLOT_LABEL[k]}
                     aria-pressed={k === selectedTarget}
                     onClick={() => setSelectedTarget(k)}
-                  >
-                    {k === selectedTarget ? '◎' : '+'}
-                  </button>
+                  />
                 ))}
             </div>
           ))}
@@ -329,13 +329,18 @@ export function ArenaScreen() {
               <div className="brief">
                 <ActionArt id={selectedCard.cardId} />
                 <div>
-                  <strong>{cardDef(selectedCard.cardId).name}</strong> ·{' '}
-                  {cardDef(selectedCard.cardId).text}
+                  <strong>{cardDef(selectedCard.cardId).name}</strong>
+                  {(!preview || !cardDef(selectedCard.cardId).effect?.damage) && ' · ' + cardDef(selectedCard.cardId).text}
                   {needsTarget && !selectedTarget && (
                     <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.</b>
                   )}
                   {advice && <div className="reaction-advice">{advice}</div>}
-                  {preview && <div className="preview-list">{preview.lines.join(' · ')}</div>}
+                  {preview && (
+                    <div className="preview-list">
+                      {preview.fusion && <strong role="alert">Fusión · Sin reacciones</strong>}
+                      {preview.lines.join(' · ')}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="decision">

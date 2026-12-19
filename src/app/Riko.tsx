@@ -4,6 +4,8 @@ import type { Slot } from '../shared';
 interface Props {
   parts: Record<Slot, string>;
   damage?: readonly Slot[];
+  targets?: readonly Slot[];
+  focusSlot?: Slot | null;
   seed: number;
   enemy?: boolean;
   rivalId?: string;
@@ -41,7 +43,8 @@ function rivalColors(id?: string) {
   return { y: '#9fbaff', o: '#6579d4', r: '#443885', t: '#ff643b' };
 }
 
-export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: Props) {
+export function Riko({ parts, damage = [], targets, focusSlot, seed, enemy, rivalId, happy, name }: Props) {
+  const accent = (slot: Slot) => focusSlot === slot ? 'focus' : targets?.includes(slot) && 'legal';
   const look = chassis(seed);
   const shoulder = enemy ? art.shoulder : look.shoulder;
   const boot = enemy ? art.boot : look.boot;
@@ -129,7 +132,7 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
       {!damage.includes('torso') && parts.torso === 'Mantis-torso' &&
         <>{draw(wing,3,9)}{draw(wing,60,9,true)}</>}
       {!damage.includes('legs') && (
-        <g data-slot="legs">
+        <g data-slot="legs" data-accent={accent('legs')}>
           {draw(
             '....###########\n..##csssssssscc##\n.#wcs#########ssc#\n#css#.........#ss#\n.###...........##',
             21,
@@ -162,13 +165,14 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
         </g>
       )}
       {!damage.includes('leftArm') && (
-        <g data-slot="leftArm">
+        <g data-slot="leftArm" data-accent={accent('leftArm')}>
           {draw(shoulder, 49, 20, true)}
           <g transform="translate(41 0)">
             <g className="joint">{weapon(parts.leftArm)}</g>
           </g>
         </g>
       )}
+      <g data-slot="torso" data-accent={accent('torso')}>
       {draw(
         damage.includes('torso')
           ? '##ss##\n#sbbbs#\n#sbbbs#\n##ss##'
@@ -179,12 +183,13 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
         25,
       )}
       {hull ? draw('..##########\n.#cscccssssc#\n.#sbbbbbbbbc#\n.#cscscscscs#\n..##########',26,21) : draw(enemy ? art.scarf : look.scarf, 12, 20)}
-      <g className="helmet">
+      </g>
+      <g className="helmet" data-slot="head" data-accent={accent('head')}>
         {mask ? draw(mask,23,22-mask.trim().split('\n').length) : draw(helmet.sprite, 23, helmet.y)}
         <g className="eyes">{draw(eye, mask ? 31 : 33, war ? 16 : 15)}</g>
       </g>
       {!damage.includes('rightArm') && (
-        <g data-slot="rightArm">
+        <g data-slot="rightArm" data-accent={accent('rightArm')}>
           {draw('....###\n...#scs#\n..#scs#\n.#scs#\n#sss#\n.###', 11, 29)}
           {draw(shoulder, 14, 22)}
           <g transform="translate(23 0) scale(-1 1)">

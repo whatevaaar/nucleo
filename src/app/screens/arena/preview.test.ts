@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { applyInput, createDuel, fighterSetup, STARTER_PLAYER, DUEL_SLOTS } from '../../../duelo';
-import { incomingDamage } from './preview';
+import { incomingDamage, previewTurn } from './preview';
 
 it('muestra la pérdida real al pasar, respeta defensas y no consume el turno', () => {
   const side = fighterSetup('p', 'n', 'Riel', STARTER_PLAYER);
@@ -17,4 +17,17 @@ it('muestra la pérdida real al pasar, respeta defensas y no consume el turno', 
     duel.a.pieces[k].shield = 200;
   }
   expect(incomingDamage(duel)).toEqual({});
+});
+
+it('avisa de fusión solo si el motor apaga al robot', () => {
+  const side = fighterSetup('p', 'n', 'Riel', STARTER_PLAYER);
+  const duel = createDuel({seed:45, sideA:side, sideB:side});
+  duel.a.heat = 80;
+  const card = duel.a.hand[0];
+  card.cardId = 'inyeccion';
+  const input = {kind:'play', side:'a', uid:card.uid, target:'head'} as const;
+  expect(previewTurn(duel,input).fusion).toBe(true);
+  duel.a.fuse = true;
+  expect(previewTurn(duel,input).fusion).toBe(false);
+  expect(duel.a.heat).toBe(80);
 });

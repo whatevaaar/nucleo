@@ -54,7 +54,7 @@ function pieceChanges(before: DuelPiece, after: DuelPiece, label: string, showMa
   const damage = before.hp - after.hp;
   const shield = after.shield - before.shield;
   const broken = after.broken && !before.broken;
-  if (damage > 0) lines.push(`${slot} de ${label}: −${damage}${broken ? ' (ROTA)' : ''}`);
+  if (damage > 0) lines.push(`${slot} ${label} ${before.hp}→${after.hp}${broken ? ' · ROTA' : ''}`);
   if (shield < 0) lines.push(`Escudo −${-shield} en ${slot}`);
   if (after.disabledTtl > before.disabledTtl) lines.push(slot + ' sin conexión');
   if (shield > 0) lines.push(`Escudo +${shield} en ${slot} de ${label}`);
@@ -77,7 +77,7 @@ function summarize(before: DuelState, after: DuelState) {
   }
   for (const step of before.intention?.steps ?? []) {
     if (!stepInvalid(before, step) && stepInvalid(after, step))
-      lines.push('Cancela ' + cardDef(step.cardId).name);
+      lines.unshift('Cancela ' + cardDef(step.cardId).name);
   }
   for (const event of events)
     if (event.type === 'guard' && event.text) lines.push(event.text);
@@ -85,10 +85,9 @@ function summarize(before: DuelState, after: DuelState) {
     lines.push('Calor rival ' + before.b.heat + ' → ' + after.b.heat);
   if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');
   const dh = after.a.heat - before.a.heat;
-  if (after.a.overheatedThisRound && !before.a.overheatedThisRound)
-    lines.push('Fusión: −12 a la cabeza y pierdes tus reacciones');
-  if (dh !== 0) lines.push(`Tu calor ${dh > 0 ? '+' : ''}${dh} (→ ${after.a.heat})`);
+  const fusion = after.a.overheatedThisRound && !before.a.overheatedThisRound;
+  if (dh !== 0) lines.push(`Calor ${before.a.heat}→${after.a.heat}`);
   const de = after.a.energy - before.a.energy;
   if (de !== 0) lines.push(`Energía ${de > 0 ? '+' : ''}${de}`);
-  return { lines };
+  return { lines, fusion };
 }
