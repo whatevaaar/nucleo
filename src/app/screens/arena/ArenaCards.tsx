@@ -33,7 +33,7 @@ export function Hand({
   const cards = playableHand(duel.a);
   const inspect = useInspection(cards, enlarge, aim);
   return (
-    <div className="rack" onPointerDown={inspect.down} onPointerMove={inspect.move}
+    <div ref={inspect.rack} className="rack" onPointerDown={inspect.down} onPointerMove={inspect.move}
       onPointerUp={inspect.end} onPointerCancel={inspect.end}
       onContextMenu={e => e.preventDefault()}
     >

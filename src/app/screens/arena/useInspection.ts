@@ -10,6 +10,20 @@ export function useInspection(cards: CardInstance[], enlarge: (c: CardInstance |
   const timer = useRef<number | undefined>(undefined);
   const finger = useRef<{x:number; y:number; uid:string; id:number} | null>(null);
   const consumed = useRef(false);
+  const rack = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = rack.current;
+    // A vertical fling can swallow the next tap on Confirmar. Keep horizontal scrolling.
+    function preventFling(event: TouchEvent) {
+      const start = finger.current;
+      if (!start || !event.cancelable || event.touches.length !== 1) return;
+      const {clientX, clientY} = event.touches[0];
+      const distance = Math.abs(clientY - start.y);
+      if (distance >= 8 && distance > Math.abs(clientX - start.x)) event.preventDefault();
+    }
+    node?.addEventListener('touchmove', preventFling, { passive: false });
+    return () => node?.removeEventListener('touchmove', preventFling);
+  }, []);
   useEffect(() => {
     const cancel = () => {
       window.clearTimeout(timer.current);
@@ -62,5 +76,5 @@ export function useInspection(cards: CardInstance[], enlarge: (c: CardInstance |
     reset();
     timer.current = window.setTimeout(() => enlarge(card), 200);
   }
-  return {down,move,end,hover,reset,consumed};
+  return {rack,down,move,end,hover,reset,consumed};
 }

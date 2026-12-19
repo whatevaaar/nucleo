@@ -2,6 +2,26 @@ import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
+async function dragPulse(page) {
+  const session = await page.context().newCDPSession(page);
+  const center = async selector => {
+    const box = await page.locator(selector).first().boundingBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const start = await center('.backups button');
+  const end = await center('.enemy .part');
+  const touch = (type, touchPoints) => session.send('Input.dispatchTouchEvent', {type, touchPoints});
+  await touch('touchStart', [start]);
+  for (let step = 1; step <= 12; step++) {
+    await touch('touchMove', [{
+      x: start.x + (end.x - start.x) * step / 12,
+      y: start.y + (end.y - start.y) * step / 12,
+    }]);
+  }
+  await touch('touchEnd', []);
+  await session.detach();
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--disable-gpu'],
@@ -139,11 +159,13 @@ try {
     assert.equal(await p.locator('.enemy .hp').first().innerText(), '52/52');
     if (width > 900)
       await p.locator('.backups button').first().dragTo(p.locator('.enemy .part').first());
+    else if (width === 390) await dragPulse(p);
     else {
       await click('Pulso básico');
       await p.locator('.enemy .part').first().click();
     }
-    await click('Confirmar');
+    if (width === 390) await p.locator('.confirm').tap();
+    else await click('Confirmar');
     const fx = p.locator('.combat-fx');
     assert.equal(await fx.isVisible(), false);
     if (width === 390) {
