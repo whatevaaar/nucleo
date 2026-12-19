@@ -1633,8 +1633,9 @@
 .console .part[data-slot=head] { font-weight: bold; background-color: #323354; }
 .console .part:not([data-slot=head],[data-threat=true],.target-btn) { color: #c3c7ea; }
 .console .lens { bottom: auto; top: 3%; max-height: 94%; z-index: 30; gap: 6px; }
-.console .lens b { color: #ffe287; }
+.console .lens > b { color: #ffe287; }
 @media (max-height: 540px) {
   .console .lens { grid-template-columns: 26vh 1fr; width: min(94vw,520px); font-size: 12px; }
   .console .lens > span { width: 26vh; grid-row: span 2; }
 }
+.console .drawn:has(:nth-child(6)) .socket { touch-action: pan-x; }
