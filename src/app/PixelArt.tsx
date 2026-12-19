@@ -1,3 +1,4 @@
+import { plates } from './frameArt';
 import { memo } from 'react';
 import * as a from './sprites';
 
@@ -55,6 +56,7 @@ const symbols: Record<string, string> = {
     '.ooo...ooo\noyooo.ooooo\noyooooooooo\nooooooooooo\n.ooooooooo\n..ooooooo\n...ooooo\n....ooo\n.....o',
 };
 const parts: Record<string, string> = {
+  ...plates,
   'optica-scout': a.scout,
   'visor-guerra': a.visor,
   'torso-reactor': a.reactor,

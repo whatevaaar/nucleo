@@ -1,3 +1,4 @@
+import { frames, assemble } from '../../duelo/frames';
 import { ActionArt, expression } from '../Cartridge';
 import { Decks } from '../Decks';
 import { matchesSignal, signalFor, styles } from '../../duelo/signal';
@@ -125,6 +126,16 @@ export function TallerScreen() {
       <div className="taller-grid">
         <div className="taller-preview">
           <Riko happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} />
+          <div className="frames" role="group" aria-label="Probar chasis">
+            {frames.map(frame => {
+              const kit = assemble(frame);
+              return <button key={frame} type="button"
+                aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
+                onClick={() => {setSelected(kit); setSavedPulse(false);}}>
+                <PixelArt kind="part" id={kit.head} />{frame}
+              </button>;
+            })}
+          </div>
           <div className="deck-preview">
             <div className="deck-title">
               Equipo · {deckList.reduce((n, d) => n + d.count, 0)} cartas

@@ -70,3 +70,12 @@ describe('recompensa de victoria (unlockModel)', () => {
     expect(ownedModels(again.save!).filter((m) => m === 'interceptor').length).toBe(1);
   });
 });
+
+it('las partidas anteriores admiten híbridos sin perder los desbloqueos', () => {
+  const state = hydrated();
+  const loadout = {...DEFAULT_LOADOUT,head:'Felino-head',legs:'Tanque-legs',rightArm:'Mantis-arm',torso:'Escarabajo-torso'};
+  const result = gameReducer(state,{type:'setLoadout',loadout,now:T0});
+  expect(result.save?.loadout).toEqual(loadout);
+  expect(ownedModels(result.save!)).toContain('hoja');
+  expect(ownedModels(result.save!)).not.toContain('interceptor');
+});

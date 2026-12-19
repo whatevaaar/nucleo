@@ -921,3 +921,9 @@
     padding: 4px;
   }
 }
+
+.frames { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; margin:4px 0; }
+.barrio .frames button { min-width:0; display:grid; justify-items:center; align-items:center;
+  background:#232443; color:#fff3cd; padding:3px 0; border:2px solid #55557b; font-size:clamp(9px,2.6vw,13px); }
+.barrio .frames button[aria-pressed=true] { border-color:#ffcf6b; background:#3d3657; }
+.barrio .frames .px-part { width:36px; height:36px; }

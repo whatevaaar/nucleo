@@ -1,3 +1,4 @@
+import { plates, tail, wing } from './frameArt';
 import type { Slot } from '../shared';
 
 interface Props {
@@ -66,6 +67,7 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
     );
   }
   function weapon(id: string) {
+    if (plates[id]) return draw(plates[id], 0, id === 'Mantis-arm' ? 13 : 27);
     if (id === 'interceptor') return draw(art.shield, 1, 25);
     if (id === 'lanzallamas') return draw(art.flame, -1, 28);
     if (id === 'blaster-mki') return draw(art.gun, 1, 27);
@@ -80,13 +82,36 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
       </>
     );
   }
+  const mask = plates[parts.head];
+  const hull = plates[parts.torso];
+  const feet = plates[parts.legs];
+  const tracks = feet && parts.legs === 'Tanque-legs';
+  const low = !damage.includes('legs') && tracks;
+  function legs() {
+    if (tracks) return <>
+      {draw(feet,29,36)}
+      {draw('..##############################\n.#wwyyyyyyooooorrrrrrrrsssssssss#\n#ooooooooooooooorrrrrrrrssssssss#\n#ssccssccssccssccssccssccssccsss#\n.###############################',14,36)}
+      {draw(feet,10,41)}{draw(feet,47,41,true)}
+    </>;
+    const y = parts.legs === 'Mantis-legs' ? 36 : 41;
+    return <>
+      {draw('..#########\n.#csccsscs#\n#ssbbbbb##\n.#######',18,38)}
+      {draw(feet,16,y)}{draw(feet,48,y-2,true)}
+    </>;
+  }
+  const optics: Record<string,string> = {
+    'Felino-head': 'tw....wt\n.tt..tt',
+    'Tanque-head': 'ttttwwtt\n..tttt',
+    'Mantis-head': 'wt.t.t.wt\ntt.....tt',
+    'Escarabajo-head': 'twtt.ttw\n.tt..tt',
+  };
   const eye = happy
     ? ' .tt..tt\nt..tt..t'.trim()
     : damage.length
       ? 'ttt..tt'
       : enemy
         ? 'tttttttt\n..tttt'
-        : look.eye;
+        : optics[parts.head] ?? look.eye;
   return (
     <svg
       viewBox="0 0 64 60"
@@ -96,6 +121,9 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
       aria-label={name}
     >
       <path opacity=".46" fill="#17142c" d="M15 54h35v1h6v2h-6v1H15v-1H9v-2h6z" />
+      <g transform={low ? 'translate(0 6)' : undefined}>
+      {!damage.includes('torso') && parts.torso === 'Mantis-torso' &&
+        <>{draw(wing,3,9)}{draw(wing,60,9,true)}</>}
       {!damage.includes('legs') && (
         <g data-slot="legs">
           {draw(
@@ -103,7 +131,8 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
             21,
             36,
           )}
-          {parts.legs === 'piernas-orugas' ? (
+          {parts.legs === 'Felino-legs' && draw(tail,1,25)}
+          {feet ? legs() : parts.legs === 'piernas-orugas' ? (
             <>
               {draw(
                 '..###########\n.#csccccscccs#\n#ssbbbbbbsssss#\n#ccssssssssscs#\n#sscccccscssbs#\n#ssbbssbbsss##\n#sscccs#####\n.######',
@@ -139,16 +168,16 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
       {draw(
         damage.includes('torso')
           ? '##ss##\n#sbbbs#\n#sbbbs#\n##ss##'
-          : parts.torso === 'torso-reactor'
+          : hull ?? (parts.torso === 'torso-reactor'
             ? art.reactor
-            : enemy ? art.chest : look.chest,
-        24,
+            : enemy ? art.chest : look.chest),
+        hull ? 33 - Math.floor(hull.trim().split('\n')[0].length / 2) - 1 : 24,
         25,
       )}
-      {draw(enemy ? art.scarf : look.scarf, 12, 20)}
+      {hull ? draw('..##########\n.#cscccssssc#\n.#sbbbbbbbbc#\n.#cscscscscs#\n..##########',26,21) : draw(enemy ? art.scarf : look.scarf, 12, 20)}
       <g className="helmet">
-        {draw(helmet.sprite, 23, helmet.y)}
-        <g className="eyes">{draw(eye, 33, war ? 16 : 15)}</g>
+        {mask ? draw(mask,23,22-mask.trim().split('\n').length) : draw(helmet.sprite, 23, helmet.y)}
+        <g className="eyes">{draw(eye, mask ? 31 : 33, war ? 16 : 15)}</g>
       </g>
       {!damage.includes('rightArm') && (
         <g data-slot="rightArm">
@@ -159,6 +188,7 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
           </g>
         </g>
       )}
+      </g>
     </svg>
   );
 }

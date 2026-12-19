@@ -1,3 +1,4 @@
+import { modules } from "../duelo/frames";
 import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } from '../duelo/league';
 import { advance, choose } from './ritual';
 import { initialLife } from './companion';
@@ -169,7 +170,7 @@ export function playerLoadout(save: SaveState): Loadout {
 
 /** Ids de modelos poseídos (con default si el save es previo a v3). */
 export function ownedModels(save: SaveState): string[] {
-  return save.ownedModels ?? [...DEFAULT_OWNED_MODELS];
+  return [...new Set([...(save.ownedModels ?? DEFAULT_OWNED_MODELS), ...modules.map(m => m.id)])];
 }
 
 /**
