@@ -102,11 +102,18 @@ try {
     const tapStyle = await p.locator('.pet').evaluate(el => getComputedStyle(el).webkitTapHighlightColor);
     assert.equal(tapStyle, 'rgba(0, 0, 0, 0)');
     await click('Arena');
+    assert.ok(await p.locator('.scene').evaluate(el => el.inert));
     await p.locator('.tray').evaluate(el => { el.scrollTop = el.scrollHeight; });
     await fits('.tray .exit');
     await p.locator('.tray').evaluate(el => { el.scrollTop = 0; });
     await click('Mazos ·');
     await fits('dialog.binder');
+    const filters = p.locator('.collection .deck-tools button');
+    await filters.nth(1).click();
+    await p.mouse.move(0, 0);
+    const colors = await filters.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backgroundColor));
+    assert.notEqual(colors[0], colors[1], 'El filtro activo se confunde con los demás');
+    await filters.first().click();
     await click('Ver Inyección');
     await fits('.magnify .cart');
     await checkTypography(p);

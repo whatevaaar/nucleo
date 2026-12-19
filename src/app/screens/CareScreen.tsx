@@ -86,7 +86,7 @@ export function CareScreen() {
   }
   return (
     <section className="home">
-      <div className={'scene ' + n.temperament}>
+      <div className={'scene ' + n.temperament} inert={!!panel}>
         <div className="badge">
           <strong>{n.name}</strong>{' '}
           <span>

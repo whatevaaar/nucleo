@@ -908,6 +908,18 @@
   min-height: 36px;
   padding: 5px;
 }
+.barrio .binder .deck-tools button[aria-pressed="true"] {
+  background: #173e49;
+  color: var(--ice);
+  border-color: var(--ice);
+  box-shadow: inset 0 -3px var(--ice);
+}
+.barrio .binder > .deck-tools:first-child button:last-child:enabled {
+  background: var(--gold);
+  color: var(--night);
+  border-color: var(--paper);
+  box-shadow: inset 0 -3px #da7941;
+}
 .binder .tabs button {
   display: none;
 }
