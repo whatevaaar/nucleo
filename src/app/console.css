@@ -563,7 +563,7 @@
   box-shadow: 0 0 12px #ffe37f;
 }
 .console .socket:is([aria-pressed='true'], :focus-visible),
-.console .socket:enabled:hover {
+.console .rack:not(:has([aria-pressed=true])) .socket:enabled:hover {
   transform: translateY(-10px) scale(1.07);
   z-index: 3;
 }
@@ -1223,43 +1223,26 @@
   fill: none;
   filter: drop-shadow(1px 1px 1px #171529);
 }
-.console .lens {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  translate: -50% 0;
-  z-index: 5;
-  pointer-events: none;
-  box-sizing: border-box;
-  width: min(100%, 420px);
-  display: grid;
-  grid-template-columns: clamp(60px, 10dvh, 92px) 1fr;
-  gap: 6px 10px;
-  align-items: center;
-  padding: 8px;
-  color: var(--paper);
-  border: 2px solid var(--line);
-  box-shadow: 0 3px var(--night), inset 0 2px #444168;
-  background: var(--night);
-  font: 14px/1.25 var(--display);
-  text-align: left;
+.console dialog.lens {
+  margin:auto; padding:0; width:min(330px,92vw); max-height:92dvh;
+  font:16px/1.4 var(--display); background:var(--night); color:var(--paper);
+  border:3px solid var(--ice); box-shadow:0 6px #090819;
 }
-.console .lens .scene-art {
-  width: 100%;
-  aspect-ratio: 1;
-  outline: 1px solid var(--line);
-}
-.console .lens strong { color: var(--gold); font-size: 16px; }
-.console .lens small { display: block; color: var(--ice); font-size: 13px; }
-.console .lens > b {
-  grid-column: 1/-1;
-  color: #ffe287;
-  border-top: 1px solid #504e75;
-  padding-top: 4px;
-  font-size: 13px;
-}
-@media (max-height: 559px) and (min-width: 560px) {
-  .console .lens { font-size: 12px; padding: 5px; gap: 4px 8px; }
+.lens::backdrop { background:#070620cf; }
+.lens article { display:grid; gap:10px; padding:12px; touch-action:pan-y; }
+.lens header,.lens footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.lens header { color:var(--muted); font-size:13px; }
+.console .lens button { min-width:46px; min-height:44px; font:18px var(--display); }
+.console .lens .btn--primary { flex:1; color:var(--night); background:var(--gold); }
+.console .lens .scene-art { width:min(100%,32dvh); justify-self:center; aspect-ratio:1; }
+.lens strong { color:var(--gold); font-size:21px; }
+.lens small,.lens b { display:block; color:var(--ice); margin:6px 0; font-size:15px; }
+.console .brief button.read-card { padding:0; background:none; border:1px solid var(--ice); flex:none; }
+@media (min-width:550px) and (max-height:570px) {
+  .console dialog.lens { width:min(590px,94vw); }
+  .lens article { grid-template-columns: 32% 1fr; gap:6px 14px; }
+  .lens header,.lens footer { grid-column:1/-1; }
+  .console .lens .scene-art { width:min(100%,42dvh); }
 }
 .console .drawn:not(:has(:nth-child(6))),
 .console .backups {
@@ -1397,7 +1380,7 @@
 .barrio .cart .charge {
   font-size: clamp(15px, 20cqi, 34px);
 }
-.barrio .console .drawn .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+.barrio .console .drawn .socket:is(:focus-visible, [aria-pressed='true']) {
   transform: translateY(-9px) scale(1.035);
 }
 .console .drawn {
@@ -1441,10 +1424,10 @@
   .barrio .console .backups .cart .charge {
     font-size: 13px;
   }
-  .barrio .console .drawn .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+  .barrio .console .drawn .socket:is(:focus-visible, [aria-pressed='true']) {
     transform: translateY(-7px);
   }
-  .barrio .console .backups .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+  .barrio .console .backups .socket:is(:focus-visible, [aria-pressed='true']) {
     transform: none;
   }
   .console .drawn,
@@ -1535,7 +1518,7 @@
   .console .rack .drawn .socket {
     transform: none;
   }
-  .console .rack .drawn .socket:is(:hover, :focus-visible, [aria-pressed='true']) {
+  .console .rack .drawn .socket:is(:focus-visible, [aria-pressed='true']) {
     transform: translateY(-10px);
   }
   .console .backups {
@@ -1780,3 +1763,6 @@
   .drawn .cart .short-name { display: block; }
 }
 .barrio .console .drawn .cart { grid-template-columns: minmax(0, 1fr); }
+
+.console:has(.lens) .rack { visibility:hidden; }
+.console .rack:has([aria-pressed=true]) .socket:not([aria-pressed=true]):hover { transform:none; outline:none; }
