@@ -30,7 +30,7 @@ export function KitReport({before, after, changes, signal}: {
           ))}
         </div>
       )}
-      <small>Cartas por coste de energía</small>
+      <details className="kit-analysis"><summary>Análisis · energía, calor y señal</summary><small>Cartas por coste de energía</small>
       <div className="kit-curve" aria-label="Cartas por coste base">
         {after.curve.map((count, cost) => (
           <div key={cost}>
@@ -42,6 +42,7 @@ export function KitReport({before, after, changes, signal}: {
       <p>Calor del mazo {change(before.heat, after.heat)} · Enfriamiento {change(before.cool, after.cool)}</p>
       <small>Suma de todas las copias, sin pasivas ni efectos variables.</small>
       <p>Señal · {signal} · {change(before.calls,after.calls)} copias compatibles</p>
+      </details>
       {after.combos.map(c => <p key={c} className="gain">{before.combos.includes(c) ? '◆ ' : 'Activas · '}{c}</p>)}
       {lost.map(c => <p key={c} className="loss">Pierdes · {c}</p>)}
     </section>

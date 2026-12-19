@@ -109,13 +109,6 @@
   opacity: 1;
 }
 .barrio .part-map button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-@media (prefers-reduced-motion: no-preference) {
-  .part-map .riko [data-accent=focus] { animation: snap-in .22s steps(4); }
-}
-@keyframes snap-in {
-  from { translate: 0 -3px; opacity: .35; }
-  to { translate: 0 0; opacity: 1; }
-}
 @media (max-width: 640px) {
   .barrio .taller-actions[data-dirty=true] {
     display: grid;
@@ -128,4 +121,46 @@
     height: 46px;
   }
   .barrio .taller-actions[data-dirty=true] .btn span { display: none; }
+}
+
+.barrio .taller-preview {
+  align-self:start; position:sticky; top:0; z-index:2; background:#191830;
+}
+.barrio .taller-slots { align-self:start; }
+.taller-slots .kits,.kit-analysis { color:var(--ice); font:14px/1.35 var(--display); }
+.kits summary,.kit-analysis summary { min-height:44px; padding:12px 6px; }
+.trade { background:#18172e; border-left:3px solid var(--ice); margin-bottom:10px;
+  padding:8px; font:14px/1.4 var(--display); color:#fff1c4; }
+.barrio .taller-actions .undo-piece[aria-pressed=true] { color:var(--ice); border-color:var(--ice); }
+.barrio .slot-opt { scroll-margin-bottom:90px; }
+@media(max-width:740px) {
+  .barrio .taller-preview .part-map { width:min(100%,24svh); }
+  .barrio .taller-preview .deck-signal { font-size:12px; margin:0; }
+  .barrio .taller-slots :is(button,summary) { scroll-margin-top:calc(24svh + 100px); }
+  .barrio .taller-card .taller-actions { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; }
+  .barrio .taller-actions button { padding:3px; font-size:12px; }
+  .taller-actions .workshop-saved { grid-row:2; grid-column:1/-1; }
+}
+@media(max-height:480px) and (min-width:550px) {
+  .barrio .taller-card .taller-grid { grid-template-columns:minmax(0,35%) minmax(0,1fr); }
+  .barrio .taller-preview .part-map { width:40svh; }
+  .barrio .taller-preview .part-tabs { display:none; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .part-map .riko [data-accent=focus] { animation:install-part .36s steps(6); }
+}
+@keyframes install-part {
+  0% { translate:0 -6px; opacity:0; }
+  56% { translate:0 1px; filter:brightness(2); }
+  82% { translate:0 -1px; }
+}
+.unplug { position:absolute; top:35%; left:12%; opacity:0; pointer-events:none; }
+.unplug .px-part { width:44px; }
+@media(prefers-reduced-motion:no-preference) {
+  .unplug { animation:remove-part .32s steps(6); }
+}
+@keyframes remove-part {
+  from { opacity:1; transform:translate(0,0); }
+  50% { opacity:1; transform:translate(-20px,-13px) rotate(-15deg); }
+  to { opacity:0; transform:translate(-32px,15px) rotate(-38deg); }
 }
