@@ -110,6 +110,8 @@ async function test(seed, lose) {
   }
   await p.setViewportSize(viewport);
   await playDuel(p, click, lose);
+  assert.ok(await p.locator('.last-word').isVisible());
+  assert.match(await p.locator('.last-word').innerText(), /Riko/i);
   await shot(lose ? 'derrota' : 'premios');
   const outcome = lose ? 'Derrota' : 'Victoria';
   assert.equal(await p.locator('.reward-btn').count(), lose ? 0 : 3);

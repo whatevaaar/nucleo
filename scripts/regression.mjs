@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { preview } from 'vite';
 import { execFile } from 'node:child_process';
@@ -5,15 +6,18 @@ import { execFile } from 'node:child_process';
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
 try {
   const url = server.resolvedUrls.local[0];
-  async function run(script, mobile = '0') {
+  async function run(script, mobile = '0', address = url) {
     const result = await promisify(execFile)(process.execPath, ['scripts/' + script + '.mjs'], {
-      env: { ...process.env, URL: url, MOBILE: mobile },
+      env: { ...process.env, URL: address, MOBILE: mobile },
     });
     console.log(result.stdout);
   }
   await run('playtest');
   await run('playtest', '1');
   for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad', 'audio']) await run(name + '-ui');
+  const standalone = 'dist/Nucleo-Pulso.html';
+  await promisify(execFile)(process.execPath, ['scripts/standalone.mjs', '--preview']);
+  await run('audio-ui', '1', pathToFileURL(standalone).href);
 } finally {
   await server.close();
 }

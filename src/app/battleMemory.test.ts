@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDuel, fighterSetup, STARTER_PLAYER } from '../duelo';
-import { arenaLine, benchLine, historyOf, rememberBattle } from './battleMemory';
+import { resultLine, fittingLine, arenaLine, benchLine, historyOf, rememberBattle } from './battleMemory';
 import { bootstrapNewGame, gameReducer, INITIAL_STATE, resolveInitialSave } from './gameState';
 import { experience } from './companion';
 
@@ -53,4 +53,20 @@ describe('memoria del compañero',()=>{
     expect(history?.rivals.Remache.wins).toBe(1);
     expect(historyOf(state.save!.nucleos[0])).toBeUndefined();
   });
+});
+
+it('respeta la etapa de lenguaje y recuerda el contexto al terminar',()=>{
+  const duel = bout();
+  duel.winner='a';
+  const cat={...n,medal:'Gato' as const};
+  const familiar={...cat,playerName:'Emi'};
+  expect(resultLine(cat,duel)).toBe('(=^.^=)');
+  expect(fittingLine(cat)).not.toEqual(fittingLine(familiar));
+  expect(resultLine(familiar,duel)).toBe('¿Viste eso?');
+  duel.a.pieces.head.hp=4;
+  expect(resultLine(familiar,duel)).toContain('vidas');
+  duel.winner='b';
+  expect(resultLine(familiar,duel)).toContain('volver');
+  duel.draw=true;
+  expect(resultLine(familiar,duel)).toBe('¿Otra?');
 });

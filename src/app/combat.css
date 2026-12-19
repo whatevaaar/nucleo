@@ -81,8 +81,9 @@
   padding:3px; white-space:nowrap; color:#fff4bb; background:#231b38ed;
   font:700 clamp(12px,3vw,20px) var(--display);
 }
+.strike .hit-label { top:max(42px, calc(var(--level) - min(15cqh, 13vw))); }
 .strike[data-from=b] .hit-label { scale:-1 1; }
-.strike[data-target=rightArm] .hit-label { left:77%; }
+.strike[data-target=rightArm] .hit-label { left:76%; }
 .debris b { position:absolute; translate:-50% 0; color:#ff9e83; font-size:14px; }
 .debris[data-target=legs] { top:78%; }
 .debris[data-target=head] { top:35%; }

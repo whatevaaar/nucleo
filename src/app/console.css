@@ -1786,3 +1786,31 @@
 @media(max-height:450px) {
   .console .break-warning { font-size:11px; padding:2px; }
 }
+
+.last-word {
+  color:var(--paper); font:16px/1.4 var(--display);
+  background:#16152d; border-left:3px solid var(--ice); padding:6px 10px;
+}
+.last-word strong { color:var(--ice); }
+.console .arena-result[data-ending=b] .last-word { border-color:#ffb399; }
+.console .arena-result .screen-note { font:14px/1.35 var(--display); color:#c9c8e3; }
+.console .arena-result .card-title { margin:6px 0; }
+@media(prefers-reduced-motion:no-preference) {
+  .console .arena-result { animation:settle calc(.24s * var(--speed)) steps(5) calc(var(--ending) * var(--speed)) backwards; }
+  .console .arena-result .reward-pick { animation:settle .2s steps(5) calc((var(--ending) + .33s) * var(--speed)) backwards; }
+}
+@keyframes settle { from {visibility:hidden; opacity:0; translate:0 8px;} to {visibility:visible; opacity:1; translate:0 0;} }
+.binder .gallery { position:absolute; inset:0; background:#11112afc; z-index:2; }
+.binder .gallery .magnify { inset:0 0 50px; height:calc(100% - 50px); gap:7px; padding:6px 12px; }
+.binder .gallery .magnify > span { width:min(59vw,35dvh,290px); }
+.binder .gallery nav {
+  display:flex; align-items:center; justify-content:center; gap:16px;
+  position:absolute; inset:auto 0 3px; font:15px var(--display); color:var(--ice);
+}
+.binder .gallery nav button,.console .lens button:not(.btn--primary) {
+  min-width:48px; min-height:44px; background:#302e52; color:#fff3d4; border:2px solid #8883b0;
+}
+@media(max-height:559px) and (min-width:540px) {
+  .binder .gallery .magnify { flex-direction:row; font-size:14px; }
+  .binder .gallery .magnify > span { flex:none; width:40dvh; }
+}

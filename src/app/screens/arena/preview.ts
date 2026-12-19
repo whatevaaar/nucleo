@@ -91,3 +91,20 @@ function summarize(before: DuelState, after: DuelState) {
   if (de !== 0) lines.push(`Energía ${de > 0 ? '+' : ''}${de}`);
   return { lines, fusion };
 }
+
+// Offer an example only if it prevents every predicted break, even after later hits.
+export function defensiveOption(duel:DuelState, incoming:Partial<Record<Slot,number>>) {
+  if (duel.phase !== 'playerAction') return;
+  const danger = DUEL_SLOTS.filter(k => (incoming[k] ?? 0)>0 && (incoming[k] ?? 0)>=duel.a.pieces[k].hp);
+  if (!danger.length) return;
+  for (const card of duel.a.hand) {
+    const d = cardDef(card.cardId);
+    if (!d.effect?.shield || !canPlayCard(duel,card.uid).ok) continue;
+    const target = d.selfTarget ? danger[0] : undefined;
+    if (d.needsTarget && (!target || !legalTargets(duel,card.uid).includes(target))) continue;
+    const next = applyInput(duel,{kind:'play',side:'a',uid:card.uid,target});
+    const loss = incomingDamage(next);
+    if (DUEL_SLOTS.every(k=>duel.a.pieces[k].broken || next.a.pieces[k].hp>(loss[k] ?? 0)))
+      return d.name + (target ? ' → '+SLOT_LABEL[target] : '');
+  }
+}

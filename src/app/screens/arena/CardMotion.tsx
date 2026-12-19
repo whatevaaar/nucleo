@@ -32,8 +32,12 @@ export function CardMotion({cue,previous,fast}:{
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const root = host.closest('.console')!;
     const pile = root.querySelector('.piles summary')!;
-    const deck = center(root.querySelector('.draw-pile') ?? pile);
-    const grave = center(root.querySelector('.grave') ?? pile);
+    function anchor(selector:string) {
+      const label = root.querySelector(selector);
+      return center(label?.getBoundingClientRect().width ? label : pile);
+    }
+    const deck = anchor('.draw-pile');
+    const grave = anchor('.grave');
     const start = center(host);
     const rate = fast ? .5 : 1;
     const animations:Animation[] = [];

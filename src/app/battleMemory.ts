@@ -86,3 +86,40 @@ export function arenaLine(n:Nucleo, duel:DuelState, played?:DuelEvent) {
   }
   return '';
 }
+
+export function fittingLine(n:Nucleo) {
+  const animal = n.medal ?? 'Oso';
+  if (!n.playerName) return {Oso:'(o.o)?',Abeja:'o.o ♪',Gato:'(=^.^=)'}[animal];
+  return {
+    Oso:'¿Me ayudas a ajustarlo?',
+    Abeja:'Uno, dos… ¡encaja!',
+    Gato:'Déjame probarlo a mí.',
+  }[animal];
+}
+
+export function resultLine(n:Nucleo,duel:DuelState) {
+  const animal = n.medal ?? 'Oso';
+  const win = duel.winner === 'a';
+  if (!n.playerName) {
+    if (duel.draw) return '(o.o)?';
+    return win ? {Oso:'(^.^) !',Abeja:'\\o/ ♪',Gato:'(=^.^=)'}[animal]
+      : {Oso:'(ó.ò)',Abeja:'>.< …',Gato:'(=._.=)'}[animal];
+  }
+  if (duel.draw) return {Oso:'Seguimos aquí.',Abeja:'¡Al mismo tiempo!',Gato:'¿Otra?'}[animal];
+  if (!win) return {
+    Oso:'Quédate un rato conmigo.',
+    Abeja:'Perdí el compás. ¿Me lo marcas?',
+    Gato:'No me mires así. Puedo volver.',
+  }[animal];
+  if (duel.a.pieces.head.hp <= 10) return {
+    Oso:'Me temblaron las manos.',
+    Abeja:'¡Por una nota!',
+    Gato:'Me quedan vidas.',
+  }[animal];
+  if (duel.signal?.used) return {
+    Oso:'Te escuché, '+n.playerName+'.',
+    Abeja:'¡Entramos justo a tiempo!',
+    Gato:'Esa señal sí me gustó.',
+  }[animal];
+  return {Oso:'Ven, chocamos las manos.',Abeja:'¡Una vuelta más!',Gato:'¿Viste eso?'}[animal];
+}

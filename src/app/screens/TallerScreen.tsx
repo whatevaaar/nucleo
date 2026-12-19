@@ -3,7 +3,7 @@ import { KitReport } from './KitReport';
 import { profile, tradeoffs } from './kit';
 import { CORE_CARDS } from '../../duelo';
 import './workshop.css';
-import { benchLine } from '../battleMemory';
+import { benchLine, fittingLine } from '../battleMemory';
 import { Plans } from '../Plans';
 import { activeDeck, library } from '../../duelo/programs';
 import { frames, assemble } from '../../duelo/frames';
@@ -130,7 +130,8 @@ export function TallerScreen() {
   const cur = models[slot];
   const original = savedLoadout?.[slot];
   const comparing = original && original.id !== cur.id;
-  const affection = benchLine(nucleo,Object.values(selected));
+  const affection = benchLine(nucleo,Object.values(selected)) ??
+    (isSaved ? '' : fittingLine(nucleo));
   const active = activeDeck(library(save?.library));
   const signal = signalFor(nucleo);
   const before = profile(savedLoadout ?? models, active.cards, signal);

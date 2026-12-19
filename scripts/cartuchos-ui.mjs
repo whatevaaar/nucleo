@@ -117,6 +117,11 @@ try {
     await click('Ver Inyección');
     await fits('.magnify .cart');
     if (width === 390) {
+      await p.screenshot({path:'scripts/shots/galeria.png'});
+      await click('Carta siguiente');
+      assert.equal(await p.locator('.magnify [data-action=inyeccion]').count(),0);
+      await click('Carta anterior');
+      await p.locator('.magnify [data-action=inyeccion]').waitFor();
       await p.keyboard.press('Escape');
       await p.locator('.magnify').waitFor({state:'hidden'});
       await fits('dialog.binder');
@@ -187,9 +192,13 @@ try {
     await fits('.decision .confirm');
     if (width === 390) {
       const other = p.locator('.backups button').last();
-      await other.dispatchEvent('pointerdown',{pointerType:'touch',clientY:700});
+      const session = await p.context().newCDPSession(p);
+      const box = await other.boundingBox();
+      const point = {x:box.x+box.width/2,y:box.y+box.height/2};
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
       await p.locator('dialog.lens:modal').waitFor();
-      await other.dispatchEvent('pointerup',{pointerType:'touch',clientY:90});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await session.detach();
       assert.match(await p.locator('#reader-name').innerText(),/Enfriar/i);
       assert.equal(await p.locator('.socket[aria-pressed=true]').count(),0);
       await click('Carta anterior');

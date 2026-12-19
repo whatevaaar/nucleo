@@ -1,5 +1,5 @@
 import { CardMotion, captureHand } from './arena/CardMotion';
-import { arenaLine } from '../battleMemory';
+import { arenaLine, resultLine } from '../battleMemory';
 import { score } from './arena/sounds';
 import { Volume } from '../Volume';
 import { playTones } from '../synth';
@@ -33,7 +33,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, incomingDamage } from './arena/preview';
+import { previewTurn, damageByTarget, incomingDamage, defensiveOption } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -84,6 +84,7 @@ export function ArenaScreen() {
   }, [duel, previewInput]);
 
   const incoming = useMemo(() => duel ? incomingDamage(preview?.after ?? duel) : {}, [duel, preview]);
+  const defense = useMemo(()=>duel && !selectedCard ? defensiveOption(duel,incoming) : undefined,[duel,selectedCard,incoming]);
   const rewards = state.save && duel?.winner === 'a' ? prizes(state.save) : undefined;
   const rewardChoices = rewards?.cards ?? [];
   const plan = state.save?.blueprint ?? rewards?.plan;
@@ -147,6 +148,7 @@ export function ArenaScreen() {
     DUEL_SLOTS.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= (forecast ?? duel).a.pieces[k].hp);
   const combo = selectedCard && catalog[selectedCard.cardId]?.family;
   const line = !finished && !selectedCard && arenaLine(nucleo,duel,cue?.played);
+  const resultBeat = Math.max(0,(cue?.hits.length ?? 0)-1)*.23 + .68;
   const mood =
     finished && duel.winner === 'a'
       ? 'joy'
@@ -272,7 +274,7 @@ export function ArenaScreen() {
             >
               {f.heat >= 90 && <span className="steam" aria-hidden="true"><i/><i/><i/></span>}
               {!i && line && <span className="face remark" role="status">{line}</span>}
-              {!i && !line && mood && (
+              {!i && !line && mood && !finished && (
                 <span className="face" key={mood + selectedUid}>
                   {expression(nucleo.medal, mood)}
                 </span>
@@ -381,6 +383,7 @@ export function ArenaScreen() {
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
+                : defense ? 'Evita la rotura · '+defense
                 : !hasMove ? 'Sin jugadas · Pasa para resolver el turno'
                 : 'Toca para elegir · Mantén para ver' + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
@@ -389,7 +392,9 @@ export function ArenaScreen() {
       )}
       {/* --- Resultado + recompensa (§7: elegir 1 de 3) --- */}
       {finished && (
-        <div className="arena-result card" role="status">
+        <div className="arena-result card" role="status" data-ending={duel.draw ? 'draw' : duel.winner}
+          style={{'--ending':resultBeat+'s'} as React.CSSProperties}>
+          <div className="last-word"><strong>{nucleo.name}</strong> {resultLine(nucleo,duel)}</div>
           <h3 className="card-title">
             {duel.draw
               ? 'Empate'
@@ -402,7 +407,7 @@ export function ArenaScreen() {
             {' · '}{league.losses} {league.losses === 1 ? 'derrota' : 'derrotas'}
           </p>}
           <p className="screen-note">
-            Ronda {duel.round} ·{' '}
+            Ronda {duel.round} · {DUEL_SLOTS.some(s=>duel.a.pieces[s].broken) && 'Roturas · '}
             {DUEL_SLOTS.filter((s) => duel.a.pieces[s].broken)
               .map((s) => duel.a.pieces[s].name)
               .join(', ') || 'Sin roturas'}{' '}
