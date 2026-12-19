@@ -82,6 +82,7 @@ export function ArenaScreen() {
     return previewTurn(duel, previewInput);
   }, [duel, previewInput]);
 
+  const incoming = useMemo(() => duel ? incomingDamage(preview?.after ?? duel) : {}, [duel, preview]);
   const rewards = state.save && duel?.winner === 'a' ? prizes(state.save) : undefined;
   const rewardChoices = rewards?.cards ?? [];
   const plan = state.save?.blueprint ?? rewards?.plan;
@@ -137,11 +138,10 @@ export function ArenaScreen() {
   const predictions = damageByTarget(duel, selectedCard, boost);
   const damage: Partial<Record<Slot, number>> = magnified && canPlayCard(duel, magnified.uid).ok
     ? damageByTarget(duel, magnified, magnified.uid === selectedUid && boost) : {};
-  const incoming = incomingDamage(duel);
   const alert =
     duel.a.overheatedThisRound ||
     (forecast?.a.heat ?? duel.a.heat) >= 90 ||
-    DUEL_SLOTS.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
+    DUEL_SLOTS.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= (forecast ?? duel).a.pieces[k].hp);
   const combo = selectedCard && catalog[selectedCard.cardId]?.family;
   const line = !finished && !selectedCard && arenaLine(nucleo,duel,cue?.played);
   const mood =
@@ -184,7 +184,7 @@ export function ArenaScreen() {
             {duel.a.exile?.length ?? 0} ▾
           </summary>
           <Volume />
-          El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
+          ↓ indica el daño que recibirás si pasas sin reaccionar. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
           {[
             ['Robo (sin orden)', duel.a.deck],
             ['Cementerio', duel.a.discard],
@@ -242,7 +242,7 @@ export function ArenaScreen() {
             />
           ))}
         </div>
-        <IntentionBanner duel={duel} threat={threat} />
+        <IntentionBanner duel={forecast ?? duel} threat={threat} />
         <div className={alert ? 'ring danger' : 'ring'}>
           {guard && (
             <span className="guard-tip">

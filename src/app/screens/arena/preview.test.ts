@@ -1,0 +1,20 @@
+import { it, expect } from 'vitest';
+import { applyInput, createDuel, fighterSetup, STARTER_PLAYER, DUEL_SLOTS } from '../../../duelo';
+import { incomingDamage } from './preview';
+
+it('muestra la pérdida real al pasar, respeta defensas y no consume el turno', () => {
+  const side = fighterSetup('p', 'n', 'Riel', STARTER_PLAYER);
+  const duel = createDuel({seed:45, sideA:side, sideB:side});
+  const snapshot = structuredClone(duel);
+  const loss = incomingDamage(duel);
+  expect(duel).toEqual(snapshot);
+  expect(Object.keys(loss).length).toBeGreaterThan(0);
+  const pass = {kind:'pass', side:'a'} as const;
+  let next = applyInput(duel,pass);
+  while (next.phase === 'reactionWindow') next = applyInput(next,pass);
+  for (const k of DUEL_SLOTS) {
+    expect(loss[k] ?? 0).toBe(duel.a.pieces[k].hp - next.a.pieces[k].hp);
+    duel.a.pieces[k].shield = 200;
+  }
+  expect(incomingDamage(duel)).toEqual({});
+});

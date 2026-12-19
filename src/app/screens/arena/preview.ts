@@ -34,9 +34,16 @@ export function damageByTarget(duel: DuelState, card: CardInstance | null, boost
 export function incomingDamage(duel: DuelState) {
   const incoming: Partial<Record<Slot, number>> = {};
   if (duel.phase !== 'playerAction') return incoming;
-  for (const step of duel.intention?.steps ?? []) {
-    if (step.target && step.predictedDamage && !stepInvalid(duel, step))
-      incoming[step.target] = (incoming[step.target] ?? 0) + step.predictedDamage;
+  // Simula pasar sin reaccionar. Incluye escudo, armadura, roturas y daño sobrante.
+  const pass = { kind: 'pass', side: 'a' } as const;
+  let result = applyInput(duel, pass);
+  for (let i = 0; i < (duel.intention?.steps.length ?? 0); i++) {
+    if (result.phase !== 'reactionWindow') break;
+    result = applyInput(result, pass);
+  }
+  for (const slot of DUEL_SLOTS) {
+    const loss = duel.a.pieces[slot].hp - result.a.pieces[slot].hp;
+    if (loss > 0) incoming[slot] = loss;
   }
   return incoming;
 }

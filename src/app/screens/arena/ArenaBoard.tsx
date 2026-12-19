@@ -80,12 +80,15 @@ export function FighterPanel({
     <div className={'console-panel ' + side}>
       <div className="identity">
         <strong>{f.name}</strong>
-        <span>
+        <span className="cells">
+          <i aria-hidden="true">
+            {[1, 2, 3].map(n => <i key={n} data-lit={n <= (after?.energy ?? f.energy)} />)}
+          </i>
           ϟ {f.energy}
           {after && after.energy !== f.energy ? '→' + after.energy : ''}
         </span>
       </div>
-      <details className="thermo">
+      <details className="thermo" data-hot={heat >= 90}>
         <summary>
           <PixelArt kind="icon" id="heat" />
           {f.heat}
@@ -130,6 +133,7 @@ export function FighterPanel({
           <button
             key={k}
             data-slot={k} data-side={side} data-threat={!!incoming[k]}
+            data-critical={!!incoming[k] && (incoming[k] ?? 0) >= (next ?? p).hp}
             aria-disabled={!legal}
             tabIndex={legal ? 0 : -1}
             onDragOver={(e) => e.preventDefault()}
@@ -147,7 +151,7 @@ export function FighterPanel({
               {p.disabledTtl ? ' ⌁' : ''}
               {p.shield ? ' +' + p.shield : ''}
             </span>
-            {!!incoming[k] && <b title="Daño anunciado antes de defensa">↓{incoming[k]}</b>}
+            {!!incoming[k] && <b title="Integridad que perderás al pasar sin reaccionar">{(incoming[k] ?? 0) >= (next ?? p).hp ? "!" : "↓"}{incoming[k]}</b>}
             <span
               className="hp"
               style={{
@@ -200,10 +204,10 @@ export function IntentionBanner({
     return <div className="intention-banner intention-banner--calm">{bonus?.text ?? 'El rival no prepara nada.'}</div>;
   }
   return (
-    <div className="plans">
+    <div className="plans" role="group" aria-label={"Plan de " + duel.b.name}>
       {bonus && <span className="tactic">{bonus.text}</span>}
       {intention.steps.map((s, i) => (
-        <span key={i} title={origin(s.source)}>
+        <span key={i} data-cancelled={!!stepInvalid(duel, s)} title={origin(s.source)}>
           <ActionArt id={s.cardId} />
           {cardDef(s.cardId).name} →{' '}
           {stepInvalid(duel, s)
