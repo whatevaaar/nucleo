@@ -1,3 +1,6 @@
+import { KitReport } from './KitReport';
+import { profile } from './kit';
+import { CORE_CARDS } from '../../duelo';
 import './workshop.css';
 import { benchLine } from '../battleMemory';
 import { Plans } from '../Plans';
@@ -125,18 +128,9 @@ export function TallerScreen() {
   const comparing = original && original.id !== cur.id;
   const affection = benchLine(nucleo,Object.values(selected));
   const active = activeDeck(library(save?.library));
-  const combo = new Set([...active.cards, ...deckList.map(c => c.id)]);
-  const tips = [
-    models.head.passive === 'cat-pounce' && combo.has('replegarse') && 'Replegarse activa el Radar de lince. Ataca en la misma ronda para sumar 4 de daño.',
-    models.head.passive === 'mantis-hunt' && 'Marca antes de golpear. Ojos compuestos roba una carta al consumir la marca.',
-    models.torso.passive === 'shell-salvage' && (combo.has('despiece')
-      ? 'Despiece voluntario activa Caparazón y da 12 de escudo a la cabeza.'
-      : 'Prueba Despiece voluntario de Chatarrero para activar Caparazón.'),
-    models.torso.passive === 'thermal-cycle' && 'Prueba Inyección al llegar a 40 de calor. El Reactor devuelve 1 de energía al cruzar 70 sin fusión.',
-    [models.leftArm,models.rightArm].some(m => m.passive === 'siege') &&
-      (combo.has('vigia') ? 'Vigía' : 'Guardia sobre la cabeza') + ' activa el Obús. Sus disparos ganan 5 de daño.',
-  ].filter(Boolean);
   const signal = signalFor(nucleo);
+  const before = profile(savedLoadout ?? models, active.cards, signal);
+  const after = profile(models, active.cards, signal);
   const previous = savedLoadout ? SLOTS.flatMap((s) => savedLoadout[s].cards) : [];
   const changes = [...new Set([...previous, ...deckList.map((d) => d.id)])]
     .map((id) => ({
@@ -228,21 +222,12 @@ export function TallerScreen() {
         </div>
       </div>
       <div className="bench-info">
+          <KitReport before={before} after={after} changes={changes}
+            signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Jugar')} />
           {save && <Plans save={save}/>}
-          <div className="deck-preview">
-            <div className="deck-title">
-              Equipo · {deckList.reduce((n, d) => n + d.count, 0)} cartas
-            </div>
-            {tips.length > 0 && <div className="deck-signal" aria-live="polite">
-              <b>{active.name}</b> · {tips.join(' ')}
-            </div>}
-            <div className="deck-signal">
-              Señal · {styles[signal.focus]}
-              {!signal.level ? ' · Aprende el primer ritmo en Jugar' : ''}
-              {!deckList.some((d) => matchesSignal(d.id, signal.focus, signal.level))
-                ? ' · Sin cartas compatibles'
-                : ''}
-            </div>
+          <details className="deck-preview">
+            <summary className="deck-title">Cartas por origen · {active.name}</summary>
+            <h4>Piezas · {previous.length} cartas</h4>
             <ul className="deck-list">
               {deckList.map((d) => (
                 <li
@@ -256,20 +241,16 @@ export function TallerScreen() {
                 </li>
               ))}
             </ul>
-          </div>
+            <h4>Programas · {active.cards.length} cartas</h4>
+            <p>{active.cards.map(id => cardDef(id).name).join(' · ')}</p>
+            <h4>Núcleo · Siempre disponibles fuera del mazo</h4>
+            <p>{CORE_CARDS.map(id => cardDef(id).name).join(' · ')}</p>
+          </details>
       </div>
 
       <div className="taller-actions">
-        {!!changes.length && (
-          <div className="deck-delta" role="status">
-            {changes.map((d) => (
-              <span className={d.delta > 0 ? 'gain' : 'loss'} key={d.id}>
-                {d.delta > 0 ? '+' : ''}
-                {d.delta} {cardDef(d.id).name}
-              </span>
-            ))}
-          </div>
-        )}
+        {!isSaved && <button className="undo-piece" onClick={() =>
+          document.querySelector('.kit-report')?.scrollIntoView({block:'start'})}>Ver impacto</button>}
         <button type="button" className="btn btn--primary" disabled={isSaved} onClick={equip}>
           {isSaved ? '✓ Armado guardado' : 'Equipar · ' + active.name}
         </button>

@@ -50,6 +50,10 @@ try {
     await click('Armar');
     await p.getByText('Martillo hidráulico', { exact: true }).last().click();
     await p.locator('.deck-delta').waitFor();
+    await click('Ver impacto');
+    assert.match(await p.locator('.deck-delta .gain').innerText(), /2× Aplastar/);
+    assert.ok(await p.locator('.deck-delta .loss .scene-art').count());
+    await p.screenshot({path:'scripts/shots/impacto' + width + '.png'});
     await shot('armado');
     await click('Equipar');
     await click('Volver al banco');

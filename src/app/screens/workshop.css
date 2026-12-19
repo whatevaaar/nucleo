@@ -62,3 +62,32 @@
   .barrio .taller-card .slot-opt { grid-template-columns: 37px minmax(0,1fr); }
   .taller-card .bench-head h2 { font-size: 16px; }
 }
+.kit-report {
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--paper);
+  padding: 10px;
+  font: 14px/1.4 var(--display);
+  scroll-margin-top: 10px;
+}
+.kit-report h3, .kit-report p { margin: 5px 0; }
+.kit-report h3, .kit-curve b { color: var(--gold); }
+.kit-report small { display:block; color: var(--muted); font-size: 12px; }
+.barrio .kit-report .deck-delta, .kit-curve {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  max-height: none;
+  gap: 6px;
+  padding: 0;
+}
+.kit-report .gain { color: var(--ice); }
+.swap-card { display: flex; gap: 7px; align-items: center; margin: 5px 0; padding: 6px; background: var(--night); overflow-wrap: anywhere; }
+.swap-card .scene-art { width: 48px; aspect-ratio: 1; }
+.kit-curve { margin: 10px 0; grid-template-columns: repeat(4,minmax(0,1fr)); font-size: 13px; }
+.kit-curve meter { display: block; width: 100%; height: 12px; }
+.taller-card summary { cursor: pointer; padding-block: 10px; }
+.taller-card .bench-info .deck-preview { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .swap-card { flex-direction: column; align-items: start; }
+  .kit-curve { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
