@@ -20,7 +20,7 @@ body,
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--display);
 }
 
 .app-shell {
@@ -125,7 +125,7 @@ body {
 }
 
 .value--mono {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--display);
 }
 
 .badge {
@@ -317,7 +317,7 @@ body {
 .part-meta {
   color: var(--muted);
   font-size: 0.75rem;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--display);
 }
 
 .error-text {

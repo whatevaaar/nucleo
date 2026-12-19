@@ -1,6 +1,5 @@
 import { cardDef } from '../duelo';
 import { catalog } from '../duelo/programs';
-import { PixelArt } from './PixelArt';
 import { medals, type Medal } from './medals';
 
 const special: Record<string, string[]> = {
@@ -58,25 +57,37 @@ export function category(id: string) {
   if (d.effect?.shield || ['fortin', 'retales'].includes(id)) return 'Defensa';
   return 'Apoyo';
 }
-const scenes: Record<string, string> = {
-  corte: '0% 0%',
-  guardia: '50% 0%',
-  esquivar: '100% 0%',
-  analizar: '0% 100%',
-  inyeccion: '50% 100%',
-  frecuencia: '100% 100%',
-};
+// Each block is a 3×2 sheet. The atlas packs three sheets across and three down.
+const sheets = [
+  ['corte', 'guardia', 'esquivar', 'analizar', 'inyeccion', 'frecuencia'],
+  ['marcar', 'perforante', 'rafaga', 'aplastar', 'sujetar', 'incinerar'],
+  ['combustion', 'emboscar', 'embestir', 'blindaje-reactivo', 'desviar', 'interferencia'],
+  ['pulso-em', 'sobrecarga', 'ventilar', 'replegarse', 'misil', 'pulso-basico'],
+  ['enfriar', 'senuelo', 'arranque', 'piston', 'liquida', 'arco'],
+  ['disipador', 'ignicion', 'fusible', 'latido', 'bunker', 'ariete'],
+  ['placa', 'vigia', 'asedio', 'muro', 'fortin', 'rebote'],
+  ['catapulta', 'trinchera', 'despiece', 'metralla', 'reciclaje', 'iman'],
+  ['vertedero', 'escoria', 'retales', 'grua', 'compactar', 'fundicion'],
+];
+const scenes = new Map(
+  sheets.flatMap((sheet, i) =>
+    sheet.map((id, j) => {
+      const col = (i % 3) * 3 + (j % 3);
+      const row = Math.floor(i / 3) * 2 + Math.floor(j / 3);
+      return [id, `${col * 12.5}% ${row * 20}%`] as const;
+    }),
+  ),
+);
 export function ActionArt({ id }: { id: string }) {
-  const position = scenes[id];
-  return position ? (
+  const position = scenes.get(id);
+  if (!position) throw new Error('Sin ilustración para ' + id);
+  return (
     <span
       aria-hidden="true"
       className="px-card scene-art"
       data-action={id}
       style={{ backgroundPosition: position }}
     />
-  ) : (
-    <PixelArt id={id} />
   );
 }
 export function Cartridge({

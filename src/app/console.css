@@ -20,7 +20,7 @@
     0 7px 14px #08061588;
   border-radius: 9px;
   text-align: center;
-  font: 700 clamp(10px, 8cqi, 16px)/1.05 system-ui;
+  font: 700 clamp(10px, 8cqi, 16px)/1.05 var(--display);
 }
 .cart[data-kind='Ataque'] {
   --edge: #ff895d;
@@ -65,18 +65,6 @@
   background: repeating-linear-gradient(#09051a13 0 1px, transparent 1px 4px);
   box-shadow: inset 0 0 10px #14102e77;
 }
-.barrio .cart .art svg {
-  position: absolute;
-  width: 157%;
-  height: 100%;
-  left: -28%;
-  top: 5%;
-  max-width: none;
-  filter: drop-shadow(1px 3px 0 #130f2b99);
-}
-.cart .art svg path:first-child {
-  fill: transparent;
-}
 .cart .charge,
 .cart .exile {
   position: absolute;
@@ -90,7 +78,7 @@
   background: #ffda63;
   color: #1c1a33;
   border-radius: 0 0 65% 0;
-  font: 1000 clamp(14px, 18cqi, 34px)/1 monospace;
+  font: 1000 clamp(14px, 18cqi, 34px)/1 var(--display);
   box-shadow: 2px 2px #17152d;
 }
 .cart .exile {
@@ -121,10 +109,10 @@
   box-shadow: inset 0 -2px #d2aa86;
 }
 .cart .readout b {
-  font: 900 clamp(11px, 11cqi, 22px)/1 system-ui;
+  font: 900 clamp(11px, 11cqi, 22px)/1 var(--display);
 }
 .cart small {
-  font: bold clamp(9px, 7.4cqi, 14px)/1.1 system-ui;
+  font: bold clamp(9px, 7.4cqi, 14px)/1.1 var(--display);
 }
 .cart .origin {
   color: var(--edge);
@@ -199,7 +187,7 @@
 }
 .console .rail {
   position: relative;
-  font: 700 13px monospace;
+  font: 700 13px var(--display);
   min-height: 36px;
   z-index: 6;
 }
@@ -210,7 +198,7 @@
   border: 1px solid #8380a4;
   color: #fff2cc;
   padding: 5px 12px;
-  font: 700 14px system-ui;
+  font: 700 14px var(--display);
   min-height: 32px;
   cursor: pointer;
 }
@@ -271,7 +259,7 @@
   border-top-color: #ff8069;
 }
 .identity {
-  font: 700 15px system-ui;
+  font: 700 15px var(--display);
   min-width: 0;
 }
 .identity strong {
@@ -285,7 +273,7 @@
 }
 .thermo {
   position: relative;
-  font: 700 13px monospace;
+  font: 700 13px var(--display);
 }
 .thermo summary {
   min-height: 25px;
@@ -345,7 +333,7 @@
   color: #fdf2d6;
   opacity: 1;
   border: 1px solid transparent;
-  font: 600 13px system-ui;
+  font: 600 13px var(--display);
   min-height: 25px;
   gap: 2px;
 }
@@ -358,7 +346,7 @@
 .console .hp {
   width: 46%;
   text-align: center;
-  font: bold 13px/1.45 monospace;
+  font: bold 13px/1.45 var(--display);
 }
 .console .part.target-btn {
   border-color: #79decc;
@@ -380,15 +368,16 @@
   background: #181630;
   color: #ffdfb1;
   padding: 6px 2px;
-  font: 700 14px system-ui;
+  font: 700 14px var(--display);
 }
 .plans span {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.plans svg {
-  width: 46px;
+.plans .scene-art {
+  width: 26px;
+  aspect-ratio: 1;
 }
 .console .match .ring {
   display: flex;
@@ -426,7 +415,7 @@
   background: #191630bd;
   border: 2px solid #ffdb75;
   color: white;
-  font: 900 18px/1 monospace;
+  font: 900 18px/1 var(--display);
   border-radius: 50%;
   cursor: pointer;
   left: 50%;
@@ -464,7 +453,7 @@
   z-index: 2;
   background: #19162fdd;
   color: #ffdf8c;
-  font: 700 13px system-ui;
+  font: 700 13px var(--display);
   padding: 3px 6px;
   pointer-events: none;
 }
@@ -472,7 +461,7 @@
   left: 6%;
   top: 8%;
   color: #fff3d2;
-  font: bold 16px monospace;
+  font: bold 16px var(--display);
   border: 2px solid #fff3d2;
   animation: pop 0.16s ease-out;
 }
@@ -482,7 +471,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font: 14px/1.25 system-ui;
+  font: 14px/1.25 var(--display);
   text-align: center;
 }
 .brief {
@@ -498,7 +487,7 @@
   color: #ffd267;
 }
 .console .brief .preview-list {
-  font: 700 14px/1.3 system-ui;
+  font: 700 14px/1.3 var(--display);
   color: #86f7d1;
   margin: 0;
   padding: 0;
@@ -674,13 +663,13 @@
     font-size: clamp(10px, 2.85vw, 13px);
     padding: 4px;
   }
-  .plans svg {
+  .plans .scene-art {
     display: none;
   }
   .console .ring .guard-tip {
     top: 0;
     width: 100%;
-    font: 600 10px/1.25 system-ui;
+    font: 600 10px/1.25 var(--display);
     text-align: center;
     padding: 2px;
   }
@@ -835,7 +824,7 @@
 }
 .barrio .console .console-panel button.part {
   min-height: var(--row, 25px);
-  font: 600 clamp(11px, 3vw, 13px) system-ui;
+  font: 600 clamp(11px, 3vw, 13px) var(--display);
   padding: 0 2px;
   box-shadow: none;
 }
@@ -956,7 +945,7 @@
   border: none;
   background: #15152d;
   margin-bottom: 6px;
-  font: 700 14px system-ui;
+  font: 700 14px var(--display);
   cursor: pointer;
   padding: 6px;
 }
@@ -966,7 +955,7 @@
 }
 .remove small {
   display: block;
-  font: 12px system-ui;
+  font: 12px var(--display);
   color: white;
 }
 .remove .cart .title {
@@ -1010,7 +999,7 @@
   background: #11112af7;
   color: white;
   gap: 12px;
-  font: 16px system-ui;
+  font: 16px var(--display);
   cursor: pointer;
 }
 .magnify > span {
@@ -1056,7 +1045,7 @@
   min-height: 36px;
 }
 .barrio .binder p {
-  font: 13px/1.35 system-ui;
+  font: 13px/1.35 var(--display);
   text-align: left;
 }
 .barrio .binder .inspect {
@@ -1190,7 +1179,7 @@
   width: min(78vw, 320px);
   border-radius: 8px;
   background: #12112afa;
-  font: 600 14px/1.3 system-ui;
+  font: 600 14px/1.3 var(--display);
   text-align: center;
 }
 .console .lens > span {
@@ -1237,7 +1226,7 @@
 .scene-art {
   display: block;
   background-image: url('./actions.png');
-  background-size: 300% 200%;
+  background-size: 900% 600%;
   image-rendering: pixelated;
   flex: none;
 }
@@ -1277,7 +1266,7 @@
 }
 .btn--react small {
   display: block;
-  font: 12px/1.25 system-ui;
+  font: 12px/1.25 var(--display);
   text-transform: none;
 }
 .console .reaction-cards > button:last-child {
@@ -1546,7 +1535,7 @@
     gap: 4px;
     padding: 3px;
   }
-  .console .plans svg {
+  .console .plans .scene-art {
     display: none;
   }
   .console .reaction-cards {
@@ -1571,7 +1560,7 @@
     font-size: 11px;
   }
   .console .match .part b {
-    font: 700 10px monospace;
+    font: 700 10px var(--display);
   }
   .barrio .console .drawn .cart {
     aspect-ratio: 5/8;

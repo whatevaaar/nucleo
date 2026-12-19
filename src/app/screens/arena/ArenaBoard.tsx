@@ -1,3 +1,4 @@
+import { ActionArt } from '../../Cartridge';
 import type { Slot } from '../../../shared';
 import { useRef, useLayoutEffect } from 'react';
 import { PixelArt } from '../../PixelArt';
@@ -199,7 +200,7 @@ export function IntentionBanner({
     <div className="plans">
       {intention.steps.map((s, i) => (
         <span key={i} title={origin(s.source)}>
-          <PixelArt id={s.cardId} />
+          <ActionArt id={s.cardId} />
           {cardDef(s.cardId).name} →{' '}
           {stepInvalid(duel, s)
             ? 'Cancelado'

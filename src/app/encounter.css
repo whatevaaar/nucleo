@@ -65,7 +65,7 @@
 }
 .receiver strong {
   color: var(--ice);
-  font: bold 27px monospace;
+  font: bold 27px var(--display);
 }
 .receiver p {
   margin: 8px auto 14px;

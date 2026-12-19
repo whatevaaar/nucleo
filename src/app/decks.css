@@ -6,7 +6,7 @@
   color: #fff2cd;
   border: 3px solid #ffbf65;
   padding: 14px;
-  font: 16px/1.35 system-ui;
+  font: 16px/1.35 var(--display);
   border-radius: 8px;
 }
 .deck-book::backdrop {
@@ -71,7 +71,7 @@
   padding: 6px;
   background: #191932;
   color: #ffefce;
-  font: 14px/1.4 system-ui;
+  font: 14px/1.4 var(--display);
   overflow-wrap: anywhere;
 }
 .piles summary {

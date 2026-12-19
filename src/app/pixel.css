@@ -3,6 +3,14 @@
   src: url('./nucleo.woff') format('woff');
   font-display: swap;
 }
+:root {
+  --display: Nucleo, monospace;
+  font-family: var(--display);
+  font-synthesis: none;
+}
+button, input, select, textarea, option, code, pre, kbd {
+  font-family: inherit;
+}
 .barrio {
   --panel: #282643;
   --line: #8783ae;
@@ -10,7 +18,7 @@
   --ice: #75ebd9;
   --night: #121126;
   --paper: #fff0cd;
-  --display: Nucleo, monospace;
+
   --muted: #cac8e3;
   color: var(--paper);
 }
@@ -153,7 +161,7 @@
   font-size: 20px;
 }
 .barrio .tray p {
-  font: 14px/1.5 monospace;
+  font: 14px/1.5 var(--display);
 }
 .barrio .tray button.exit {
   min-width: 40px;
@@ -173,7 +181,7 @@
   background: #171630;
 }
 .rival small {
-  font: 13px/1.35 monospace;
+  font: 13px/1.35 var(--display);
   text-transform: none;
   color: #dddaf4;
 }
@@ -244,7 +252,7 @@
   font-size: 13px;
 }
 .barrio :is(.slot-opt-cards, .slot-opt-meta, .slot-passive, .reward-cards-list) {
-  font: 12px/1.3 monospace;
+  font: 12px/1.3 var(--display);
 }
 .barrio .slot-opt-cards {
   grid-column: 1/-1;
@@ -360,7 +368,7 @@
   min-height: 0;
   min-width: 0;
   box-shadow: 0 3px var(--night);
-  font: 12px/1.3 monospace;
+  font: 12px/1.3 var(--display);
   overflow-wrap: break-word;
   transition: none;
   container-type: inline-size;
@@ -424,7 +432,7 @@
   padding: 4px 5px;
   color: var(--stripe);
   background: #24213c;
-  font: 11px/1.25 monospace;
+  font: 11px/1.25 var(--display);
   letter-spacing: 0;
   text-transform: none;
   min-height: 36px;
@@ -446,7 +454,7 @@
   padding: 3px 4px;
   background: #363452;
   color: #fff;
-  font: bold 11px monospace;
+  font: bold 11px var(--display);
 }
 .barrio .card-tile--disabled {
   opacity: 1;
@@ -498,7 +506,7 @@
     padding: 2px 3px;
     color: #eef1ff;
     background: #434361;
-    font: 10px/1.2 monospace;
+    font: 10px/1.2 var(--display);
     letter-spacing: -0.4px;
   }
   .barrio .card-tile {
@@ -511,7 +519,7 @@
     margin-top: auto;
     width: 100%;
     padding: 2px 4px;
-    font: bold 11px/1.2 monospace;
+    font: bold 11px/1.2 var(--display);
   }
   .barrio .quick-effect {
     background: var(--paper);
@@ -526,7 +534,7 @@
     height: 18px;
   }
   .barrio .card-tile .quick-effect {
-    font: bold 11px/1.2 monospace;
+    font: bold 11px/1.2 var(--display);
   }
 }
 @media (max-width: 640px) {
@@ -619,7 +627,7 @@
   }
   .barrio .target-btn {
     padding: 4px;
-    font: 12px monospace;
+    font: 12px var(--display);
   }
   .barrio .chosen button {
     float: right;
@@ -656,7 +664,7 @@
   border: 3px solid var(--ice);
   color: var(--paper);
   text-align: left;
-  font: 14px/1.45 monospace;
+  font: 14px/1.45 var(--display);
   text-transform: none;
 }
 .signal-sheet::backdrop {
@@ -681,7 +689,7 @@
   width: 100%;
   margin-top: 8px;
   text-align: left;
-  font: 13px/1.35 monospace;
+  font: 13px/1.35 var(--display);
   text-transform: none;
   padding: 10px;
 }
@@ -703,7 +711,7 @@
   color: var(--gold);
 }
 .guard-tip {
-  font: 13px/1.3 monospace;
+  font: 13px/1.3 var(--display);
   color: var(--paper);
   background: #201c3a;
   max-width: 96%;
@@ -733,7 +741,7 @@
   left: 0;
   background: var(--ice);
   color: var(--night);
-  font: bold 10px monospace;
+  font: bold 10px var(--display);
   padding: 1px 2px;
 }
 .barrio .tray .lesson,
@@ -746,7 +754,7 @@
 .barrio .tray .lesson p,
 .barrio .tray .practice p {
   margin: 4px;
-  font: 13px/1.35 monospace;
+  font: 13px/1.35 var(--display);
 }
 .barrio .tray .notes {
   margin: 12px auto 5px;
@@ -759,10 +767,10 @@
   padding: 4px 6px;
   background: #ba3247;
   color: white;
-  font: bold 15px monospace;
+  font: bold 15px var(--display);
 }
 .deck-signal {
-  font: 12px/1.25 monospace;
+  font: 12px/1.25 var(--display);
   margin: 5px 0 8px;
 }
 .deck-delta {
@@ -771,7 +779,7 @@
   gap: 5px 12px;
   justify-content: center;
   flex-wrap: wrap;
-  font: 13px monospace;
+  font: 13px var(--display);
 }
 .loss {
   color: #ff998e;
