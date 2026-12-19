@@ -16,7 +16,7 @@ try {
   await run('playtest', '1');
   for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad', 'audio']) await run(name + '-ui');
   const standalone = 'dist/Nucleo-Pulso.html';
-  await promisify(execFile)(process.execPath, ['scripts/standalone.mjs', standalone]);
+  await promisify(execFile)(process.execPath, ['scripts/standalone.mjs', '--preview']);
   await run('audio-ui', '1', pathToFileURL(standalone).href);
 } finally {
   await server.close();
