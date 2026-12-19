@@ -37,3 +37,14 @@ it('reparte solo las nuevas y distingue una carta reciclada de una conservada',(
   expect(cue.buried).not.toContain(s.a.hand[0].uid);
   expect(cue.dealDelay).toBeGreaterThan(cue.mixDelay);
 });
+
+it('sincroniza las roturas con el golpe que las provocó',()=>{
+  const s=duel();
+  const next=structuredClone(s);
+  next.log.push(
+    {type:'hit',round:1,side:'b',target:'head'},
+    {type:'hit',round:1,side:'b',target:'legs'},
+    {type:'piece_broken',round:1,side:'a',target:'legs'},
+  );
+  expect(feedback(s,next).breakBeats).toEqual([1]);
+});

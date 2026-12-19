@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { actionKind, type feedback } from './feedback';
+import { SLOT_LABEL } from './labels';
 import { ActionArt } from '../../Cartridge';
 
 export type Sequence = ReturnType<typeof feedback>;
@@ -14,10 +15,16 @@ export function Effects({cue}: {cue:Sequence}) {
     {cue.hits.map((hit,i) =>
       <div key={i} className={'strike '+actionKind(hit.cardId)} data-from={hit.side}
         data-target={hit.target} style={offset(i)}>
-        <i className="trail" /><i className="spark" />
+        <i className="trail" />
+        <svg className="hit-frames" viewBox="0 0 32 32" shapeRendering="crispEdges">
+          <path fill="#fff9dc" d="M14 5h4v7h3v2h8v4h-8v2h-3v8h-4v-8h-3v-2H3v-4h8v-2h3z"/>
+          <path fill="#ffe082" d="M9 6h14v3H9zM6 9h3v14H6zM23 9h3v14h-3zM9 23h14v3H9zM3 3h4v4H3zM25 25h4v4h-4zM25 3h4v4h-4zM3 25h4v4H3z"/>
+          <path fill="#ff9662" d="M2 1h3v3H2zM27 1h3v3h-3zM28 28h3v3h-3zM1 28h3v3H1zM15 3h2v3h-2zM15 26h2v3h-2zM3 15h3v2H3zM26 15h3v2h-3z"/>
+        </svg>
+        <b className="hit-label">−{hit.damage ?? 0}{!!hit.redirected && ' · Torso −'+hit.redirected}</b>
       </div>)}
-    {cue.breaks.map((e,i) => <div className="debris" key={i} data-side={e.side}>
-      <i/><i/><i/><i/>
+    {cue.breaks.map((e,i) => <div className="debris" key={i} data-side={e.side} data-target={e.target} style={offset(cue.breakBeats[i])}>
+      <i/><i/><i/><i/>{e.target && <b>{SLOT_LABEL[e.target]} · ROTA</b>}
     </div>)}
     {cue.played?.cardId && <span className="motion launch"><ActionArt id={cue.played.cardId}/></span>}
     <Stack count={cue.exiled} direction="burn"/>

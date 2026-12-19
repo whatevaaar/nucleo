@@ -263,16 +263,14 @@ export function ArenaScreen() {
                 (impact?.side === f.side ? 'swing' : impact ? 'recoil' : '')
               }
               data-side={i ? 'enemy' : 'player'}
+              data-vent={f.heat >= 90}
+              data-broken={cue?.breaks.some(e=>e.side === f.side)}
               data-pose={pose(cue?.hits.find(h => h.side === f.side), i ? undefined : cue?.played)}
               data-drive={f.pieces.legs.modelId.split('-')[0]}
               data-arm={cue?.hits.find(h => h.side === f.side)?.source}
               key={f.botId + ':' + motion.n}
             >
-              {impact && impact.side !== f.side && impact.damage != null && (
-                <b className="impact" key={duel.log.indexOf(impact)}>
-                  −{impact.damage}
-                </b>
-              )}
+              {f.heat >= 90 && <span className="steam" aria-hidden="true"><i/><i/><i/></span>}
               {!i && line && <span className="face remark" role="status">{line}</span>}
               {!i && !line && mood && (
                 <span className="face" key={mood + selectedUid}>
@@ -294,6 +292,7 @@ export function ArenaScreen() {
                   leftArm: f.pieces.leftArm.modelId,
                   rightArm: f.pieces.rightArm.modelId,
                 }}
+                detach={cue?.breaks.filter(e=>e.side === f.side).map(e=>e.target)}
                 damage={DUEL_SLOTS.filter((s) => f.pieces[s].broken)}
               />
               {legal.length > 0 &&

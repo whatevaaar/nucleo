@@ -5,13 +5,11 @@
 .strike[data-target=legs] { --level:82%; }
 .strike:not([data-target=head],[data-target=legs]) { --level:calc(100% - min(23vw,47cqh)); }
 .combat-fx i { position:absolute; display:block; opacity:0; }
-.trail,.spark { top:var(--level); left:var(--contact); }
+.trail { top:var(--level); left:var(--contact); }
 .trail { width:9%; height:5px; background:#fffbd0; box-shadow:0 3px #ff7349,-8px 0 #ffcc55; }
 .fire .trail { height:13px; background:#ffda57; box-shadow:-8px -5px #ff7434,-16px 6px #fd453b; }
 .slash .trail { width:22%; background:white; box-shadow:0 4px #45fada,0 8px #26a7b2; }
 .hammer .trail { width:8%; height:14px; background:#fff7a5; box-shadow:0 6px #ff6439; }
-.spark { width:8px;height:8px;background:#fff;
-  box-shadow:-16px -16px #fff598,12px 13px #ff954b,18px -8px white,-18px 8px #ffc05e,4px -21px #ffcc60; }
 .debris { position:absolute; left:24%; top:65%; }
 .debris[data-side=b] { left:76%; }
 .debris i { width:9px; height:9px; background:#ffac51; border:2px solid #271c47; --dx:7vw; }
@@ -27,22 +25,22 @@
   .strike .trail { animation-name:bolt; }
   .strike.slash .trail { animation-name:cut; }
   .strike.hammer .trail { animation-name:slam; }
-  .strike .spark { animation-name:flash-hit; }
+
   .combat-fx .card-flight { animation-name:bury; animation-delay:calc(.045s * var(--beat) * var(--speed)); }
   .combat-fx .burn { animation-name:ashes; }
-  .console .fighter[data-pose]:not([data-pose=""]) .riko { animation:drive calc(.49s * var(--speed)) steps(6) both; --rise:0px; --advance:12%; }
-  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Felino] .riko { --rise:-12%; --advance:25%; }
-  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Tanque] .riko { --rise:2%; --advance:5%; }
-  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Mantis] .riko { --rise:-17%; --advance:18%; }
-  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Escarabajo] .riko { --rise:4%; --advance:19%; }
+  .console .fighter[data-pose]:where(:not([data-pose=""])) .riko { animation:drive calc(.49s * var(--speed)) steps(6) both; --rise:0px; --advance:12%; }
+  .console .fighter[data-pose]:where(:not([data-pose=""]))[data-drive=Felino] .riko { --rise:-12%; --advance:25%; }
+  .console .fighter[data-pose]:where(:not([data-pose=""]))[data-drive=Tanque] .riko { --rise:2%; --advance:5%; }
+  .console .fighter[data-pose]:where(:not([data-pose=""]))[data-drive=Mantis] .riko { --rise:-17%; --advance:18%; }
+  .console .fighter[data-pose]:where(:not([data-pose=""]))[data-drive=Escarabajo] .riko { --rise:4%; --advance:19%; }
   .console .fighter[data-pose=evade] .riko { animation-name:sidestep; }
   .console .fighter[data-pose=block] .riko { animation-name:brace; }
   .console .fighter[data-arm=leftArm] [data-slot=leftArm],
   .console .fighter[data-arm=rightArm] [data-slot=rightArm] {
-    transform-box:fill-box;transform-origin:center; animation:wind-up calc(.45s * var(--speed)) steps(6);
+    transform-box:fill-box;transform-origin:50% 30%; animation:var(--arm-motion,wind-up) calc(.45s * var(--speed)) steps(6);
   }
-  [data-pose=hammer] { --lift-arm:-75deg; }
-  [data-pose=slash] { --lift-arm:55deg; }
+  [data-pose=hammer] { --arm-motion:hammer-swing; }
+  [data-pose=slash] { --arm-motion:blade-swing; }
   .console .recoil .riko { animation:stagger calc(.25s * var(--speed)) calc(.24s * var(--speed)) steps(4); }
   .console .impact { animation-delay:calc(.23s * var(--speed));animation-duration:calc(.62s * var(--speed)); }
 }
@@ -57,7 +55,6 @@
 @keyframes bolt { 0%,15%{opacity:0;left:34%} 18%{opacity:1} 52%{left:73%;opacity:1} 55%,100%{opacity:0} }
 @keyframes cut { 15%{opacity:0;transform:translate(-70%,-35px) rotate(36deg)} 44%{opacity:1;transform:translate(-50%,0) rotate(-48deg)} 75%{opacity:0;transform:translate(-20%,30px) rotate(-70deg)} }
 @keyframes slam { 15%{opacity:0;transform:translate(-100%,-60px)} 50%{opacity:1;transform:scale(1.6)} 65%{opacity:0} }
-@keyframes flash-hit { 40%{opacity:0;scale:.3} 52%{opacity:1;scale:1} 85%{opacity:0;scale:1.8} }
 @keyframes scatter { 22%{opacity:1;transform:translateY(-8px)} 55%{opacity:1;transform:translate(calc(var(--dx) / 2),-48px) rotate(90deg)} 100%{opacity:0;transform:translate(var(--dx),54px) rotate(220deg)} }
 @keyframes bury { 0%{opacity:1} 100%{opacity:0;left:39%;bottom:96%;rotate:85deg} }
 @keyframes ashes { 0%{opacity:1} 45%{opacity:1;background:#ff724e} 100%{opacity:0;bottom:48%;clip-path:inset(0 0 100%)} }
@@ -73,3 +70,52 @@
 .deal-layer i { position:absolute; bottom:auto; left:calc(50% - 11px); top:calc(50% - 15px); opacity:0; }
 .console:has(.deal-layer) .drawn .socket { animation:none; }
 @keyframes label-pulse { 0%,75%{opacity:1} 100%{opacity:0} }
+
+.strike,.debris { --hit:calc((.26s + var(--beat) * .23s) * var(--speed)); }
+.strike[data-target=leftArm] { --contact:66%; }
+.strike[data-target=rightArm] { --contact:84%; }
+.hit-frames,.hit-label { position:absolute; left:var(--contact); top:var(--level); translate:-50% -50%; }
+.hit-frames { width:min(24%,26cqh); }
+.hit-frames path,.hit-label,.debris b,.steam i { opacity:0; }
+.hit-label,.debris b {
+  padding:3px; white-space:nowrap; color:#fff4bb; background:#231b38ed;
+  font:700 clamp(12px,3vw,20px) var(--display);
+}
+.strike[data-from=b] .hit-label { scale:-1 1; }
+.strike[data-target=rightArm] .hit-label { left:77%; }
+.debris b { position:absolute; translate:-50% 0; color:#ff9e83; font-size:14px; }
+.debris[data-target=legs] { top:78%; }
+.debris[data-target=head] { top:35%; }
+.riko [data-detach=true] { opacity:0; }
+.steam { position:absolute; left:45%; top:36%; }
+.steam i { position:absolute; width:4px; height:7px; background:#e1eaff; box-shadow:4px -4px #fff; }
+@media (prefers-reduced-motion:no-preference) {
+  .console .fighter:is([data-pose=shot],[data-pose=fire]) .riko { animation-name:gun-recoil; --arm-motion:kickback; }
+  .console .fighter[data-pose=hammer] .riko { animation-name:plant; }
+  .console .fighter[data-pose=slash] .riko { animation-name:lunge; }
+  .console .fighter[data-broken=true] .riko { animation:stumble calc(.58s * var(--speed)) calc(.26s * var(--speed)) steps(6); }
+  .console .fighter .riko [data-detach=true] {
+    transform-box:fill-box; transform-origin:center;
+    animation:shed calc(.43s * var(--speed)) calc(.26s * var(--speed)) steps(7) both;
+  }
+  .hit-frames path { animation:pixel-burst calc(.07s * var(--speed)) var(--hit) steps(1); }
+  .hit-frames path:nth-child(2) { animation-delay:calc(var(--hit) + .07s * var(--speed)); }
+  .hit-frames path:nth-child(3) { animation-delay:calc(var(--hit) + .14s * var(--speed)); }
+  .hit-label { animation:hit-readout calc(.65s * var(--speed)) var(--hit) steps(8); }
+  .debris i { animation-delay:var(--hit); }
+  .debris b { animation:label-pulse calc(.8s * var(--speed)) calc(var(--hit) + .22s * var(--speed)); }
+  .steam i { animation:vent 1.35s steps(7) infinite; }
+  .steam i:nth-child(2) { left:18px; animation-delay:-.45s; }
+  .steam i:nth-child(3) { left:-13px; animation-delay:-.9s; }
+}
+@keyframes pixel-burst { from {opacity:1} to {opacity:0} }
+@keyframes hit-readout { 0%{opacity:1} 70%{opacity:1;transform:translateY(-25px)} 100%{transform:translateY(-30px)} }
+@keyframes gun-recoil { 15%{transform:translateX(2%)} 28%{transform:translateX(-4%)} 60%{transform:none} }
+@keyframes kickback { 15%{transform:translateX(10%)} 30%{transform:translateX(-24%) rotate(-13deg)} 63%{transform:none} }
+@keyframes plant { 33%{transform:translate(-5%,-3%)} 54%,62%{transform:translate(var(--advance),5%)} 78%{transform:translate(4%,-2%)} }
+@keyframes hammer-swing { 36%{transform:translate(-12%,-28%) rotate(-78deg)} 56%,68%{transform:translate(26%,12%) rotate(32deg)} 80%{transform:rotate(-10deg)} }
+@keyframes blade-swing { 23%{transform:rotate(64deg)} 50%{transform:translate(34%,-15%) rotate(-54deg)} 70%{transform:rotate(-38deg)} }
+@keyframes lunge { 22%{transform:translate(-7%,3%)} 48%,55%{transform:translate(calc(15% + var(--advance)),var(--rise))} }
+@keyframes stumble { 18%{transform:translateX(-10%) rotate(-9deg);filter:brightness(2)} 58%{transform:translateY(5%) rotate(5deg)} }
+@keyframes shed { 0%{opacity:1} 35%{opacity:1;transform:translate(-28%,-15%) rotate(-28deg)} 100%{opacity:0;transform:translate(-58%,110%) rotate(-107deg)} }
+@keyframes vent { 20%{opacity:.8} 100%{translate:12px -44px;opacity:0} }

@@ -4,6 +4,7 @@ import type { Slot } from '../shared';
 interface Props {
   parts: Record<Slot, string>;
   damage?: readonly Slot[];
+  detach?: readonly (Slot | undefined)[];
   targets?: readonly Slot[];
   focusSlot?: Slot | null;
   seed: number;
@@ -43,7 +44,7 @@ function rivalColors(id?: string) {
   return { y: '#9fbaff', o: '#6579d4', r: '#443885', t: '#ff643b' };
 }
 
-export function Riko({ parts, damage = [], targets, focusSlot, seed, enemy, rivalId, happy, name }: Props) {
+export function Riko({ parts, damage = [], detach = [], targets, focusSlot, seed, enemy, rivalId, happy, name }: Props) {
   const accent = (slot: Slot) => focusSlot === slot ? 'focus' : targets?.includes(slot) && 'legal';
   const look = chassis(seed);
   const shoulder = enemy ? art.shoulder : look.shoulder;
@@ -131,8 +132,8 @@ export function Riko({ parts, damage = [], targets, focusSlot, seed, enemy, riva
       <g transform={low ? 'translate(0 6)' : undefined}>
       {!damage.includes('torso') && parts.torso === 'Mantis-torso' &&
         <>{draw(wing,3,9)}{draw(wing,60,9,true)}</>}
-      {!damage.includes('legs') && (
-        <g data-slot="legs" data-accent={accent('legs')}>
+      {(!damage.includes('legs') || detach.includes('legs')) && (
+        <g data-detach={detach.includes('legs')} data-slot="legs" data-accent={accent('legs')}>
           {draw(
             '....###########\n..##csssssssscc##\n.#wcs#########ssc#\n#css#.........#ss#\n.###...........##',
             21,
@@ -164,8 +165,8 @@ export function Riko({ parts, damage = [], targets, focusSlot, seed, enemy, riva
           )}
         </g>
       )}
-      {!damage.includes('leftArm') && (
-        <g data-slot="leftArm" data-accent={accent('leftArm')}>
+      {(!damage.includes('leftArm') || detach.includes('leftArm')) && (
+        <g data-detach={detach.includes('leftArm')} data-slot="leftArm" data-accent={accent('leftArm')}>
           {draw(shoulder, 49, 20, true)}
           <g transform="translate(41 0)">
             <g className="joint">{weapon(parts.leftArm)}</g>
@@ -188,8 +189,8 @@ export function Riko({ parts, damage = [], targets, focusSlot, seed, enemy, riva
         {mask ? draw(mask,23,22-mask.trim().split('\n').length) : draw(helmet.sprite, 23, helmet.y)}
         <g className="eyes">{draw(eye, mask ? 31 : 33, war ? 16 : 15)}</g>
       </g>
-      {!damage.includes('rightArm') && (
-        <g data-slot="rightArm" data-accent={accent('rightArm')}>
+      {(!damage.includes('rightArm') || detach.includes('rightArm')) && (
+        <g data-detach={detach.includes('rightArm')} data-slot="rightArm" data-accent={accent('rightArm')}>
           {draw('....###\n...#scs#\n..#scs#\n.#scs#\n#sss#\n.###', 11, 29)}
           {draw(shoulder, 14, 22)}
           <g transform="translate(23 0) scale(-1 1)">

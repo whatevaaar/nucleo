@@ -25,7 +25,10 @@ export function score(cue:ReturnType<typeof feedback>, before:DuelState, after:D
     tones.push([time+.23,1,1,.105,'noise',.09]);
   });
   if (cue.breaks.length) {
-    tones.push([.24,1,1,.26,'noise',.13],[.28,445,49,.38,'sawtooth']);
+    for (const beat of new Set(cue.breakBeats)) {
+      const time = beat * .23;
+      tones.push([time+.27,1,1,.26,'noise',.13],[time+.31,445,49,.38,'sawtooth']);
+    }
     if (cue.breaks.some(e => e.side === 'a')) tones.push([.42,notes[1],notes[0]/2,.25]);
   }
   if (cue.shuffle) for (let i=0;i<6;i++) tones.push([cue.mixDelay+i*.055,1,1,.04,'noise',.06]);
