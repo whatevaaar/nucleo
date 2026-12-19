@@ -1,3 +1,4 @@
+import './workshop.css';
 import { benchLine } from '../battleMemory';
 import { Plans } from '../Plans';
 import { activeDeck, library } from '../../duelo/programs';
@@ -6,11 +7,6 @@ import { ActionArt, expression } from '../Cartridge';
 import { Decks } from '../Decks';
 import { matchesSignal, signalFor, styles } from '../../duelo/signal';
 import { PixelArt } from '../PixelArt';
-// TallerScreen — Taller por CARTAS (NUCLEO_PLAN §4.1 + §6 "Equipar da una vista
-// previa… pasivas, cartas entrantes y salientes"). Elige un modelo de pieza por
-// slot entre los poseídos, previsualiza el bot (drawBot) y el mazo resultante
-// (15 cartas), y guarda el armado en el save (loadout). El combate lee ese armado.
-
 import { useEffect, useMemo, useState } from 'react';
 import type { Slot } from '../../shared';
 import { cardDef, PIECE_BY_ID, pieceModel, type PieceModel } from '../../duelo';
@@ -53,6 +49,17 @@ function kindForSlot(slot: Slot): 'head' | 'torso' | 'arm' | 'legs' {
   return slot;
 }
 
+function PieceFacts({ piece, label }: { piece: PieceModel; label: string }) {
+  return (
+    <div>
+      <small>{label}</small>
+      <strong>{piece.name}</strong>
+      <span>{piece.maxHp} HP · {piece.armor ?? 0} arm.</span>
+      <p>{piece.passive ? PASSIVE_TEXT[piece.passive] : 'Sin pasiva'}</p>
+    </div>
+  );
+}
+
 export function TallerScreen() {
   const { state } = useGameStore();
   const actions = useGameActions();
@@ -61,6 +68,7 @@ export function TallerScreen() {
 
   // Selección por slot (ids de modelo); arranca del armado guardado.
   const [selected, setSelected] = useState<Record<Slot, string> | null>(null);
+  const [slot, setSlot] = useState<Slot>('rightArm');
   const [savedPulse, setSavedPulse] = useState(false);
 
   useEffect(() => {
@@ -112,6 +120,9 @@ export function TallerScreen() {
   const savedLoadout = save ? playerLoadout(save) : null;
   const isSaved = SLOTS.every((s) => savedLoadout && savedLoadout[s].id === selected[s]);
 
+  const cur = models[slot];
+  const original = savedLoadout?.[slot];
+  const comparing = original && original.id !== cur.id;
   const affection = benchLine(nucleo,Object.values(selected));
   const active = activeDeck(library(save?.library));
   const combo = new Set([...active.cards, ...deckList.map(c => c.id)]);
@@ -141,12 +152,29 @@ export function TallerScreen() {
 
   return (
     <section className="screen taller-card">
-      <h2 className="screen-title">Taller de {nucleo.name}</h2>
-      <Decks />
+      <header className="bench-head">
+        <h2 className="screen-title">Taller de {nucleo.name}</h2>
+        <Decks />
+      </header>
 
       <div className="taller-grid">
         <div className="taller-preview">
-          <Riko happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} />
+          <div className="bench-stage">
+            <div className="part-map" role="group" aria-label="Seleccionar pieza en el robot">
+              <Riko happy={savedPulse} parts={selected} seed={nucleo.seed} name={nucleo.name} focusSlot={slot} />
+              {SLOTS.map(k => (
+                <button key={k} data-slot={k} aria-label={'Ver ' + SLOT_LABEL[k]}
+                  aria-pressed={k === slot} onClick={() => setSlot(k)} />
+              ))}
+            </div>
+          </div>
+          <div className="part-tabs" role="group" aria-label="Inventario por pieza">
+            {SLOTS.map(k => (
+              <button key={k} aria-pressed={k === slot} onClick={() => setSlot(k)}>
+                {SLOT_LABEL[k]}{savedLoadout?.[k].id !== selected[k] && ' *'}
+              </button>
+            ))}
+          </div>
           <div className="frames" role="group" aria-label="Probar chasis">
             {frames.map(frame => {
               const kit = assemble(frame);
@@ -158,6 +186,48 @@ export function TallerScreen() {
             })}
           </div>
           {affection && <div className="deck-signal" role="status">{affection}</div>}
+        </div>
+
+        <div className="taller-slots">
+          <div className="slot-block">
+            <div className="slot-head">
+              <span className="slot-name">{SLOT_LABEL[slot]}</span>
+              {comparing && <button className="undo-piece" onClick={() => setSelected({...selected, [slot]:original.id})}>
+                Restaurar pieza
+              </button>}
+            </div>
+            <div className="comparison" aria-live="polite">
+              {comparing && <PieceFacts piece={original} label="Equipada" />}
+              <PieceFacts piece={cur} label={comparing ? 'En prueba' : 'Equipada'} />
+            </div>
+                <div className="slot-options">
+                  {optionsFor(slot).map((m) => (
+                    <button
+                      key={m.id}
+                      aria-pressed={selected[slot] === m.id}
+                      type="button"
+                      className={`slot-opt${selected[slot] === m.id ? ' slot-opt--active' : ''}`}
+                      onClick={() => {
+                        setSavedPulse(false);
+                        setSelected((p) => (p ? { ...p, [slot]: m.id } : p));
+                      }}
+                    >
+                      <PixelArt kind="part" id={m.id} />
+                      <span className="slot-opt-name">{m.name}</span>
+                      <span className="slot-opt-meta">
+                        HP {m.maxHp}
+                        {m.armor ? ` · arm ${m.armor}` : ''}
+                      </span>
+                      <span className="slot-opt-cards">
+                        {m.cards.map((c) => cardDef(c).name).join(', ')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+          </div>
+        </div>
+      </div>
+      <div className="bench-info">
           {save && <Plans save={save}/>}
           <div className="deck-preview">
             <div className="deck-title">
@@ -187,48 +257,6 @@ export function TallerScreen() {
               ))}
             </ul>
           </div>
-        </div>
-
-        <div className="taller-slots">
-          {SLOTS.map((slot) => {
-            const opts = optionsFor(slot);
-            const cur = models[slot];
-            return (
-              <div className="slot-block" key={slot}>
-                <div className="slot-head">
-                  <span className="slot-name">{SLOT_LABEL[slot]}</span>
-                  <span className="slot-passive">
-                    {cur.passive ? PASSIVE_TEXT[cur.passive] : '—'}
-                  </span>
-                </div>
-                <div className="slot-options">
-                  {opts.map((m) => (
-                    <button
-                      key={m.id}
-                      aria-pressed={selected[slot] === m.id}
-                      type="button"
-                      className={`slot-opt${selected[slot] === m.id ? ' slot-opt--active' : ''}`}
-                      onClick={() => {
-                        setSavedPulse(false);
-                        setSelected((p) => (p ? { ...p, [slot]: m.id } : p));
-                      }}
-                    >
-                      <PixelArt kind="part" id={m.id} />
-                      <span className="slot-opt-name">{m.name}</span>
-                      <span className="slot-opt-meta">
-                        HP {m.maxHp}
-                        {m.armor ? ` · arm ${m.armor}` : ''}
-                      </span>
-                      <span className="slot-opt-cards">
-                        {m.cards.map((c) => cardDef(c).name).join(', ')}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       <div className="taller-actions">

@@ -55,6 +55,20 @@ async function test(seed, lose) {
     await shot('taller');
     await p.setViewportSize({ width: 360, height: 800 });
     await shot('tallerMovil');
+    for (const spot of await p.locator('.part-map button').all()) {
+      await spot.click();
+      const slot = await spot.getAttribute('data-slot');
+      assert.equal(await p.locator('.part-map [data-accent=focus]').getAttribute('data-slot'), slot);
+      assert.equal(await p.locator('.slot-block').count(), 1);
+      assert.equal(await p.locator('.slot-opt--active').count(), 1);
+    }
+    await click('Ver Brazo der.');
+    const hammer = p.locator('.slot-opt').filter({hasText:'Martillo hidráulico'});
+    await hammer.click();
+    assert.equal(await p.locator('.comparison strong').count(), 2);
+    await click('Restaurar pieza');
+    assert.equal(await p.locator('.comparison strong').count(), 1);
+    assert.ok(await p.locator('.taller-actions .btn--primary').isDisabled());
     await p.setViewportSize(viewport);
     await p.getByText('Martillo hidráulico', { exact: true }).last().click();
     await click('Equipar');
