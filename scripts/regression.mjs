@@ -13,7 +13,7 @@ try {
   }
   await run('playtest');
   await run('playtest', '1');
-  for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad']) await run(name + '-ui');
+  for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad', 'audio']) await run(name + '-ui');
 } finally {
   await server.close();
 }

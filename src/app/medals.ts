@@ -1,3 +1,4 @@
+import { playTones } from './synth';
 import type { Nucleo } from '../shared';
 
 export type Medal = NonNullable<Nucleo['medal']>;
@@ -78,30 +79,8 @@ export const medals = {
   },
 };
 
-let audio: AudioContext | undefined;
-
-// Sólo se llama desde gestos. La escena sigue funcionando sin audio.
 export function chirp(animal: Medal, note?: number) {
-  if (!window.AudioContext) return;
-  try {
-    const ctx = (audio ??= new AudioContext());
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
-    const melody = medals[animal].notes;
-    const tones = note === undefined ? melody : [melody[note]];
-    tones.forEach((hz, i) => {
-      const t = ctx.currentTime + i * (animal === 'Abeja' ? 0.085 : 0.16);
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.035, t + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.18);
-    });
-  } catch {
-    /* Audio deshabilitado por el navegador. */
-  }
+  const melody = medals[animal].notes;
+  const tones = note === undefined ? melody : [melody[note]];
+  playTones(tones.map((hz,i) => [i * (animal === 'Abeja' ? .085 : .16), hz,hz,.17,'square',.05]));
 }
