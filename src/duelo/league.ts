@@ -32,7 +32,9 @@ export function opponent(league: League): RivalDef {
   };
   if (league.wins === 1) return {
     ...PUNO_DE_HIERRO, id: ids[1], name: 'Yunque',
-    teaches: 'Dos martillos. Sujeta antes de golpear y cubre la cabeza cuando le quedan 40 de vida.',
+    models: { ...PUNO_DE_HIERRO.models, head: pieceModel('Escarabajo-head') },
+    pattern: { ...PUNO_DE_HIERRO.pattern, focus: 'head' },
+    teaches: 'En rondas pares gana 1 energía si funcionan ambos martillos. Rompe uno para cortar la carga.',
   };
   if (league.adaptation === 'arms') return {
     ...FANTASMA_GRIS, id: ids[2], name: 'Remache',

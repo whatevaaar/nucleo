@@ -66,6 +66,7 @@ const parts: Record<string, string> = {
   'blaster-mki': a.gun,
   interceptor: a.shield,
   lanzador: a.launcher,
+  'lanzador-barrio': a.launcher,
   lanzallamas: a.flame,
   'piernas-zancudas': a.boot,
   'piernas-aracnidas': a.claw,

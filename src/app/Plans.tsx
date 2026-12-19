@@ -1,0 +1,26 @@
+import { blueprints, available } from '../duelo/blueprints';
+import { pieceModel } from '../duelo';
+import { ownedModels } from './gameState';
+import { PixelArt } from './PixelArt';
+import type { SaveState } from '../shared';
+
+export function Goal({save,rival}:{save:SaveState;rival:string}) {
+  const plan = available(rival,ownedModels(save));
+  if (!plan) return null;
+  return <small className="plan-tip">Plano de {pieceModel(plan.model).name} · {plan.instruction}</small>;
+}
+
+export function Plans({save}:{save:SaveState}) {
+  const owned = ownedModels(save);
+  const total = blueprints.filter(p => owned.includes(p.model)).length;
+  return <details className="blueprints">
+    <summary>Planos del barrio · {total}/{blueprints.length}</summary>
+    {blueprints.map(p => <div key={p.model}>
+      <PixelArt kind="part" id={p.model}/>
+      <span><b>{pieceModel(p.model).name}</b><br/>
+        {owned.includes(p.model) ? '✓ Disponible para equipar' : p.place+' · '+p.instruction}
+      </span>
+    </div>)}
+    {save.firstChange !== undefined && <p>Primer cambio de equipo tras {save.firstChange} duelos.</p>}
+  </details>;
+}

@@ -1,3 +1,4 @@
+import { Plans } from '../Plans';
 import { activeDeck, library } from '../../duelo/programs';
 import { frames, assemble } from '../../duelo/frames';
 import { ActionArt, expression } from '../Cartridge';
@@ -154,6 +155,7 @@ export function TallerScreen() {
               </button>;
             })}
           </div>
+          {save && <Plans save={save}/>}
           <div className="deck-preview">
             <div className="deck-title">
               Equipo · {deckList.reduce((n, d) => n + d.count, 0)} cartas

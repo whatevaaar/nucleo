@@ -68,6 +68,10 @@ export function Riko({ parts, damage = [], seed, enemy, rivalId, happy, name }: 
   }
   function weapon(id: string) {
     if (plates[id]) return draw(plates[id], 0, id === 'Mantis-arm' ? 13 : 27);
+    if (id === 'lanzador-barrio') return <>
+      {draw(art.grip,1,30)}{draw(art.launcher,7,21)}
+      {draw('..#..\n.#w#.\n#tyt#\n.#o#.\n..#..',9,25)}
+    </>;
     if (id === 'interceptor') return draw(art.shield, 1, 25);
     if (id === 'lanzallamas') return draw(art.flame, -1, 28);
     if (id === 'blaster-mki') return draw(art.gun, 1, 27);

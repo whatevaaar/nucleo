@@ -107,3 +107,34 @@ it('migra v4 durante un duelo libre sin tocar su estado', () => {
   expect(restored.save!.league).toBeUndefined();
   expect(restored.save!.schemaVersion).toBe(5);
 });
+
+it('cada plano se acredita una sola vez incluso si omites las tres cartas',()=>{
+  const skip = {type:'claim',model:'skip',now} as const;
+  let current = home();
+  for (const plan of ['torso-reactor','interceptor','lanzador-barrio']) {
+    const pending = reload(win(gameReducer(current,enter),true));
+    expect(prizes(pending.save!).plan).toBe(plan);
+    current = reload(gameReducer(pending,skip));
+    expect(current.save?.ownedModels?.filter(m=>m===plan)).toHaveLength(1);
+    expect(current.save?.blueprint).toBe(plan);
+    expect(gameReducer(current,skip)).toBe(current);
+  }
+  const next = gameReducer(current,enter);
+  expect(next.save?.blueprint).toBeUndefined();
+  expect(prizes(win(next).save!).plan).toBeUndefined();
+});
+
+it('Yunque mantiene su plano mientras conserve ambos martillos',()=>{
+  const first = claim(win(gameReducer(home(),enter)));
+  const second = gameReducer(first,enter);
+  expect(prizes(win(second).save!).plan).toBeUndefined();
+  expect(prizes(second.save!).plan).toBeUndefined();
+});
+
+it('el primer cambio cuenta los duelos anteriores y persiste',()=>{
+  const first = claim(win(gameReducer(home(),enter)));
+  const loadout = {...first.save!.loadout!,torso:'torso-reactor'};
+  const changed = reload(gameReducer(first,{type:'setLoadout',loadout,now}));
+  expect(changed.save?.firstChange).toBe(1);
+  expect(gameReducer(changed,enter).save?.arena?.a.pieces.torso.modelId).toBe('torso-reactor');
+});
