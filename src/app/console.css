@@ -411,16 +411,19 @@
   max-height: none;
   max-width: none;
 }
-.console .aim .riko {
-  filter: drop-shadow(0 0 4px #ffec91);
+.riko [data-accent=legal] {
+  filter: drop-shadow(0 0 .55px #68ffe6) drop-shadow(0 0 .55px #68ffe6);
+}
+.riko [data-accent=focus] {
+  filter: brightness(1.18) drop-shadow(0 0 1px #ffdb54) drop-shadow(0 0 1px #ffdb54);
 }
 .console .spot {
   position: absolute;
   translate: -50% -50%;
   width: clamp(24px, 10cqh, 44px);
   aspect-ratio: 1;
-  background: #191630bd;
-  border: 2px solid #ffdb75;
+  background: transparent;
+  border: 0;
   color: white;
   font: 900 18px/1 var(--display);
   border-radius: 50%;
@@ -445,11 +448,30 @@
   left: 20%;
   top: 49%;
 }
-.console .spot[aria-pressed='true'],
-.console .spot:hover {
-  background: #ffce55;
-  color: #17152f;
+.console .spot::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 2px solid var(--ice);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 73%, 100% 73%, 100% 27%, 0 27%);
+  mask: linear-gradient(to right, black 27%, transparent 27% 73%, black 73%);
 }
+.console .spot:is([aria-pressed=true], :hover, :focus-visible)::after {
+  border-color: var(--gold);
+  border-width: 3px;
+  inset: 0;
+}
+.console .rack:has(.socket[aria-pressed=true]) .socket:not([aria-pressed=true], :hover, :focus-visible, .linked) {
+  opacity: .68;
+}
+.console .brief .preview-list strong[role=alert] {
+  background: #8a1e3a;
+  color: white;
+  padding: 1px 4px;
+  margin-right: 5px;
+}
+.console .reaction-bar .reaction-label { color: #e3c9ff; }
+.console .reaction-bar .btn--react { border-left: 4px solid #ce9bff; }
 .console .ring .guard-tip,
 .face,
 .motion {

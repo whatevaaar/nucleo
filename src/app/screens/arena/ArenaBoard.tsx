@@ -157,8 +157,8 @@ export function FighterPanel({
               style={{
                 background:
                   'linear-gradient(90deg,#17665e ' +
-                  (100 * (next?.hp ?? p.hp)) / p.maxHp +
-                  '%,#b44742 0 ' +
+                  (100 * Math.max(0, p.hp - (loss ?? 0))) / p.maxHp +
+                  '%,#b44742bb 0 ' +
                   (100 * p.hp) / p.maxHp +
                   '%,#111126 0)',
               }}
