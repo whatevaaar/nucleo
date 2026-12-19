@@ -1,6 +1,6 @@
 import { ActionArt, Cartridge } from '../../Cartridge';
 import { catalog } from '../../../duelo/programs';
-import { useRef } from 'react';
+import { useInspection } from './useInspection';
 import {
   canPlayCard,
   cardDef,
@@ -16,6 +16,7 @@ export function Hand({
   selectedUid,
   onSelect,
   onInspect,
+  aim,
   onDrag,
   family,
   enlarge,
@@ -25,38 +26,16 @@ export function Hand({
   selectedUid: string | null;
   onSelect: (uid: string) => void;
   onInspect: (id: string) => void;
+  aim: (uid:string, target:Element|null) => void;
   onDrag: (uid: string) => void;
   family?: string;
 }) {
   const cards = playableHand(duel.a);
-  const start = useRef<number | null>(null);
-  const sliding = useRef(false);
+  const inspect = useInspection(cards, enlarge, aim);
   return (
-    <div
-      className="rack"
-      onPointerDown={(e) => {
-        sliding.current = false;
-        start.current = e.pointerType === 'touch' ? e.clientX : null;
-      }}
-      onPointerMove={(e) => {
-        if (start.current === null || Math.abs(e.clientX - start.current) < 8) return;
-        const uid = document
-          .elementFromPoint(e.clientX, e.clientY)
-          ?.closest<HTMLElement>('[data-uid]')?.dataset.uid;
-        const current = cards.find((c) => c.uid === uid);
-        if (current) {
-          sliding.current = true;
-          enlarge(current);
-        }
-      }}
-      onPointerUp={() => {
-        start.current = null;
-        enlarge(null);
-      }}
-      onPointerCancel={() => {
-        start.current = null;
-        enlarge(null);
-      }}
+    <div className="rack" onPointerDown={inspect.down} onPointerMove={inspect.move}
+      onPointerUp={inspect.end} onPointerCancel={inspect.end}
+      onContextMenu={e => e.preventDefault()}
     >
       {[false, true].map((core) => (
         <div className={core ? 'backups' : 'drawn'} key={String(core)}>
@@ -98,19 +77,19 @@ export function Hand({
                   }
                   draggable={!off}
                   onDragStart={(e) => {
-                    onDrag(c.uid);
+                    inspect.reset(); onDrag(c.uid);
                     e.dataTransfer.setData('text/plain', c.uid);
                   }}
                   onDragEnd={() => onDrag('')}
                   aria-pressed={selectedUid === c.uid}
                   disabled={off && !d.reaction}
-                  title={d.text + (off ? ' ' + check.reason : '')}
-                  onPointerEnter={() => onInspect(d.id)}
-                  onPointerLeave={() => onInspect('')}
+
+                  onPointerEnter={e => { inspect.hover(e,c); onInspect(d.id); }}
+                  onPointerLeave={e => { if(e.pointerType === 'mouse') inspect.reset(); onInspect(''); }}
                   onFocus={() => onInspect(d.id)}
                   onBlur={() => onInspect('')}
                   onClick={(e) => {
-                    if (!sliding.current || e.detail === 0) onSelect(c.uid);
+                    if (!inspect.consumed.current || e.detail === 0) { inspect.reset(); onSelect(c.uid); }
                   }}
                 >
                   <Cartridge

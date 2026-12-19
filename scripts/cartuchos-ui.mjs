@@ -83,6 +83,12 @@ try {
     await fits('.backups button:last-child');
     if (width === 390) {
       const buttons = p.locator('.drawn button');
+      const core = p.locator(".backups button").first();
+      await core.dispatchEvent("pointerdown", { pointerType: "touch" });
+      await p.locator(".lens b").waitFor();
+      assert.match(await p.locator(".lens b").innerText(), /Cabeza/);
+      await core.dispatchEvent("pointercancel", { pointerType: "touch" });
+      assert.equal(await p.locator(".lens,.brief").count(), 0);
       const box = await buttons.nth(2).boundingBox();
       await buttons.first().dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 8 });
       await buttons

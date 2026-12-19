@@ -144,6 +144,8 @@ export function ArenaScreen() {
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
   const predictions = damageByTarget(duel, selectedCard, boost);
+  const damage: Partial<Record<Slot, number>> = magnified && canPlayCard(duel, magnified.uid).ok
+    ? damageByTarget(duel, magnified, magnified.uid === selectedUid && boost) : {};
   const incoming = incomingDamage(duel);
   const alert =
     duel.a.overheatedThisRound ||
@@ -185,6 +187,8 @@ export function ArenaScreen() {
             />
           </span>
           {cardDef(magnified.cardId).text}
+          {Object.keys(damage).length > 0 && <b>Daño previsto · {DUEL_SLOTS.filter(k => damage[k] != null)
+            .map(k => SLOT_LABEL[k] + ' ' + damage[k]).join(' · ')}</b>}
         </div>
       )}
       <div className="rail">
@@ -282,6 +286,7 @@ export function ArenaScreen() {
                 (legal.length && !!i !== selfTarget ? 'aim ' : '') +
                 (impact?.side === f.side ? 'swing' : impact ? 'recoil' : '')
               }
+              data-side={i ? 'enemy' : 'player'}
               key={f.botId + ':' + hitIndex}
             >
               {impact && impact.side !== f.side && impact.damage != null && (
@@ -314,6 +319,7 @@ export function ArenaScreen() {
                 legal.map((k) => (
                   <button
                     key={k}
+                    data-slot={k}
                     className={'spot ' + k}
                     aria-label={'Apuntar a ' + SLOT_LABEL[k]}
                     aria-pressed={k === selectedTarget}
@@ -377,7 +383,7 @@ export function ArenaScreen() {
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
-                : 'Elige una carta' + (overclockReady ? ' · Overclock disponible' : '')}
+                : 'Toca para elegir · Mantén para ampliar' + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
           )}
         </div>
@@ -504,6 +510,14 @@ export function ArenaScreen() {
           duel={duel}
           selectedUid={selectedUid}
           onSelect={choose}
+          aim={(uid,node) => {
+            const side = node?.closest<HTMLElement>('[data-side]')?.dataset.side;
+            const slot = node?.closest<HTMLElement>('.part,.spot')?.dataset.slot as Slot | undefined;
+            if (!side || !canPlayCard(duel,uid).ok) return;
+            dragged.current = uid;
+            if (slot) drop(side,slot);
+            else if (side === 'enemy') choose(uid);
+          }}
           enlarge={enlarge}
           onInspect={look}
           onDrag={(uid) => {
