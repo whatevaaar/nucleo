@@ -28,53 +28,46 @@ export function useInspection(cards: CardInstance[], enlarge: (c: CardInstance |
     const cancel = () => {
       window.clearTimeout(timer.current);
       finger.current = null;
-      enlarge(null);
+      consumed.current = false;
     };
     window.addEventListener('blur', cancel);
     return () => {
       window.removeEventListener('blur', cancel);
       cancel();
     };
-  }, [enlarge]);
+  }, []);
 
-  function reveal(uid?: string) {
-    const card = cards.find(c => c.uid === uid);
-    if (card) {
-      consumed.current = true;
-      enlarge(card);
-    }
-  }
   function reset() {
     window.clearTimeout(timer.current);
-    enlarge(null);
+    finger.current = null;
   }
   function down(e: PointerEvent) {
     reset();
     consumed.current = false;
     const uid = identify(e.target as Element);
-    if (!uid || e.pointerType === 'mouse') return;
-    finger.current = {uid, x:e.clientX, y:e.clientY, id:e.pointerId};
-    timer.current = window.setTimeout(() => reveal(uid), 300);
+    const card = cards.find(c => c.uid === uid);
+    if (!card || e.pointerType === 'mouse') return;
+    finger.current = {uid:card.uid, x:e.clientX, y:e.clientY, id:e.pointerId};
+    timer.current = window.setTimeout(() => {
+      reset(); // A committed hold can never turn into a drop.
+      consumed.current = true;
+      enlarge(card);
+    }, 350);
   }
   function move(e: PointerEvent) {
     const start = finger.current;
     if (!start || start.id !== e.pointerId) return;
-    if (Math.hypot(e.clientX-start.x,e.clientY-start.y) < 8 && !consumed.current) return;
-    reset();
+    if (Math.hypot(e.clientX-start.x,e.clientY-start.y) < 12) return;
+    window.clearTimeout(timer.current);
     consumed.current = true;
-    reveal(identify(document.elementFromPoint(e.clientX,e.clientY)));
   }
   function end(e: PointerEvent) {
-    reset();
     const start = finger.current;
-    finger.current = null;
-    if (e.type === 'pointerup' && start?.id === e.pointerId && start.y-e.clientY > 32)
-      aim(start.uid, document.elementFromPoint(e.clientX,e.clientY));
-  }
-  function hover(e: PointerEvent, card: CardInstance) {
-    if (e.pointerType !== 'mouse' || e.buttons) return;
     reset();
-    timer.current = window.setTimeout(() => enlarge(card), 200);
+    if (e.type === 'pointerup' && start?.id === e.pointerId && start.y-e.clientY > 32) {
+      consumed.current = true;
+      aim(start.uid, document.elementFromPoint(e.clientX,e.clientY));
+    }
   }
-  return {rack,down,move,end,hover,reset,consumed};
+  return {rack,down,move,end,reset,consumed};
 }

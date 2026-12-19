@@ -1,5 +1,6 @@
 import { ActionArt, Cartridge } from '../../Cartridge';
 import { catalog } from '../../../duelo/programs';
+import { useLayoutEffect, useRef } from 'react';
 import { useInspection } from './useInspection';
 import {
   canPlayCard,
@@ -42,15 +43,7 @@ export function Hand({
           {cards
             .filter((c) => (c.sourceModelId === 'core') === core)
             .map((c, i, list) => {
-              const d = cardDef(c.cardId),
-                check = canPlayCard(duel, c.uid);
-              const free =
-                duel.a.heat >= 80 &&
-                duel.a.heat < 100 &&
-                !duel.a.overclockUsed &&
-                d.cost <= 2 &&
-                check.reason?.startsWith('Falta energía');
-              const off = !check.ok && !free;
+              const {d,check,free,off} = availability(duel,c);
               const angle = (i - (list.length - 1) / 2) * 1.6;
               return (
                 <button
@@ -85,7 +78,7 @@ export function Hand({
                   aria-pressed={selectedUid === c.uid}
                   disabled={off && !d.reaction}
 
-                  onPointerEnter={e => { inspect.hover(e,c); onInspect(d.id); }}
+                  onPointerEnter={e => { if(e.pointerType === 'mouse') onInspect(d.id); }}
                   onPointerLeave={e => { if(e.pointerType === 'mouse') inspect.reset(); onInspect(''); }}
                   onFocus={() => onInspect(d.id)}
                   aria-keyshortcuts="i"
@@ -96,7 +89,6 @@ export function Hand({
                     }
                     if (event.key === 'Escape') inspect.reset();
                   }}
-                  onKeyUp={event => { if (event.key === 'i') inspect.reset(); }}
                   onBlur={() => { inspect.reset(); onInspect(''); }}
                   onClick={(e) => {
                     if (!inspect.consumed.current || e.detail === 0) { inspect.reset(); onSelect(c.uid); }
@@ -202,5 +194,64 @@ export function KeepBar({
         Cerrar ronda ▸
       </button>
     </div>
+  );
+}
+
+function availability(duel:DuelState, c:CardInstance) {
+  const d = cardDef(c.cardId);
+  const check = canPlayCard(duel,c.uid);
+  const free = duel.a.heat >= 80 && duel.a.heat < 100 && !duel.a.overclockUsed &&
+    d.cost <= 2 && check.reason?.startsWith('Falta energía');
+  return {d,check,free,off:!check.ok && !free};
+}
+
+export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
+  duel:DuelState; card:CardInstance; onClose:()=>void; onBrowse:(c:CardInstance)=>void;
+  onChoose:()=>void; children:React.ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const start = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  },[]);
+  const cards = playableHand(duel.a);
+  const index = cards.findIndex(c => c.uid === card.uid);
+  const step = (dir:number) => onBrowse(cards[(index+dir+cards.length)%cards.length]);
+  const {d,off,check,free} = availability(duel,card);
+  return (
+    <dialog ref={dialog} className="lens" aria-labelledby="reader-name"
+      onCancel={e=>{e.preventDefault();onClose();}}
+      onClick={e=>{if(e.target === e.currentTarget) onClose();}}
+      onKeyDown={e=>{
+        if(e.key === 'ArrowLeft') step(-1);
+        if(e.key === 'ArrowRight') step(1);
+      }}>
+      <article onPointerDown={e=>{ start.current = e.clientX; }}
+        onPointerCancel={()=>{start.current=null;}}
+        onPointerUp={e=>{
+          if(start.current !== null && Math.abs(e.clientX-start.current)>44)
+            step(e.clientX < start.current ? 1 : -1);
+          start.current=null;
+        }}>
+        <header><span>MANO · {index+1} / {cards.length}</span>
+          <button aria-label="Cerrar carta" onClick={onClose}>×</button></header>
+        <ActionArt id={d.id}/>
+        <div aria-live="polite">
+          <strong id="reader-name">{d.name}</strong>
+          <small>{effectiveCost(duel.a,d.id)} ϟ · {card.sourceModelId === 'program' ? 'Programa' : origin(card.source)}</small>
+          {d.text}
+          {children}
+          {off && !d.reaction && <small>{check.reason}</small>}
+          {free && <small>Overclock disponible</small>}
+        </div>
+        <footer>
+          <button aria-label="Carta anterior" onClick={()=>step(-1)}>◀</button>
+          <button className="btn--primary" disabled={off && !d.reaction} onClick={onChoose}>Elegir</button>
+          <button aria-label="Carta siguiente" onClick={()=>step(1)}>▶</button>
+        </footer>
+      </article>
+    </dialog>
   );
 }

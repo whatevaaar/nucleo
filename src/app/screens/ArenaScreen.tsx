@@ -29,9 +29,9 @@ import {
 import { Riko } from '../Riko';
 import { useGameActions, useGameStore } from '../GameStore';
 import { prizes, primaryNucleo } from '../gameState';
-import { SLOT_LABEL, origin } from './arena/labels';
+import { SLOT_LABEL } from './arena/labels';
 import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
-import { ReactionBar, KeepBar, Hand } from './arena/ArenaCards';
+import { ReactionBar, KeepBar, Hand, Reader } from './arena/ArenaCards';
 import { previewTurn, damageByTarget, incomingDamage } from './arena/preview';
 
 export function ArenaScreen() {
@@ -184,7 +184,7 @@ export function ArenaScreen() {
             {duel.a.exile?.length ?? 0} ▾
           </summary>
           <Volume />
-          Mantén I sobre una carta enfocada para inspeccionarla. ↓ indica el daño si pasas sin reaccionar. ! indica rotura. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
+          Pulsa I sobre una carta enfocada para inspeccionarla. ↓ indica el daño si pasas sin reaccionar. ! indica rotura. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
           {[
             ['Robo (sin orden)', duel.a.deck],
             ['Cementerio', duel.a.discard],
@@ -311,23 +311,23 @@ export function ArenaScreen() {
       {myTurn && (
         <div className="dock" aria-live="polite">
           {magnified && (
-            <div className="lens">
-              <ActionArt id={magnified.cardId} />
-              <div>
-                <strong>{cardDef(magnified.cardId).name}</strong>
-                <small>ϟ {effectiveCost(duel.a, magnified.cardId)} · {magnified.sourceModelId === 'program' ? 'Programa' : origin(magnified.source)}</small>
-                {cardDef(magnified.cardId).text}
-              </div>
+            <Reader card={magnified} duel={duel} onBrowse={enlarge}
+              onClose={() => enlarge(null)} onChoose={() => {
+                if (magnified.uid !== selectedUid) choose(magnified.uid);
+                enlarge(null);
+              }}>
               {Object.keys(damage).length > 0 && (
                 <b>Daño previsto · {DUEL_SLOTS.filter(k => damage[k] != null)
                   .map(k => SLOT_LABEL[k] + ' ' + damage[k]).join(' · ')}</b>
               )}
-            </div>
+            </Reader>
           )}
           {selectedCard ? (
             <>
               <div className="brief">
-                <ActionArt id={selectedCard.cardId} />
+                <button className="read-card" aria-label="Ampliar carta" onClick={()=>enlarge(selectedCard)}>
+                  <ActionArt id={selectedCard.cardId} />
+                </button>
                 <div>
                   <strong>{cardDef(selectedCard.cardId).name}</strong>
                   {(!preview || !cardDef(selectedCard.cardId).effect?.damage) && ' · ' + cardDef(selectedCard.cardId).text}
@@ -506,7 +506,7 @@ export function ArenaScreen() {
       {myTurn && (
         <Hand
           duel={duel}
-          selectedUid={selectedUid}
+          selectedUid={magnified ? null : selectedUid}
           onSelect={choose}
           aim={(uid,node) => {
             const side = node?.closest<HTMLElement>('[data-side]')?.dataset.side;
@@ -521,7 +521,7 @@ export function ArenaScreen() {
           onDrag={(uid) => {
             dragged.current = uid;
           }}
-          family={combo || undefined}
+          family={magnified ? undefined : combo || undefined}
         />
       )}
       {/* --- Controles --- */}

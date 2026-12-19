@@ -25,14 +25,14 @@ async function dragPulse(page) {
 async function checkInspection(page, fits, width, height) {
   const core = page.locator('.backups button').first();
   await core.dispatchEvent('pointerdown', { pointerType: 'touch' });
-  await page.locator('.lens > b').waitFor();
+  await page.locator('dialog.lens:modal').waitFor();
+  await core.dispatchEvent('pointerup', {pointerType:'touch'});
   await fits('.lens');
-  const lens = await page.locator('.lens').boundingBox();
-  const hand = await page.locator('.rack').boundingBox();
-  assert.ok(lens.y + lens.height <= hand.y + 1, 'La ficha tapa la mano');
-  assert.ok(lens.width * lens.height < width * height * 0.30, 'Ficha demasiado grande');
-  assert.match(await page.locator('.lens > b').innerText(), /Cabeza/);
-  await core.dispatchEvent('pointerup', { pointerType: 'touch' });
+  await fits('.lens footer');
+  assert.match(await page.locator('.lens b').innerText(), /Cabeza/);
+  if ([320,390,844,1366].includes(width))
+    await page.screenshot({path:'scripts/shots/lectura-'+width+'.png'});
+  await page.getByRole('button',{name:'Cerrar carta'}).click();
   assert.equal(await page.locator('.lens,.brief').count(), 0);
 }
 
@@ -158,6 +158,8 @@ try {
       await p.keyboard.down('i');
       await fits('.lens');
       await p.keyboard.up('i');
+      await fits('.lens');
+      await p.keyboard.press('Escape');
       assert.equal(await p.locator('.lens,.brief').count(), 0);
     }
     await fits('.drawn button:last-child');
@@ -165,22 +167,13 @@ try {
     if (width === 390) {
       const buttons = p.locator('.drawn button');
       const core = p.locator(".backups button").first();
-      await core.dispatchEvent("pointerdown", { pointerType: "touch" });
-      await p.locator(".lens > b").waitFor();
-      assert.match(await p.locator(".lens > b").innerText(), /Cabeza/);
-      await core.dispatchEvent("pointercancel", { pointerType: "touch" });
-      assert.equal(await p.locator(".lens,.brief").count(), 0);
-      const box = await buttons.nth(2).boundingBox();
-      await buttons.first().dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 8 });
-      await buttons
-        .first()
-        .dispatchEvent('pointermove', {
-          pointerType: 'touch',
-          clientX: box.x + 10,
-          clientY: box.y + 10,
-        });
-      await fits('.lens');
-      await buttons.first().dispatchEvent('pointerup', { pointerType: 'touch' });
+      await core.dispatchEvent('pointerdown',{pointerType:'touch'});
+      await core.dispatchEvent('pointercancel',{pointerType:'touch'});
+      await buttons.first().dispatchEvent('pointerdown',{pointerType:'touch'});
+      await buttons.first().dispatchEvent('pointermove',{pointerType:'touch',clientX:80});
+      await buttons.first().dispatchEvent('pointerup',{pointerType:'touch',clientX:80});
+      await p.waitForTimeout(400);
+      assert.equal(await p.locator('.lens,.brief').count(),0);
     }
     await click('Pulso básico');
     await fits('.ring .fighter');
@@ -189,6 +182,24 @@ try {
     assert.equal(await p.locator('.aim .riko [data-accent=focus]').getAttribute('data-slot'), 'head');
     assert.match(await p.locator('.preview-list').innerText(), /52→/);
     await fits('.decision .confirm');
+    if (width === 390) {
+      const other = p.locator('.backups button').last();
+      await other.dispatchEvent('pointerdown',{pointerType:'touch',clientY:700});
+      await p.locator('dialog.lens:modal').waitFor();
+      await other.dispatchEvent('pointerup',{pointerType:'touch',clientY:90});
+      assert.match(await p.locator('#reader-name').innerText(),/Enfriar/i);
+      assert.equal(await p.locator('.socket[aria-pressed=true]').count(),0);
+      await click('Carta anterior');
+      assert.match(await p.locator('#reader-name').innerText(),/Pulso básico/i);
+      await click('Cerrar carta');
+      assert.equal(await p.locator('.spot[aria-pressed=true]').getAttribute('data-slot'),'head');
+      await click('Ampliar carta');
+      await click('Carta siguiente');
+      await p.locator('.lens footer .btn--primary').click();
+      assert.equal(await p.locator('.backups button').last().getAttribute('aria-pressed'),'true');
+      await click('Pulso básico');
+      await click('Apuntar a Cabeza');
+    }
     if ([390,844,1366].includes(width)) await p.screenshot({path: 'scripts/shots/apuntar-' + width + '.png'});
     assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth), "ancho al apuntar "+width);
     assert.ok(await p.locator('.aim-line path').getAttribute('d'));
