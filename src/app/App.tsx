@@ -40,3 +40,4 @@ function AppShell() {
     </main>
   );
 }
+import './combat.css';

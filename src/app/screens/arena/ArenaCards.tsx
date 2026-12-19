@@ -63,6 +63,7 @@ export function Hand({
                   }
                   style={
                     {
+                      '--deal': core ? 0 : i,
                       '--angle': angle + 'deg',
                       '--lift': Math.abs(angle) * 1.5 + 'px',
                     } as React.CSSProperties

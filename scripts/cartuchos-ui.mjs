@@ -144,6 +144,16 @@ try {
       await p.locator('.enemy .part').first().click();
     }
     await click('Confirmar');
+    const fx = p.locator('.combat-fx');
+    assert.equal(await fx.isVisible(), false);
+    if (width === 390) {
+      await p.emulateMedia({reducedMotion:'no-preference'});
+      const trail = fx.locator('.trail').first();
+      assert.equal(await trail.evaluate(el => getComputedStyle(el).animationName), 'bolt');
+      await click('Animaciones rápidas');
+      assert.equal(await trail.evaluate(el => getComputedStyle(el).animationDuration), '0.25s');
+      await p.emulateMedia({reducedMotion:'reduce'});
+    }
     assert.equal(await p.locator('.enemy .hp').first().innerText(), hp + '/52');
     assert.ok(
       await p.evaluate(

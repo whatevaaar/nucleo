@@ -1,0 +1,72 @@
+.combat-fx,.strike { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:3; }
+.strike[data-from=b] { scale:-1 1; }
+.strike { --contact:75%; --level:74%; }
+.strike[data-target=head] { --level:calc(100% - min(34vw,69cqh)); }
+.strike[data-target=legs] { --level:82%; }
+.strike:not([data-target=head],[data-target=legs]) { --level:calc(100% - min(23vw,47cqh)); }
+.combat-fx i { position:absolute; display:block; opacity:0; }
+.trail,.spark { top:var(--level); left:var(--contact); }
+.trail { width:9%; height:5px; background:#fffbd0; box-shadow:0 3px #ff7349,-8px 0 #ffcc55; }
+.fire .trail { height:13px; background:#ffda57; box-shadow:-8px -5px #ff7434,-16px 6px #fd453b; }
+.slash .trail { width:22%; background:white; box-shadow:0 4px #45fada,0 8px #26a7b2; }
+.hammer .trail { width:8%; height:14px; background:#fff7a5; box-shadow:0 6px #ff6439; }
+.spark { width:8px;height:8px;background:#fff;
+  box-shadow:-16px -16px #fff598,12px 13px #ff954b,18px -8px white,-18px 8px #ffc05e,4px -21px #ffcc60; }
+.debris { position:absolute; left:24%; top:65%; }
+.debris[data-side=b] { left:76%; }
+.debris i { width:9px; height:9px; background:#ffac51; border:2px solid #271c47; --dx:7vw; }
+.debris i:nth-child(2) { --dx:-9vw; background:#8c91b6; }
+.debris i:nth-child(3) { --dx:4vw; background:#50ffdc; }
+.debris i:nth-child(4) { --dx:-3vw; }
+.card-flight { width:21px; height:30px; left:50%; bottom:4%; border:2px solid #ffcf61;
+  background:repeating-linear-gradient(45deg,#25244f 0 4px,#545490 4px 7px); box-shadow:0 0 0 2px #17172e; }
+.recycle { position:absolute; left:42%;top:38%;background:#171533;color:#ffe38f;padding:8px;opacity:0; }
+.recycle i { bottom:100%; }
+.combat-fx .motion { pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .combat-fx i,.recycle { animation:scatter calc(.5s * var(--speed)) steps(7) both; }
+  .strike i { animation-delay:calc((.04s + var(--beat) * .23s) * var(--speed)); }
+  .strike .trail { animation-name:bolt; }
+  .strike.slash .trail { animation-name:cut; }
+  .strike.hammer .trail { animation-name:slam; }
+  .strike .spark { animation-name:flash-hit; }
+  .combat-fx .card-flight { animation-name:bury; animation-delay:calc(.045s * var(--beat) * var(--speed)); }
+  .combat-fx .burn { animation-name:ashes; }
+  .combat-fx .draw { animation-name:from-pile; }
+  .combat-fx .mix { animation-name:mix; }
+  .recycle { animation-name:label-pulse; animation-duration:calc(.76s * var(--speed)); }
+  .console .drawn .socket { animation-delay:calc(.04s * var(--deal) * var(--speed)); animation-fill-mode:backwards; }
+  .console .fighter[data-pose]:not([data-pose=""]) .riko { animation:drive calc(.49s * var(--speed)) steps(6) both; --rise:0px; --advance:12%; }
+  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Felino] .riko { --rise:-12%; --advance:25%; }
+  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Tanque] .riko { --rise:2%; --advance:5%; }
+  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Mantis] .riko { --rise:-17%; --advance:18%; }
+  .console .fighter[data-pose]:not([data-pose=""])[data-drive=Escarabajo] .riko { --rise:4%; --advance:19%; }
+  .console .fighter[data-pose=evade] .riko { animation-name:sidestep; }
+  .console .fighter[data-pose=block] .riko { animation-name:brace; }
+  .console .fighter[data-arm=leftArm] [data-slot=leftArm],
+  .console .fighter[data-arm=rightArm] [data-slot=rightArm] {
+    transform-box:fill-box;transform-origin:center; animation:wind-up calc(.45s * var(--speed)) steps(6);
+  }
+  [data-pose=hammer] { --lift-arm:-75deg; }
+  [data-pose=slash] { --lift-arm:55deg; }
+  .console .recoil .riko { animation:stagger calc(.25s * var(--speed)) calc(.24s * var(--speed)) steps(4); }
+  .console .impact { animation-delay:calc(.23s * var(--speed));animation-duration:calc(.62s * var(--speed)); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .combat-fx,.console .impact { display:none; }
+  .console .socket,.console .riko * { animation:none!important; }
+}
+@keyframes drive { 22%{transform:translate(-4%,3%)} 49%{transform:translate(var(--advance),var(--rise))} }
+@keyframes wind-up { 22%{transform:translateX(-12%) rotate(var(--lift-arm,-10deg))} 55%{transform:translateX(23%) rotate(8deg)} }
+@keyframes brace { 30%,60%{filter:drop-shadow(4px 0 #63fffc);transform:translateY(4%) scaleY(.93)} }
+@keyframes sidestep { 44%{transform:translate(-18%,-12%);filter:drop-shadow(12px 0 #77ffed88)} }
+@keyframes bolt { 0%,15%{opacity:0;left:34%} 18%{opacity:1} 52%{left:73%;opacity:1} 55%,100%{opacity:0} }
+@keyframes cut { 15%{opacity:0;transform:translate(-70%,-35px) rotate(36deg)} 44%{opacity:1;transform:translate(-50%,0) rotate(-48deg)} 75%{opacity:0;transform:translate(-20%,30px) rotate(-70deg)} }
+@keyframes slam { 15%{opacity:0;transform:translate(-100%,-60px)} 50%{opacity:1;transform:scale(1.6)} 65%{opacity:0} }
+@keyframes flash-hit { 40%{opacity:0;scale:.3} 52%{opacity:1;scale:1} 85%{opacity:0;scale:1.8} }
+@keyframes scatter { 22%{opacity:1;transform:translateY(-8px)} 55%{opacity:1;transform:translate(calc(var(--dx) / 2),-48px) rotate(90deg)} 100%{opacity:0;transform:translate(var(--dx),54px) rotate(220deg)} }
+@keyframes bury { 0%{opacity:1} 100%{opacity:0;left:39%;bottom:96%;rotate:85deg} }
+@keyframes ashes { 0%{opacity:1} 45%{opacity:1;background:#ff724e} 100%{opacity:0;bottom:48%;clip-path:inset(0 0 100%)} }
+@keyframes from-pile { 0%{left:12%;bottom:91%;rotate:-25deg;opacity:1} 85%{opacity:1} 100%{left:calc(24% + var(--beat) * 12%);opacity:0} }
+@keyframes mix { 0%,85%{opacity:1} 45%{transform:translateX(calc(var(--beat) * 38px - 38px)) rotate(28deg); opacity:1} }
+@keyframes label-pulse { 0%,75%{opacity:1} 100%{opacity:0} }

@@ -1,3 +1,5 @@
+import { feedback, pose } from './arena/feedback';
+import { Effects, type Sequence } from './arena/Effects';
 import { inLeague, venues } from '../../duelo/league';
 import type { Slot } from '../../shared';
 import { reactionHint } from '../ReactionHint';
@@ -40,7 +42,7 @@ export function ArenaScreen() {
   const [boost, setBoost] = useState(false);
   const [inspect, look] = useState('');
   const [magnified, enlarge] = useState<CardInstance | null>(null);
-  const [motion, animate] = useState({ n: 0, id: '', type: '' });
+  const [motion, animate] = useState<{n:number;cue?:Sequence}>({ n: 0 });
   const dragged = useRef('');
   const [leaving, askLeave] = useState(false);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -97,29 +99,10 @@ export function ArenaScreen() {
   const reactions = reacting ? legalReactions(duel) : [];
 
   const dispatch = (input: DuelInput) => {
-    const id = selectedCard?.cardId;
+
     const next = input === previewInput && preview ? preview.after : applyInput(duel, input);
-    const shuffled = next.a.deck.length > duel.a.deck.length && duel.a.discard.length > 0;
-    const broken = DUEL_SLOTS.some((k) =>
-      (['a', 'b'] as const).some(
-        (side) => !duel[side].pieces[k].broken && next[side].pieces[k].broken,
-      ),
-    );
-    animate((m) => ({
-      n: m.n + 1,
-      id: id || '',
-      type: broken
-        ? 'break'
-        : shuffled
-          ? 'shuffle'
-          : input.kind === 'keep'
-            ? 'discard'
-            : id && cardDef(id).exhaust
-              ? 'vanish'
-              : id
-                ? 'launch'
-                : '',
-    }));
+    const cue = feedback(duel,next);
+    animate(m => ({n:m.n+1,cue}));
     setBoost(false);
     look('');
     enlarge(null);
@@ -128,8 +111,8 @@ export function ArenaScreen() {
     setSelectedTarget(null);
   };
 
-  const hitIndex = duel.log.map((e) => e.type).lastIndexOf('hit');
-  const impact = duel.log[hitIndex]?.round === duel.round ? duel.log[hitIndex] : undefined;
+  const cue = motion.cue;
+  const impact = cue?.hits.at(-1);
   const confirmPlay = () => {
     if (previewInput) dispatch(previewInput);
   };
@@ -268,17 +251,7 @@ export function ArenaScreen() {
               golpe de coste 2
             </span>
           )}
-          {motion.type && (
-            <span key={motion.n} className={'motion ' + motion.type}>
-              {motion.type === 'break'
-                ? '✦ ROTURA ✦'
-                : motion.type === 'shuffle'
-                  ? '↻ Barajar'
-                  : motion.type === 'discard'
-                    ? '↗ Cementerio'
-                    : motion.id && <ActionArt id={motion.id} />}
-            </span>
-          )}
+          {cue && <Effects key={motion.n} cue={cue}/>}
           {[duel.a, duel.b].map((f, i) => (
             <div
               className={
@@ -287,7 +260,10 @@ export function ArenaScreen() {
                 (impact?.side === f.side ? 'swing' : impact ? 'recoil' : '')
               }
               data-side={i ? 'enemy' : 'player'}
-              key={f.botId + ':' + hitIndex}
+              data-pose={pose(cue?.hits.find(h => h.side === f.side), i ? undefined : cue?.played)}
+              data-drive={f.pieces.legs.modelId.split('-')[0]}
+              data-arm={cue?.hits.find(h => h.side === f.side)?.source}
+              key={f.botId + ':' + motion.n}
             >
               {impact && impact.side !== f.side && impact.damage != null && (
                 <b className="impact" key={duel.log.indexOf(impact)}>
