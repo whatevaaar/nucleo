@@ -1,3 +1,4 @@
+import { arenaLine } from '../battleMemory';
 import { score } from './arena/sounds';
 import { Volume } from '../Volume';
 import { playTones } from '../synth';
@@ -142,6 +143,7 @@ export function ArenaScreen() {
     (forecast?.a.heat ?? duel.a.heat) >= 90 ||
     DUEL_SLOTS.some((k) => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
   const combo = selectedCard && catalog[selectedCard.cardId]?.family;
+  const line = !finished && !selectedCard && arenaLine(nucleo,duel,cue?.played);
   const mood =
     finished && duel.winner === 'a'
       ? 'joy'
@@ -278,7 +280,8 @@ export function ArenaScreen() {
                   −{impact.damage}
                 </b>
               )}
-              {!i && mood && (
+              {!i && line && <span className="face remark" role="status">{line}</span>}
+              {!i && !line && mood && (
                 <span className="face" key={mood + selectedUid}>
                   {expression(nucleo.medal, mood)}
                 </span>

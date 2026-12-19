@@ -128,7 +128,9 @@ function rememberRitual(
 ) {
   const k: Keepsakes = { ...l.keepsakes, recent: { kind: e.kind, at: now } };
   if (e.kind === 'battle') {
-    k.battle = e.battle;
+    const {history,...story} = e.battle;
+    if (history) k.battles = history;
+    k.battle = story;
     if (e.battle.won || e.battle.draw) l.sadUntil = 0;
   } else if (e.kind === 'tune') {
     if (e.notes.length !== 4 || !e.notes.every((v) => [0, 1, 2].includes(v))) return n;

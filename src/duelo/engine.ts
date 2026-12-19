@@ -884,7 +884,7 @@ function react(state: DuelState, uid: string): void {
     absorb: r.absorb ?? 0,
   };
 
-  log(state, { type: 'reaction', side: 'a', cardId: def.id, text: `Reaccionas: ${def.name}.` });
+  log(state, { type: 'reaction', side: 'a', source: legal.source, cardId: def.id, text: `Reaccionas: ${def.name}.` });
 
   // Pasivas de reacción.
   if (canceled) {

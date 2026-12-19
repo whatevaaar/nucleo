@@ -1,3 +1,4 @@
+import { historyOf, rememberBattle } from './battleMemory';
 import { earned } from '../duelo/blueprints';
 import { modules } from "../duelo/frames";
 import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } from '../duelo/league';
@@ -331,6 +332,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
               ? experience(nucleo, { kind: 'loss' }, action.now)
               : nucleo;
           const battle = {
+            history: rememberBattle(historyOf(nucleo),arena),
             rival: arena.b.name,
             won: arena.winner === 'a',
             draw: !!arena.draw,
