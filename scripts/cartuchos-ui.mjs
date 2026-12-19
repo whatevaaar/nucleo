@@ -1,3 +1,4 @@
+import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -49,6 +50,28 @@ try {
     await fits('dialog.binder');
     await click('Ver Inyección');
     await fits('.magnify .cart');
+    await checkTypography(p);
+    if (width === 1366) {
+      const unique = await p.locator('.magnify .scene-art').evaluate(async (el) => {
+        const style = getComputedStyle(el);
+        if (style.backgroundSize !== '900% 600%') throw Error('Escala del atlas incorrecta');
+        const image = new Image();
+        image.src = style.backgroundImage.slice(5, -2);
+        await image.decode();
+        if (image.width !== 2304 || image.height !== 1536) throw Error('Atlas incompleto');
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 32;
+        const ctx = canvas.getContext('2d');
+        const cells = new Set();
+        for (let y = 0; y < 6; y++)
+          for (let x = 0; x < 9; x++) {
+            ctx.drawImage(image, x * 256, y * 256, 256, 256, 0, 0, 32, 32);
+            cells.add(canvas.toDataURL());
+          }
+        return cells.size;
+      });
+      assert.equal(unique, 54, 'Ilustraciones repetidas');
+    }
     await p.locator('.magnify').click();
     await p.getByLabel('Coste', { exact: true }).selectOption('0');
     assert.ok(await p.locator('.inspect').count());

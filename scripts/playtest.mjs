@@ -1,3 +1,4 @@
+import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -17,6 +18,7 @@ async function test(seed, lose) {
   const click = (name) => p.getByRole('button', { name }).first().click();
   const shot = async (name) => {
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= window.innerWidth));
+    await checkTypography(p);
     await p.screenshot({ path: directory + '/' + name + '.png' });
   };
   await p.clock.setFixedTime(seed);
@@ -213,6 +215,7 @@ async function tournament() {
   for (const [index, name] of ['Remache', 'Yunque', 'Remache'].entries()) {
     await p.locator('.league-board h2').filter({ hasText: name }).waitFor();
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await checkTypography(p);
     await p.screenshot({ path: directory + '/liga-' + index + '.png' });
     await click(/Pelear/);
     await p.locator('.match').waitFor();
@@ -230,6 +233,7 @@ async function tournament() {
     }
   }
   await p.getByText('¡Campeones invictos!').waitFor();
+  await checkTypography(p);
   await p.screenshot({ path: directory + '/copa.png' });
   await click('Nueva temporada');
   await click('Salir');

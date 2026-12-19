@@ -14,14 +14,14 @@
   background: var(--gold);
   border-color: var(--paper);
 }
-.league-ticket small { font: bold 12px monospace; text-transform: none }
+.league-ticket small { font: bold 12px var(--display); text-transform: none }
 .league-board {
   width: min(100%, 530px);
   min-width: 0;
   background: var(--night);
   border: 3px solid var(--line);
   box-shadow: 0 0 0 4px var(--night), 0 9px 0 4px #100c20;
-  font: 14px/1.4 monospace;
+  font: 14px/1.4 var(--display);
   overflow-wrap: anywhere;
 }
 .league-board header, .league-record {
@@ -66,7 +66,7 @@
 .league-copy h2, .league-score { color: var(--gold) }
 .league-copy p { margin: 9px 0 }
 .league-note { background: var(--panel); border-left: 3px solid var(--ice); padding: 8px }
-.league-record, .league-score { font: bold 13px/1.4 monospace; color: var(--ice) }
+.league-record, .league-score { font: bold 13px/1.4 var(--display); color: var(--ice) }
 .league-tools { display: flex; gap: 6px }
 .league-board .league-tools > button, .league-board .league-home, .league-board .league-fight {
   min-height: 44px;
@@ -76,7 +76,7 @@
   color: var(--paper);
   margin: 4px 0;
   padding: 6px;
-  font: bold 14px monospace;
+  font: bold 14px var(--display);
 }
 .league-board .league-fight {
   width: 100%;

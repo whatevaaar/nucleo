@@ -44,7 +44,7 @@
   background: #201d39;
   padding: 4px 10px;
   color: #ffdc54;
-  font: bold 14px monospace;
+  font: bold 14px var(--display);
 }
 .scene:has(.invitation.Gato) .toy,
 .scene:has(.invitation.Abeja) .musicBox {

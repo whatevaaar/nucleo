@@ -143,7 +143,7 @@ const sets: Record<Family, CardDef[]> = {
   ],
 };
 export const programs = families.flatMap((f) =>
-  sets[f].map((c, i) => ({ ...c, family: f, rare: i >= 8, art: i })),
+  sets[f].map((c, i) => ({ ...c, family: f, rare: i >= 8 })),
 );
 export const catalog = Object.fromEntries(programs.map((c) => [c.id, c]));
 export const starters = families.map((name) => ({

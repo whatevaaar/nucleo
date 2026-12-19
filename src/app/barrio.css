@@ -10,7 +10,7 @@
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse at top, #492553, #150f22 75%);
-  font-family: ui-monospace, monospace;
+  font-family: var(--display);
 }
 .barrio button {
   font-family: inherit;
@@ -188,7 +188,7 @@
   margin: 0.5em 2em 1em;
 }
 .tray p {
-  font: 1rem/1.5 system-ui;
+  font: 1rem/1.5 var(--display);
 }
 .tray button {
   margin: 6px;
@@ -855,7 +855,7 @@
   image-rendering: pixelated;
 }
 .scene:before {
-  font: 900 clamp(30px, 5vw, 80px)/1 monospace;
+  font: 900 clamp(30px, 5vw, 80px)/1 var(--display);
   color: #fff1c3;
   text-shadow: 3px 3px #b04446;
   letter-spacing: -0.06em;
@@ -874,7 +874,7 @@
   bottom: 31%;
 }
 .home .scene .hot {
-  font-family: monospace;
+  font-family: var(--display);
   text-transform: uppercase;
   border-radius: 0;
   box-shadow:

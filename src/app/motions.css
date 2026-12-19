@@ -11,7 +11,7 @@
     inset 3px 3px #a690c4,
     inset -4px -5px #30244b,
     0 4px #160e2590;
-  font: bold 25px monospace;
+  font: bold 25px var(--display);
   width: 50px;
   height: 45px;
   padding: 0;
@@ -21,13 +21,13 @@
   left: 7%;
   bottom: calc(33% + 46px);
   color: #ffd265;
-  font: bold 16px monospace;
+  font: bold 16px var(--display);
   background: #211731;
   padding: 3px;
   z-index: 2;
 }
 .phrase {
-  font: 26px monospace;
+  font: 26px var(--display);
   color: #ffdb7d;
   margin: 12px;
 }
@@ -60,7 +60,7 @@
   right: 11%;
   color: #ffdb70;
   text-shadow: 2px 2px #231838;
-  font: bold clamp(22px, 4vmin, 38px) monospace;
+  font: bold clamp(22px, 4vmin, 38px) var(--display);
   pointer-events: none;
 }
 .living .steam {
