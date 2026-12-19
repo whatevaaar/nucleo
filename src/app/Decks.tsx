@@ -11,7 +11,7 @@ import {
 } from '../duelo/programs';
 import { useGameActions, useGameStore } from './GameStore';
 import { Cartridge, category } from './Cartridge';
-import { playerLoadout } from './gameState';
+import { differentKit, lockedKit, playerLoadout } from './gameState';
 import { cardDef } from '../duelo';
 import './decks.css';
 export function Decks() {
@@ -26,7 +26,11 @@ export function Decks() {
   const [cost, price] = useState('');
   const [kind, type] = useState('');
   const [part, selectPart] = useState('');
-  const equipment = state.save ? Object.values(playerLoadout(state.save)) : [];
+  const save = state.save;
+  const chosen = draft.loadout ?? save?.loadout;
+  const equipment = save ? Object.values(playerLoadout({...save,loadout:chosen})) : [];
+  const switching = save && chosen && differentKit(save,chosen);
+  const blocked = switching && lockedKit(save);
   const total = [...equipment.flatMap((m) => m.cards), ...draft.cards];
   const available = programs.filter(
     (p) =>
@@ -61,9 +65,12 @@ export function Decks() {
           <select
             aria-label="Cargar mazo"
             value={l.decks.find((d) => d.name === draft.name)?.name ?? ''}
-            onChange={(e) =>
-              set(l.decks.find((d) => d.name === e.target.value) ?? { name: '', cards: [] })
-            }
+            onChange={(e) => {
+              const next = l.decks.find(d => d.name === e.target.value);
+              set(next ?? { name: '', cards: [] });
+              selectPart('');
+              if (save && next?.loadout && differentKit(save, next.loadout)) showMine(true);
+            }}
           >
             <option value="">Nuevo mazo</option>
             {l.decks.map((d) => (
@@ -81,7 +88,7 @@ export function Decks() {
             onChange={(e) => set({ ...draft, name: e.target.value })}
           />
           <button
-            disabled={!validDeck(l, draft)}
+            disabled={blocked || !validDeck(l, draft)}
             onClick={() => {
               actions.dispatch({
                 type: 'saveDeck',
@@ -91,7 +98,7 @@ export function Decks() {
               dialog.current?.close();
             }}
           >
-            {existing ? 'Actualizar y usar' : 'Guardar y usar'}
+            {blocked ? 'Equipo bloqueado' : existing ? 'Actualizar y usar' : 'Guardar y usar'}
           </button>
         </div>
 
@@ -165,6 +172,11 @@ export function Decks() {
             <strong>
               Programas · {draft.cards.length}/{LIMIT}
             </strong>
+            <p>Este mazo equipa {equipment.map(m => m.name).join(' · ')}.</p>
+            {blocked && <p>Termina el duelo y repara las piezas antes de cambiar el equipo.</p>}
+            {switching && <button type="button" onClick={() => set({...draft,loadout:save?.loadout})}>
+              Conservar equipo actual
+            </button>}
             <p>Hasta dos copias. Cambia el nombre para guardar una copia.</p>
             {draft.cards.map((id, i) => (
               <button

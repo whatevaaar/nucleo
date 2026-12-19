@@ -368,14 +368,16 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     case 'saveDeck': {
       const l = library(save.library);
-      const d = action.deck;
-      if (!validDeck(l, d)) return state;
+      const kit = action.deck.loadout ?? save.loadout ?? DEFAULT_LOADOUT;
+      if (!validDeck(l, action.deck) || !validKit(save,kit)) return state;
+      if (lockedKit(save) && differentKit(save,kit)) return state;
+      const d = {...action.deck, loadout: {...kit}};
       const decks = l.decks.some((x) => x.name === d.name)
         ? l.decks.map((x) => (x.name === d.name ? d : x))
         : [...l.decks, d];
       return {
         ...state,
-        save: { ...save, savedAt: action.now, library: { ...l, decks, active: d.name } },
+        save: { ...save, loadout: {...kit}, savedAt: action.now, library: { ...l, decks, active: d.name } },
       };
     }
     case 'claim': {
@@ -557,18 +559,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'setLoadout': {
-      if (
-        !BOT_SLOTS.every(
-          (slot) =>
-            ownedModels(save).includes(action.loadout[slot]) &&
-            PIECE_BY_ID[action.loadout[slot]]?.kind === kindForSlot(slot),
-        )
-      )
-        return state;
-      if (save.damage?.length || (save.arena && save.arena.phase !== 'finished')) return state;
+      if (!validKit(save,action.loadout) || lockedKit(save)) return state;
+      const l = library(save.library);
       const next: SaveState = {
         ...save,
         loadout: { ...action.loadout },
+        library: { ...l, decks: l.decks.map(d => d.name === l.active
+          ? {...d, loadout:{...action.loadout}} : d) },
         savedAt: action.now,
         lastSeenAt: action.now,
       };
@@ -679,4 +676,16 @@ export function prizes(save: SaveState) {
     PIECE_MODELS.filter((m) => !ownedModels(save).includes(m.id)).map((m) => m.id),
     library(save.library).collection,
   );
+}
+
+function validKit(save: SaveState, kit: Record<Slot,string>) {
+  const owned = ownedModels(save);
+  return BOT_SLOTS.every(slot => owned.includes(kit[slot]) &&
+    PIECE_BY_ID[kit[slot]]?.kind === kindForSlot(slot));
+}
+export function lockedKit(save: SaveState) {
+  return !!save.damage?.length || (!!save.arena && save.arena.phase !== 'finished');
+}
+export function differentKit(save: SaveState, kit: Record<Slot,string>) {
+  return BOT_SLOTS.some(k => kit[k] !== (save.loadout ?? DEFAULT_LOADOUT)[k]);
 }

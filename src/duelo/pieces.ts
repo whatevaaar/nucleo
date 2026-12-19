@@ -25,7 +25,7 @@ export const PIECE_MODELS: readonly PieceModel[] = [
     kind: 'head',
     slot: 'head',
     name: 'Visor de guerra',
-    maxHp: 62,
+    maxHp: 50,
     armor: 0,
     passive: 'warhead-first-strike',
     cards: ['perforante', 'perforante', 'marcar'],
@@ -46,10 +46,10 @@ export const PIECE_MODELS: readonly PieceModel[] = [
     kind: 'torso',
     slot: 'torso',
     name: 'Reactor',
-    maxHp: 55,
+    maxHp: 65,
     armor: 0,
-    passive: 'reactor-store-energy',
-    cards: ['sobrecarga', 'ventilar', 'ventilar'],
+    passive: 'thermal-cycle',
+    cards: ['sobrecarga', 'ventilar', 'guardia'],
   },
   // --- Brazos (montables en cualquier lado) ---
   {

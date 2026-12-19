@@ -21,17 +21,41 @@ if (process.env.ALL)
     cards[i % 5] = c.id;
     if (i % 10 >= 5) builds.push({ name: c.id, cards });
   }
-for (const build of builds) {
+import { frames, assemble } from '../src/duelo/frames';
+import { opponent, opening } from '../src/duelo/league';
+import { pieceModel } from '../src/duelo/pieces';
+import type { Loadout } from '../src/duelo/rivals';
+
+const kits: Record<string,Loadout> = {Base: STARTER_PLAYER,
+  Visor: {...STARTER_PLAYER,head:pieceModel('visor-guerra')},
+  Reactor: {...STARTER_PLAYER,torso:pieceModel('torso-reactor')}};
+for(const f of frames) {
+  kits[f] = Object.fromEntries(Object.entries(assemble(f)).map(([slot,id])=>[slot,pieceModel(id)])) as Loadout;
+}
+const league = [opponent(opening),opponent({...opening,wins:1}),
+  opponent({...opening,wins:2,adaptation:'head'}),opponent({...opening,wins:2,adaptation:'arms'})];
+const compare = !!process.env.FRAMES;
+for(const [kit,models] of Object.entries(compare ? kits : {Base: STARTER_PLAYER}))
+for (const build of compare ? starters : builds) {
+  // Variante experimental sin alterar el catálogo ni las partidas guardadas.
+  const trial = compare && process.env.EIGHT === '1';
+  const kitModels = structuredClone(models);
+  if (trial) {
+    for (const slot of ['head','torso','legs'] as const) kitModels[slot].cards.pop();
+  }
+  const cards = trial
+    ? programs.filter(p => p.family === build.name).slice(0,8).map(p => p.id)
+    : build.cards;
   const played = new Map<string, number>();
   const results = [];
-  for (const r of LEAGUE_RIVALS) {
+  for (const r of compare ? league : LEAGUE_RIVALS) {
     let wins = 0,
       rounds = 0,
       hot = 0;
     for (let seed = 1; seed <= n; seed++) {
       let s = createDuel({
         seed,
-        sideA: { ...fighterSetup('p', 'a', 'Riko', STARTER_PLAYER), programs: build.cards },
+        sideA: { ...fighterSetup('p', 'a', 'Riko', kitModels), programs: cards },
         sideB: fighterSetup(r.id, 'b', r.name, r.models),
         pattern: r.pattern,
       });
@@ -104,8 +128,8 @@ for (const build of builds) {
     results.push([wins, rounds, hot].join('/'));
   }
   console.log(
-    build.name,
+    kit, build.name,
     results.join(' '),
-    build.cards.map((id) => id + '=' + (played.get(id) ?? 0)).join(' '),
+    cards.map((id) => id + '=' + (played.get(id) ?? 0)).join(' '),
   );
 }

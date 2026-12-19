@@ -63,6 +63,8 @@ export function computeDirectDamage(
   const source = sourceSlot !== 'core' ? attacker.pieces[sourceSlot] : undefined;
   const headPassive = attacker.pieces.head?.passive;
 
+  if (hasPassive(attacker, 'cat-pounce') && attacker.mobilityUsedThisRound) dmg += 4;
+  if (source?.passive === 'siege' && !source.disabledTtl && !source.broken && attacker.pieces.head.shield) dmg += 5;
   // Óptica Scout: primer ataque contra marca suma 4 (la cabeza debe estar viva).
   if (headPassive === 'scout-mark-bonus' && !attacker.pieces.head.broken && targetPiece?.marked) {
     dmg += 4;
@@ -294,7 +296,7 @@ export function applyNonDamage(
 
 /** ¿Algún slot vivo del fighter tiene la pasiva dada? */
 export function hasPassive(fighter: Fighter, passive: DuelPiece['passive']): boolean {
-  return Object.values(fighter.pieces).some((p) => p.passive === passive && !p.broken);
+  return Object.values(fighter.pieces).some((p) => p.passive === passive && !p.broken && !p.disabledTtl);
 }
 
 /** Helper: la definición de carta por id (re-export cómodo para el motor). */

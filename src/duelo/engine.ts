@@ -170,6 +170,7 @@ function expireAndRecharge(fighter: Fighter): void {
     p.shield = 0;
   }
   fighter.immobilized = false;
+  fighter.thermalUsed = false;
   fighter.overheatedThisRound = false;
   fighter.sobrecargaUsedThisRound = false;
   fighter.interceptorCooledThisRound = false;
@@ -343,6 +344,10 @@ function resolveDamageCard(
 
   // Marca: el próximo impacto directo reduce cobertura y consume la marca.
   const bypassCoverage = targetPiece.marked;
+  if (bypassCoverage && hasPassive(attacker,'mantis-hunt')) {
+    state.rngState = drawN(attacker,1,state.rngState);
+    log(state,{type:'draw',side:attacker.side,text:'Ojos compuestos · Robo por marca'});
+  }
   if (targetPiece.marked) {
     targetPiece.marked = false;
     targetPiece.markTtl = 0;
@@ -457,6 +462,10 @@ function onPieceBroken(state: DuelState, fighter: Fighter, slot: Slot): void {
     text: `${targetLabel(slot)} rota.`,
   });
   removeCardsOfSource(fighter, slot);
+  if ((slot === 'leftArm' || slot === 'rightArm') && hasPassive(fighter,'shell-salvage')) {
+    fighter.pieces.head.shield += 12;
+    log(state,{type:'guard',side:fighter.side,text:'Caparazón · +12 escudo de cabeza'});
+  }
   // Las amenazas pendientes de esa fuente se cancelan al revalidar en la resolución.
 }
 
@@ -654,6 +663,11 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
     state.b.pieces.head.hp > 0
   )
     applyCardBody(state, a, state.b, def, inst.source, target);
+  if (heat < 70 && a.heat >= 70 && a.heat < 100 && !a.thermalUsed && hasPassive(a,'thermal-cycle')) {
+    a.energy++;
+    a.thermalUsed = true;
+    log(state,{type:'heat',side:a.side,text:'Reactor · +1 energía'});
+  }
   if (physical) (def.exhaust ? exile : a.discard).push(inst);
 
   if (checkDefeat(state)) return;

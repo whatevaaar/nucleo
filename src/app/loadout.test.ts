@@ -79,3 +79,29 @@ it('las partidas anteriores admiten híbridos sin perder los desbloqueos', () =>
   expect(ownedModels(result.save!)).toContain('hoja');
   expect(ownedModels(result.save!)).not.toContain('interceptor');
 });
+
+import { assemble } from '../duelo/frames';
+import { starters } from '../duelo/programs';
+it('cada mazo recupera su equipo después de recargar sin alterar el otro', () => {
+  const cat = assemble('Felino');
+  const tank = assemble('Tanque');
+  const first = gameReducer(hydrated(), {type:'setLoadout',loadout:cat,now:T0});
+  const second = gameReducer(first, {type:'saveDeck',deck:starters[1],now:T0});
+  expect(second.save?.loadout).toEqual(cat);
+  const changed = gameReducer(second, {type:'setLoadout',loadout:tank,now:T0});
+  const back = gameReducer(INITIAL_STATE,{type:'hydrate',save:structuredClone(changed.save!)});
+  const restored = gameReducer(back,{type:'saveDeck',deck:back.save!.library!.decks[0],now:T0});
+  expect(restored.save?.loadout).toEqual(cat);
+  expect(restored.save?.library?.decks[1].loadout).toEqual(tank);
+});
+
+it('un mazo no desbloquea piezas ni permite saltarse la reparación', () => {
+  const s = hydrated();
+  const loadout = assemble('Felino');
+  const change = (head: string) => gameReducer(s,{type:'saveDeck',
+    deck:{...starters[1],loadout:{...loadout,head}},now:T0});
+  expect(change('torso-reactor')).toBe(s);
+  expect(change('Felino-arm')).toBe(s);
+  s.save!.damage = ['rightArm'];
+  expect(change('Felino-head')).toBe(s);
+});
