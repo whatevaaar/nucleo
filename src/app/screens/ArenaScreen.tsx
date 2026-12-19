@@ -48,7 +48,7 @@ export function ArenaScreen() {
   const [magnified, enlarge] = useState<CardInstance | null>(null);
   const [motion, animate] = useState<{n:number;cue?:Sequence}>({ n: 0 });
   const dragged = useRef('');
-  const [leaving, askLeave] = useState(false);
+  const quit = useRef<HTMLDialogElement>(null);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<Slot | null>(null);
   const [keepUids, setKeepUids] = useState<string[]>([]);
@@ -169,20 +169,6 @@ export function ArenaScreen() {
   return (
     <section className={'screen arena console' + (fast ? ' fast' : '')}>
       {selectedTarget && selectedCard && <AimLine key={selectedCard.uid + selectedTarget} />}
-      {magnified && (
-        <div className="lens">
-          <span>
-            <Cartridge
-              id={magnified.cardId}
-              source={origin(magnified.source)}
-              cost={effectiveCost(duel.a, magnified.cardId)}
-            />
-          </span>
-          {cardDef(magnified.cardId).text}
-          {Object.keys(damage).length > 0 && <b>Daño previsto · {DUEL_SLOTS.filter(k => damage[k] != null)
-            .map(k => SLOT_LABEL[k] + ' ' + damage[k]).join(' · ')}</b>}
-        </div>
-      )}
       <div className="rail">
         <button
           onClick={() => speed(!fast)}
@@ -224,8 +210,20 @@ export function ArenaScreen() {
               setSelectedUid(uid);
           }}
         />
-        {!finished && <button onClick={() => askLeave(!leaving)}>Salir</button>}
+        {!finished && <button aria-haspopup="dialog" onClick={() => quit.current?.showModal()}>Salir</button>}
       </div>
+      {!finished && (
+        <dialog ref={quit} className="quit" aria-labelledby="quit-title">
+          <strong id="quit-title">¿Abandonar este duelo?</strong>
+          <p>{league ? 'Cuenta como derrota. Conservas tu lugar.' : 'Volverás al taller y se perderá este duelo.'}</p>
+          <div>
+            <button className="btn--primary" onClick={() => quit.current?.close()}>Seguir</button>
+            <button onClick={() => actions.dispatch({ type: 'leave', now: Date.now() })}>
+              Abandonar
+            </button>
+          </div>
+        </dialog>
+      )}
       <div className={'match' + (guard ? ' guarded' : '')}>
         <div className="hud">
           {(['a', 'b'] as const).map((side) => (
@@ -244,15 +242,6 @@ export function ArenaScreen() {
             />
           ))}
         </div>
-        {leaving && !finished && (
-          <div className="quit">
-            ¿Abandonar este duelo? {league && 'Cuenta como derrota. Conservas tu lugar.'}
-            <button onClick={() => askLeave(false)}>Seguir</button>
-            <button onClick={() => actions.dispatch({ type: 'leave', now: Date.now() })}>
-              Abandonar
-            </button>
-          </div>
-        )}
         <IntentionBanner duel={duel} threat={threat} />
         <div className={alert ? 'ring danger' : 'ring'}>
           {guard && (
@@ -321,6 +310,20 @@ export function ArenaScreen() {
       </div>
       {myTurn && (
         <div className="dock" aria-live="polite">
+          {magnified && (
+            <div className="lens">
+              <ActionArt id={magnified.cardId} />
+              <div>
+                <strong>{cardDef(magnified.cardId).name}</strong>
+                <small>ϟ {effectiveCost(duel.a, magnified.cardId)} · {origin(magnified.source)}</small>
+                {cardDef(magnified.cardId).text}
+              </div>
+              {Object.keys(damage).length > 0 && (
+                <b>Daño previsto · {DUEL_SLOTS.filter(k => damage[k] != null)
+                  .map(k => SLOT_LABEL[k] + ' ' + damage[k]).join(' · ')}</b>
+              )}
+            </div>
+          )}
           {selectedCard ? (
             <>
               <div className="brief">
@@ -370,7 +373,7 @@ export function ArenaScreen() {
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
-                : 'Toca para elegir · Mantén para ampliar' + (overclockReady ? ' · Overclock disponible' : '')}
+                : 'Toca para elegir · Mantén para ver detalles' + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
           )}
         </div>
@@ -407,7 +410,7 @@ export function ArenaScreen() {
           </p>}
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
             <div className="reward-pick">
-              <p className="reward-label">Elige un programa para tu colección</p>
+              <p className="reward-label">Elige 1 de 3 cartas para tu colección</p>
               <div className="reward-cards">
                 {rewardChoices.map((m) => (
                   <button
