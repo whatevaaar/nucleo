@@ -197,7 +197,7 @@ export function KeepBar({
   );
 }
 
-function availability(duel:DuelState, c:CardInstance) {
+export function availability(duel:DuelState, c:CardInstance) {
   const d = cardDef(c.cardId);
   const check = canPlayCard(duel,c.uid);
   const free = duel.a.heat >= 80 && duel.a.heat < 100 && !duel.a.overclockUsed &&

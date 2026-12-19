@@ -1766,3 +1766,23 @@
 
 .console:has(.lens) .rack { visibility:hidden; }
 .console .rack:has([aria-pressed=true]) .socket:not([aria-pressed=true]):hover { transform:none; outline:none; }
+
+.console .arena-controls .btn.pass-quiet {
+  background:#211f3d; border:1px solid #777395; color:#dad9ee; box-shadow:none;
+}
+.console .break-warning {
+  padding:4px; background:#83283d; color:#fff5d6; text-align:center;
+  font:700 clamp(12px,3.4vw,16px)/1.15 var(--display);
+}
+.console .plans { justify-content:center; padding-inline:5px; color:#fff2d7; }
+.console .part:not(.target-btn,[data-threat=true],[data-slot=head],.opening) .hp {
+  background-color:#1d1b33;
+  background-blend-mode:luminosity;
+  color:#f1f1ff;
+}
+.console .match .ring { background-image:linear-gradient(#14133044,#15132c1a),url(/techo.png); }
+.console .cells > i:has(:nth-child(4)) { gap:1px; }
+.console .cells > i:has(:nth-child(4)) i { width:3px; }
+@media(max-height:450px) {
+  .console .break-warning { font-size:11px; padding:2px; }
+}

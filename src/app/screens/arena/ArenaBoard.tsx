@@ -84,7 +84,7 @@ export function FighterPanel({
         <strong>{f.name}</strong>
         <span className="cells">
           <i aria-hidden="true">
-            {[1, 2, 3].map(n => <i key={n} data-lit={n <= (after?.energy ?? f.energy)} />)}
+            {Array.from({length:Math.max(3,f.energy,after?.energy ?? 0)}, (_,i)=>i+1).map(n => <i key={n} data-lit={n <= (after?.energy ?? f.energy)} />)}
           </i>
           ϟ {f.energy}
           {after && after.energy !== f.energy ? '→' + after.energy : ''}
@@ -177,7 +177,9 @@ export function FighterPanel({
 export function IntentionBanner({
   duel,
   threat,
+  incoming,
 }: {
+  incoming: Partial<Record<Slot,number>>;
   duel: DuelState;
   threat: ReturnType<typeof currentThreat>;
 }) {
@@ -201,11 +203,16 @@ export function IntentionBanner({
       </div>
     );
   }
+  const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
   const bonus = activeTactic(duel);
   if (!intention || intention.steps.length === 0) {
     return <div className="intention-banner intention-banner--calm">{bonus?.text ?? 'El rival no prepara nada.'}</div>;
   }
   return (
+    <>
+    {critical.length > 0 && <div className="break-warning" role="status">
+      Sin respuesta pierdes · {critical.map(k => SLOT_LABEL[k]).join(' + ')}
+    </div>}
     <div className="plans" role="group" aria-label={"Plan de " + duel.b.name}>
       {bonus && <span className="tactic">{bonus.text}</span>}
       {intention.steps.map((s, i) => (
@@ -218,6 +225,7 @@ export function IntentionBanner({
         </span>
       ))}
     </div>
+    </>
   );
 }
 

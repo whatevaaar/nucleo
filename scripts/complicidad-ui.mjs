@@ -67,7 +67,7 @@ try {
     if (width === 360)
       assert.ok(
         await p
-          .locator('.arena-controls .btn--primary')
+          .locator('.arena-controls button')
           .evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
       );
     await p.locator('.card-tile:enabled').filter({ hasText: 'Aplastar' }).first().click();
