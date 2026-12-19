@@ -70,3 +70,6 @@
 @keyframes from-pile { 0%{left:12%;bottom:91%;rotate:-25deg;opacity:1} 85%{opacity:1} 100%{left:calc(24% + var(--beat) * 12%);opacity:0} }
 @keyframes mix { 0%,85%{opacity:1} 45%{transform:translateX(calc(var(--beat) * 38px - 38px)) rotate(28deg); opacity:1} }
 @keyframes label-pulse { 0%,75%{opacity:1} 100%{opacity:0} }
+.volume { display:flex;align-items:center;gap:8px;max-width:420px;margin:6px auto;padding:4px 8px;color:#ffe395;background:#242044;font:13px var(--display); }
+.volume input { min-width:50px;flex:1;accent-color:#50ead9;height:32px; }
+.volume span { min-width:65px;text-align:right; }

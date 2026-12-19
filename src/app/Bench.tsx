@@ -1,3 +1,4 @@
+import { Volume } from './Volume';
 import { useState } from 'react';
 import type { Nucleo, Slot } from '../shared';
 import { chirp } from './medals';
@@ -17,6 +18,7 @@ export function Radio({ n, close }: { n: Nucleo; close: () => void }) {
   return (
     <>
       <h2>Cajita de música</h2>
+      <Volume />
       <p>Toca cuatro notas. {n.name} las guardará para tararearlas en el taller.</p>
       <div className="phrase" role="status">
         {Array.from({ length: 4 }, (_, i) => ['▂', '▄', '▇'][notes[i]] ?? '·').join(' ')}

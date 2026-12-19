@@ -1,3 +1,6 @@
+import { score } from './arena/sounds';
+import { Volume } from '../Volume';
+import { playTones } from '../synth';
 import { feedback, pose } from './arena/feedback';
 import { Effects, type Sequence } from './arena/Effects';
 import { inLeague, venues } from '../../duelo/league';
@@ -102,6 +105,7 @@ export function ArenaScreen() {
 
     const next = input === previewInput && preview ? preview.after : applyInput(duel, input);
     const cue = feedback(duel,next);
+    playTones(score(cue,duel,next,nucleo.medal ?? 'Oso'),fast ? .5 : 1);
     animate(m => ({n:m.n+1,cue}));
     setBoost(false);
     look('');
@@ -121,6 +125,7 @@ export function ArenaScreen() {
 
   const choose = (uid: string, target: Slot | null = null) => {
     setBoost(false);
+    if (uid !== selectedUid) playTones([[0,640,900,.065,'square',.026]]);
     setSelectedUid(uid === selectedUid && !target ? null : uid);
     setSelectedTarget(target);
   };
@@ -188,6 +193,7 @@ export function ArenaScreen() {
             Robo {duel.a.deck.length} · Cementerio {duel.a.discard.length} · Exilio{' '}
             {duel.a.exile?.length ?? 0} ▾
           </summary>
+          <Volume />
           El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
           {[
             ['Robo (sin orden)', duel.a.deck],
