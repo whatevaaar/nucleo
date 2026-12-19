@@ -1639,3 +1639,4 @@
   .console .lens > span { width: 26vh; grid-row: span 2; }
 }
 .console .drawn:has(:nth-child(6)) .socket { touch-action: pan-x; }
+.plans .tactic { color: #80f5dc; font-size: .9em; max-width: 25%; }

@@ -196,7 +196,9 @@ async function act(p, click, lose) {
   }).first();
   if (lose || !(await card.isVisible())) return click('Pasar turno');
   await card.click();
-  const target = p.locator('.target-btn').first();
+  const coraza = await p.locator(".tactic").filter({hasText:"Coraza"}).isVisible();
+  const arm = p.locator(".enemy .target-btn[data-slot=leftArm]");
+  const target = coraza && await arm.isVisible() ? arm : p.locator(".target-btn").first();
   if (await target.isVisible()) await target.click();
   await click('Confirmar');
 }

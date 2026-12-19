@@ -31,3 +31,23 @@ Con el equipo inicial, las semillas 1 a 50 y los tres mazos, el bot de scripts/m
 El robot cuenta en cuántos duelos terminados usó cada modelo, incluso como reacción. El primero en alcanzar dos se vuelve favorito. Otro puede sustituirlo si lo supera. Cambia una pieza en Armar para ver su reacción antes de confirmar.
 
 Recuerdos conserva la victoria más ajustada con diez puntos de cabeza o menos, el último brazo entregado con Despiece voluntario, las revanchas y el historial por rival. En Arena la medalla reconoce al rival y las fusiones anteriores. Antes de aprender tu nombre usa gestos. Ninguna preferencia modifica energía, daño, vínculo ni probabilidades.
+
+## Contrajuego de la Liga
+
+Remache conserva el primer encuentro de aprendizaje. Las tácticas se determinan al inicio de ronda después de enfriar y antes de comprometer la intención. El rival usa su propio mazo y anuncia los ataques. La pantalla de la Liga explica cómo evitar la siguiente activación.
+
+- Yunque roba una carta adicional y gana una energía en rondas pares si conserva sus dos martillos operativos. Prioriza encadenar ataques sobre protegerse o sujetar. Desactivar un brazo antes de la carga corta el beneficio.
+- Tras un primer duelo sin desarme, Remache protege la cabeza con 6 de escudo en rondas impares si el torso funciona y el brazo izquierdo está intacto y activo. Dañar ese brazo con la coraza activa quita hasta 6 de escudo y marca la cabeza. Pulso básico basta. En ronda par la guardia sigue requiriendo un ataque de pieza.
+- Tras un desarme, Remache usa las piernas para detectar 30 o más de calor después del enfriamiento. Gana una energía y una carta. Enfriar antes de pasar, cambiar de mazo o romper las piernas evita la carga.
+
+### Simulación
+
+Con N=50 FRAMES=1 npx vite-node scripts/mazos.ts, las primeras tres filas usan el equipo inicial. Las columnas indican victorias, rondas y apagados contra Remache, Yunque, final blindada y final térmica. Con COUNTER=1 en vez de FRAMES=1 el bot prioriza el brazo izquierdo intacto en la final blindada.
+
+| Victorias en 50 semillas | Remache | Yunque | Blindada | Blindada por el brazo | Térmica |
+| --- | --- | --- | --- | --- | --- |
+| Overclock | 50 | 38 | 28 | 31 | 31 |
+| Fortaleza | 50 | 45 | 31 | 34 | 46 |
+| Chatarrero | 50 | 42 | 23 | 34 | 42 |
+
+El bot prioriza daño inmediato. No estima la dificultad para jugadores humanos ni optimiza los combos de cada mazo.

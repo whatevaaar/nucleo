@@ -20,10 +20,10 @@ function message(run: League, name: string) {
 
 function rematchTip(run: League) {
   if (run.wins === 0) return 'El misil busca tu brazo más débil. El Martillo hidráulico tiene 42 de vida y la Hoja solo 30.';
-  if (run.wins === 1) return 'Si te inmoviliza, no podrás esquivar. Reserva energía para un escudo.';
+  if (run.wins === 1) return 'Prueba Zancos de salto contra Sujetar o reserva energía para Esquivar el segundo golpe.';
   return run.adaptation === 'arms'
-    ? 'Ya no depende del lanzador. Interrumpe el visor o protege tu cabeza.'
-    : 'El Martillo hidráulico daña más las piezas con armadura. Prueba atacar el torso.';
+    ? 'Usa Ventilar antes de pasar o cambia a Fortaleza para jugar con menos calor.'
+    : 'Daña el brazo izquierdo con Pulso básico. En rondas pares usa un arma para abrir la guardia.';
 }
 
 function Cup() {

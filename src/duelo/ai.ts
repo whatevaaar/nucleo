@@ -88,6 +88,7 @@ export function decideIntention(attacker: Fighter, defender: Fighter, pattern: A
   const setup = usableHand.find((c) => c.cardId === (pattern.id === 'puno' ? 'sujetar' : 'marcar'));
   const combo =
     setup &&
+    !(attacker.botId === 'liga-yunque' && energy >= 4 && attacks.length >= 2) &&
     (pattern.id === 'puno' || pattern.id === 'fantasma') &&
     attacks.length > 0 &&
     cardDef(attacks[0].cardId).cost + cardDef(setup.cardId).cost <= energy;

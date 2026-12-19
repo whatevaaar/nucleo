@@ -1,3 +1,4 @@
+import { activeTactic, breachCoraza, prepareTactic, roundTactic } from './tactics';
 import { callSignal } from './signal';
 import { guardSource, GUARD_REDUCTION } from './guard';
 // duelo/engine.ts — Máquina de estados del duelo por CARTAS (NUCLEO_PLAN §4.2).
@@ -192,16 +193,12 @@ function beginRound(state: DuelState): void {
   expireAndRecharge(state.a);
   rng = drawTo(state.a, HAND_SIZE, rng);
   expireAndRecharge(state.b);
-  // La pareja de martillos de Yunque se carga en rondas pares.
-  if (state.b.botId === 'liga-yunque' && state.round % 2 === 0 &&
-      [state.b.pieces.leftArm,state.b.pieces.rightArm].every(p => !p.broken && !p.disabledTtl)) {
-    state.b.energy++;
-  }
-  rng = drawTo(state.b, HAND_SIZE, rng);
+  const tactic = prepareTactic(state);
+  rng = drawTo(state.b, HAND_SIZE + tactic.extraDraw, rng);
   state.rngState = rng;
 
   log(state, { type: 'round_start', side: 'a' });
-
+  if (tactic.text) log(state, { type: 'tactic', side: 'b', source: tactic.source, text: tactic.text });
   // Desgaste anti-empate (§4.2.7): desde la ronda 13, daño simultáneo creciente.
   if (state.round >= ATTRITION_START_ROUND) {
     const amount = ATTRITION_BASE + (state.round - ATTRITION_START_ROUND) * ATTRITION_STEP;
@@ -234,6 +231,7 @@ function commitAiIntention(state: DuelState): void {
   );
   if (
     state.aiPattern.id === 'puno' &&
+    roundTactic(state) !== 'Doble martillo' &&
     guard &&
     b.pieces.head.hp <= 40 &&
     b.energy >= 1 &&
@@ -247,7 +245,7 @@ function commitAiIntention(state: DuelState): void {
       type: 'card_played',
       side: 'b',
       cardId: 'guardia',
-      text: 'Puño protege la cabeza con Guardia.',
+      text: b.name + ' protege la cabeza con Guardia.',
     });
   }
   const intention = decideIntention(b, state.a, state.aiPattern);
@@ -374,7 +372,9 @@ function resolveDamageCard(
   const pierced = def.id === 'ignicion' && ignoreArmor;
   const shield = targetPiece.shield;
   if (pierced) targetPiece.shield = 0;
+  const breach = attacker.side === 'a' && target === 'leftArm' && activeTactic(state)?.source === 'leftArm';
   const outcome = dealDamage(defender, target, dmg, ignoreArmor, bypassCoverage);
+  if (breach && outcome.targetDamage > 0) breachCoraza(state);
   if (pierced && !targetPiece.broken) targetPiece.shield = shield;
 
   log(state, {
@@ -642,7 +642,7 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
       effect.damage = 7 + Math.min(9, exile.length);
       break;
     case 'retales':
-      head.shield += 10 + 7 * broken;
+      head.shield += 6 + 7 * broken;
       break;
     case 'grua': {
       const last = a.discard.pop();

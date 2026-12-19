@@ -34,19 +34,19 @@ export function opponent(league: League): RivalDef {
     ...PUNO_DE_HIERRO, id: ids[1], name: 'Yunque',
     models: { ...PUNO_DE_HIERRO.models, head: pieceModel('Escarabajo-head') },
     pattern: { ...PUNO_DE_HIERRO.pattern, focus: 'head' },
-    teaches: 'En rondas pares gana 1 energía si funcionan ambos martillos. Rompe uno para cortar la carga.',
+    teaches: 'Doble martillo · En rondas pares roba una carta extra y gana 1 energía. Rompe un brazo para frenarlo.',
   };
   if (league.adaptation === 'arms') return {
     ...FANTASMA_GRIS, id: ids[2], name: 'Remache',
     models: { ...FANTASMA_GRIS.models, legs: pieceModel('piernas-aracnidas') },
-    teaches: 'El visor marca y dispara aunque rompas ambos brazos. Protege la pieza marcada.',
+    teaches: 'Rastro térmico · Si empiezas con 30 o más de calor tras enfriarte, gana 1 energía y una carta. Rompe sus piernas.',
   };
   return {
     ...PUNO_DE_HIERRO, id: ids[2], name: 'Remache',
     models: { ...PUNO_DE_HIERRO.models, head: reinforced,
       rightArm: CHATARRA_NOVATA.models.rightArm },
     pattern: { ...PUNO_DE_HIERRO.pattern, prefer: ['misil', 'aplastar', 'perforante'] },
-    teaches: 'Fortaleza y visor reforzado. Abre la guardia por la izquierda o marca antes de atacar.',
+    teaches: 'Coraza frontal · +6 de escudo en la cabeza en rondas impares. Daña el brazo izquierdo para quitar la coraza y marcar la cabeza.',
   };
 }
 

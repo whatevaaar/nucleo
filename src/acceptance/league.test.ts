@@ -28,6 +28,7 @@ function win(start: GameState, disarm = false) {
   const rival = state.save!.arena!.b.pieces;
   if (disarm) Object.assign(rival.rightArm, { hp: 0, broken: true });
   rival.head.hp = 1;
+  rival.head.shield = 0;
   const won = gameReducer(state, pulse);
   expect(won.save!.arena!.winner).toBe('a');
   return won;
