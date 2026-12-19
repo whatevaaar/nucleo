@@ -212,6 +212,7 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef<number | null>(null);
+  const backdrop = useRef(false);
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
@@ -224,12 +225,15 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
   return (
     <dialog ref={dialog} className="lens" aria-labelledby="reader-name"
       onCancel={e=>{e.preventDefault();onClose();}}
-      onClick={e=>{if(e.target === e.currentTarget) onClose();}}
+      onPointerDown={e=>{backdrop.current = e.target === e.currentTarget;}}
+      onClick={e=>{if(backdrop.current && e.target === e.currentTarget) onClose();}}
       onKeyDown={e=>{
         if(e.key === 'ArrowLeft') step(-1);
         if(e.key === 'ArrowRight') step(1);
       }}>
-      <article onPointerDown={e=>{ start.current = e.clientX; }}
+      <article onPointerDown={e=>{
+          start.current = (e.target as Element).closest('button') ? null : e.clientX;
+        }}
         onPointerCancel={()=>{start.current=null;}}
         onPointerUp={e=>{
           if(start.current !== null && Math.abs(e.clientX-start.current)>44)

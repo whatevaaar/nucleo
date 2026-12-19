@@ -38,7 +38,7 @@ export function score(cue:ReturnType<typeof feedback>, before:DuelState, after:D
   if (before.a.heat < 90 && after.a.heat >= 90) tones.push([.3,880,880,.11],[.47,880,880,.11]);
   if (after.phase === 'finished') notes.forEach((hz,i) => {
     const pitch = after.winner === 'a' ? hz * 2 : hz / 2;
-    tones.push([.68+i*.12,pitch,pitch,.21]);
+    tones.push([.68+Math.max(0,cue.hits.length-1)*.23+i*.12,pitch,pitch,.21]);
   });
   return tones;
 }

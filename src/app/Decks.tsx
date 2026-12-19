@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import {
   activeDeck,
   catalog,
@@ -40,6 +40,23 @@ export function Decks() {
       (!kind || category(p.id) === kind),
   );
   const [detail, zoom] = useState('');
+  const preview = useRef<HTMLButtonElement>(null);
+  const origin = useRef<HTMLElement | null>(null);
+  const reading = !!detail;
+  useLayoutEffect(() => {
+    if (reading) preview.current?.focus();
+    else origin.current?.focus({preventScroll:true});
+  },[reading]);
+  function inspect(id:string, button:HTMLButtonElement) {
+    origin.current = button;
+    zoom(id);
+  }
+  const gallery = catalog[detail] ? available.map(c=>c.id) :
+    [...new Set(equipment.flatMap((m,i) => !part || part===String(i) ? m.cards : []))];
+  const index = gallery.indexOf(detail);
+  function browse(delta:number) {
+    if (index >= 0) zoom(gallery[(index+delta+gallery.length)%gallery.length]);
+  }
   const existing = l.decks.some((d) => d.name === draft.name.trim());
   return (
     <>
@@ -59,13 +76,18 @@ export function Decks() {
         Mazos · {active.name} ▸
       </button>
       <dialog className="deck-book binder" aria-label="Mis mazos" ref={dialog}
+        onKeyDown={event=>{
+          if (!detail) return;
+          if (event.key === 'ArrowLeft') browse(-1);
+          if (event.key === 'ArrowRight') browse(1);
+        }}
         onCancel={event => {
           if (detail) {
             event.preventDefault();
             zoom('');
           }
         }}>
-        <div className="deck-tools">
+        <div className="deck-tools" inert={!!detail}>
           <button onClick={() => dialog.current?.close()}>Cerrar ×</button>
           <strong>Mis mazos</strong>
           <select
@@ -108,7 +130,7 @@ export function Decks() {
           </button>
         </div>
 
-        <div className="tabs deck-tools">
+        <div className="tabs deck-tools" inert={!!detail}>
           <button aria-pressed={!mine} onClick={() => showMine(false)}>
             Colección · {l.collection.length}
           </button>
@@ -119,7 +141,7 @@ export function Decks() {
             {total.length} cartas · {draft.cards.length}/{LIMIT} programas
           </b>
         </div>
-        <div className={'sheets ' + (mine ? 'mine' : '')}>
+        <div inert={!!detail} className={'sheets ' + (mine ? 'mine' : '')}>
           <section className="collection">
             <div className="deck-tools">
               {['', ...families].map((f) => (
@@ -164,7 +186,7 @@ export function Decks() {
                     <button
                       className="inspect"
                       aria-label={'Ver ' + p.name}
-                      onClick={() => zoom(p.id)}
+                      onClick={e => inspect(p.id,e.currentTarget)}
                     >
                       <Cartridge id={p.id} />
                     </button>
@@ -240,7 +262,7 @@ export function Decks() {
                       key={id}
                       className="equip-view"
                       aria-label={'Ver ' + cardDef(id).name}
-                      onClick={() => zoom(id)}
+                      onClick={e => inspect(id,e.currentTarget)}
                     >
                       {cardDef(id).name} ×{count(m.cards, id)}
                     </button>
@@ -251,7 +273,8 @@ export function Decks() {
           </section>
         </div>
         {detail && (
-          <button className="magnify" onClick={() => zoom('')}>
+          <section className="gallery" aria-label="Explorar cartas">
+          <button className="magnify" ref={preview} onClick={() => zoom('')}>
             <span>
               <Cartridge
                 id={detail}
@@ -261,6 +284,12 @@ export function Decks() {
             {cardDef(detail).text}
             <b>Cerrar ×</b>
           </button>
+          {index >= 0 && gallery.length > 1 && <nav aria-label="Cartas filtradas">
+            <button aria-label="Carta anterior" onClick={()=>browse(-1)}>◀</button>
+            <span aria-live="polite">{index+1} / {gallery.length}</span>
+            <button aria-label="Carta siguiente" onClick={()=>browse(1)}>▶</button>
+          </nav>}
+          </section>
         )}
       </dialog>
     </>

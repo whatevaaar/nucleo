@@ -21,4 +21,4 @@ html = html
     /<script [^>]*src="([^"]+)"[^>]*><\/script>/g,
     (_, path) => '<script type="module">' + readFileSync('dist' + path, 'utf8') + '</script>',
   );
-writeFileSync('Nucleo-Complicidad.html', html);
+writeFileSync(process.argv[2] ?? 'Nucleo-Complicidad.html', html);
