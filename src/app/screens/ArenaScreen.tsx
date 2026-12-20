@@ -8,7 +8,6 @@ import { feedback, fighterBeat } from './arena/feedback';
 import { Effects, type Sequence } from './arena/Effects';
 import { inLeague, venues } from '../../duelo/league';
 import type { Slot } from '../../shared';
-import { reactionPlan } from '../ReactionHint';
 import { ActionArt, expression } from '../Cartridge';
 import { catalog } from '../../duelo/programs';
 import { useRef, useMemo, useState } from 'react';
@@ -17,7 +16,8 @@ import { guardSource, GUARD_REDUCTION } from '../../duelo/guard';
 import {
   applyInput,
   canPlayCard,
-  overclockReady as canBoost,
+  canPrepareReaction,
+  canMulligan,
   cardDef,
   currentThreat,
   effectiveCost,
@@ -33,9 +33,9 @@ import { Riko } from '../Riko';
 import { useGameActions, useGameStore } from '../GameStore';
 import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
-import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
+import { FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, damageSummary, incomingDamage, defensiveOption, directPlay } from './arena/preview';
+import { previewTurn, damageByTarget, damageSummary, incomingDamage } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -46,7 +46,6 @@ export function ArenaScreen() {
   const league = inLeague(duel) ? state.save?.league : undefined;
   const rewardClaimed = state.save?.reward;
   const [fast, speed] = useState(false);
-  const [direct, setDirect] = useState(false);
   const [boost, setBoost] = useState(false);
   const [inspect, look] = useState('');
   const [magnified, enlarge] = useState<CardInstance | null>(null);
@@ -63,15 +62,12 @@ export function ArenaScreen() {
   }, [duel, selectedUid]);
 
   const reaction = !!selectedCard && !!cardDef(selectedCard.cardId).reaction;
-  const advice = useMemo(
-    () => (duel && selectedCard && reaction ? reactionPlan(duel, selectedCard) : null),
-    [duel, selectedCard, reaction],
-  );
   const needsTarget = selectedCard ? !!cardDef(selectedCard.cardId).needsTarget : false;
   const selfTarget = selectedCard ? !!cardDef(selectedCard.cardId).selfTarget : false;
 
   const previewInput = useMemo<DuelInput | null>(() => {
-    if (!duel || !selectedCard || reaction) return null;
+    if (!duel || !selectedCard) return null;
+    if (reaction) return canPrepareReaction(duel,selectedCard.uid).ok ? {kind:'prepare',side:'a',uid:selectedCard.uid} : null;
     if (needsTarget && !selectedTarget) return null;
     return {
       kind: !boost && canPlayCard(duel, selectedCard.uid).ok ? 'play' : 'overclock',
@@ -87,7 +83,6 @@ export function ArenaScreen() {
   }, [duel, previewInput]);
 
   const incoming = useMemo(() => duel ? incomingDamage(preview?.after ?? duel) : {}, [duel, preview]);
-  const defense = useMemo(()=>duel && !selectedCard ? defensiveOption(duel,incoming) : undefined,[duel,selectedCard,incoming]);
   const rewards = state.save && duel?.winner === 'a' ? prizes(state.save) : undefined;
   const rewardChoices = rewards?.cards ?? [];
   const plan = state.save?.blueprint ?? rewards?.plan;
@@ -114,7 +109,7 @@ export function ArenaScreen() {
   const dispatch = (input: DuelInput) => {
 
     const next = input === previewInput && preview ? preview.after : applyInput(duel, input);
-    const cue = feedback(duel,next,input.kind === 'keep' ? input.uids : []);
+    const cue = feedback(duel,next,input.kind === 'keep' || input.kind === 'finishTurn' ? input.uids : []);
     const previous = captureHand();
     playTones(score(cue,duel,next,nucleo.medal ?? 'Oso'),fast ? .5 : 1);
     animate(m => ({n:m.n+1,cue,previous,fast}));
@@ -131,28 +126,28 @@ export function ArenaScreen() {
     if (previewInput) dispatch(previewInput);
   };
 
-  const overclockReady = canBoost(duel);
 
   const choose = (uid: string, target: Slot | null = null) => {
     setBoost(false);
-    if (direct && (uid !== selectedUid || target)) {
-      const input = directPlay(duel,uid,target ?? undefined);
-      if (input) { dispatch(input); return; }
+    if (target) {
+      const kind = canPlayCard(duel, uid).ok ? 'play' : 'overclock';
+      dispatch({kind,side:'a',uid,target});
+      return;
     }
     if (uid !== selectedUid) playTones([[0,640,900,.065,'square',.026]]);
     setSelectedUid(uid === selectedUid && !target ? null : uid);
     setSelectedTarget(target);
   };
   const aimTarget = (target: Slot) => {
-    if (direct && !boost && selectedUid) {
-      const input = directPlay(duel, selectedUid, target);
-      if (input) { dispatch(input); return; }
-    }
-    setSelectedTarget(target);
+    if (!selectedUid || !legalTargets(duel,selectedUid).includes(target)) return;
+    const kind = boost || !canPlayCard(duel,selectedUid).ok ? 'overclock' : 'play';
+    dispatch({kind,side:'a',uid:selectedUid,target});
   };
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
   const predictions = damageByTarget(duel, selectedCard, boost);
+  const fusionRisk = selectedCard && !reaction && (preview?.fusion || (needsTarget &&
+    legal.some(target=>previewTurn(duel,{kind:boost||!canPlayCard(duel,selectedCard.uid).ok?'overclock':'play',side:'a',uid:selectedCard.uid,target}).fusion)));
   const damage = magnified && !availability(duel,magnified).off
     ? damageSummary(duel, magnified, magnified.uid === selectedUid && boost) : '';
   const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0)>0 &&
@@ -188,7 +183,6 @@ export function ArenaScreen() {
   };
   return (
     <section className={'screen arena console' + (fast ? ' fast' : '')}>
-      {selectedTarget && selectedCard && <AimLine key={selectedCard.uid + selectedTarget} />}
       {cue && motion.previous && <CardMotion cue={cue} previous={motion.previous} fast={!!motion.fast}/>}
       <div className="rail">
         <button
@@ -264,12 +258,12 @@ export function ArenaScreen() {
             />
           ))}
         </div>
-        <IntentionBanner duel={forecast ?? duel} threat={threat} critical={critical} defense={defense?.name} />
         <div data-venue={league ? duel.b.botId : undefined} className={alert ? 'ring danger' : 'ring'}>
+          <IntentionBanner duel={forecast ?? duel} threat={threat} />
+
           {guard && (
             <span className="guard-tip">
-              Golpea {SLOT_LABEL[guard]} para abrir la guardia · Cabeza −{GUARD_REDUCTION} al primer
-              golpe de coste 2
+              Guardia · {SLOT_LABEL[guard]} · −{GUARD_REDUCTION}
             </span>
           )}
           {cue && <Effects key={motion.n} cue={cue}/>}
@@ -292,8 +286,12 @@ export function ArenaScreen() {
                 '--break-beat':Math.max(0,beat.broken),'--ending':resultBeat+'s'} as React.CSSProperties}
               data-drive={f.pieces.legs.modelId.split('-')[0]}
               data-arm={beat.arm}
+              data-intensity={beat.intensity}
               key={f.botId + ':' + motion.n}
             >
+              {!i && !!duel.a.prepared?.length && <span className="prepared-tokens" aria-label="Preparaciones activas">
+                {duel.a.prepared.map(c=><span key={c.uid} title={cardDef(c.cardId).name}><ActionArt id={c.cardId}/></span>)}
+              </span>}
               {f.heat >= 90 && <span className="steam" aria-hidden="true"><i/><i/><i/></span>}
               {!i && line && <span className="face remark" role="status">{line}</span>}
               {!i && !line && mood && !finished && (
@@ -337,7 +335,7 @@ export function ArenaScreen() {
         </div>
       </div>
       {myTurn && (
-        <div className="dock" aria-live="polite">
+        <div className="dock arena-controls" aria-live="polite">
           {magnified && (
             <Reader card={magnified} duel={duel} onBrowse={enlarge}
               onClose={() => enlarge(null)} onChoose={() => {
@@ -353,37 +351,17 @@ export function ArenaScreen() {
                 <button className="read-card" aria-label="Ampliar carta" onClick={()=>enlarge(selectedCard)}>
                   <ActionArt id={selectedCard.cardId} />
                 </button>
-                <div>
-                  <strong>{cardDef(selectedCard.cardId).name}</strong>
-                  {(!preview || !cardDef(selectedCard.cardId).effect?.damage) && ' · ' + cardDef(selectedCard.cardId).text}
-                  {needsTarget && !selectedTarget && (
-                    <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.{direct && !selfTarget && ' Las jugadas seguras se ejecutan al tocar.'}</b>
-                  )}
-                  {advice && <div className="reaction-advice">{typeof advice === 'string' ? advice : advice.text}</div>}
-                  {preview && (
-                    <div className="preview-list">
-                      {preview.fusion && <strong role="alert">Fusión · Sin reacciones</strong>}
-                      {preview.lines.join(' · ')}
-                    </div>
-                  )}
-                </div>
+                <strong>{cardDef(selectedCard.cardId).name}{fusionRisk && <small className="fusion-risk"> ⚠ Fusión</small>}</strong>
+
               </div>
               <div className="decision">
-                <button onClick={() => choose(selectedCard.uid)}>Cancelar</button>
-                {reaction && selectedCard && typeof advice === 'object' && advice && (
-                  <button type="button" className="reserve-response"
-                    onClick={() => dispatch({kind:'reserve',side:'a',uid:selectedCard.uid})}>
-                    Pasar y usar {cardDef(selectedCard.cardId).name}
-                  </button>
-                )}
-                {reaction && typeof advice !== 'string' && (
-                  <button
-                    className="pass-response"
-                    onClick={() => dispatch({ kind: 'pass', side: 'a' })}
-                  >
-                    Decidir al pasar
-                  </button>
-                )}
+                <button aria-label="Cancelar" onClick={() => choose(selectedCard.uid)}>×</button>
+                {canMulligan(duel,selectedCard.uid) ? <button onClick={()=>dispatch({kind:'mulligan',side:'a',uid:selectedCard.uid})}>Cambiar {2-(duel.mulligans??0)}</button> : selectedCard.sourceModelId!=='core' && <button aria-pressed={keepUids.includes(selectedCard.uid)}
+                  onClick={()=>{
+                    setKeepUids(cur=>cur.includes(selectedCard.uid) ? cur.filter(u=>u!==selectedCard.uid) :
+                      [...cur.filter(u=>duel.a.hand.some(c=>c.uid===u)).slice(-1),selectedCard.uid]);
+                    setSelectedUid(null);
+                  }}>Conservar</button>}
                 {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && (
                   <button
                     className="boost"
@@ -395,8 +373,8 @@ export function ArenaScreen() {
                   </button>
                 )}
                 {preview && (
-                  <button className="confirm" onClick={confirmPlay}>
-                    Confirmar ·{' '}
+                  <button className="play-card" onClick={confirmPlay}>
+                    {reaction ? 'Preparar' : 'Jugar'} ·{' '}
                     {previewInput?.kind === 'overclock'
                       ? 0
                       : effectiveCost(duel.a, selectedCard.cardId)}
@@ -406,17 +384,8 @@ export function ArenaScreen() {
               </div>
             </>
           ) : (
-            <>
-            <span className="hint">
-              {inspect
-                ? cardDef(inspect).text
-                : !hasMove ? 'Sin jugadas · Pasa para resolver el turno'
-                : (direct ? 'Toca para jugar o apuntar · Mantén para ver' : 'Toca para elegir · Mantén para ver') + (overclockReady ? ' · Overclock disponible' : '')}
-            </span>
-            <button className="direct-mode" aria-pressed={direct}
-              title="Ejecutar jugadas seguras sin confirmación; las de riesgo conservan la vista previa."
-              onClick={()=>setDirect(!direct)}>Directo {direct ? 'sí' : 'no'}</button>
-            </>
+            <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
+              onClick={() => {dispatch({kind:'finishTurn',side:'a',uids:keepUids});setKeepUids([]);}}>Pasar turno ▸</button>
           )}
         </div>
       )}
@@ -526,7 +495,7 @@ export function ArenaScreen() {
       {myTurn && (
         <Hand
           duel={duel}
-          recommended={defense?.uid}
+          kept={keepUids}
           selectedUid={magnified ? null : selectedUid}
           onSelect={choose}
           aim={(uid,node) => {
@@ -545,20 +514,6 @@ export function ArenaScreen() {
           }}
           family={magnified ? undefined : combo || undefined}
         />
-      )}
-      {/* --- Controles --- */}
-      {myTurn && (
-        <div className="arena-controls">
-          {!selectedCard && (
-            <button
-              type="button"
-              className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
-              onClick={() => dispatch({ kind: 'pass', side: 'a' })}
-            >
-              Pasar turno ▸
-            </button>
-          )}
-        </div>
       )}
     </section>
   );

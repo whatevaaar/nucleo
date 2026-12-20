@@ -4,6 +4,7 @@
 // respaldo (Pulso básico / Enfriar) NO van en el mazo: son acciones siempre
 // disponibles (ver engine).
 
+import { cardDef } from './cards';
 import type { Slot } from '../shared';
 import type { CardInstance, DuelPiece, Fighter, FighterSetup, PieceModel, Side } from './types';
 
@@ -17,7 +18,7 @@ export const DUEL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightAr
  */
 export function removeCardsOfSource(fighter: Fighter, slot: Slot): void {
   const keep = (c: CardInstance) => c.source !== slot;
-  const lost = [...fighter.hand, ...fighter.deck, ...fighter.discard, ...fighter.reserved].filter(
+  const lost = [...fighter.hand, ...fighter.deck, ...fighter.discard, ...fighter.reserved, ...(fighter.prepared ?? [])].filter(
     (c) => !keep(c),
   );
   (fighter.exile ??= []).push(...lost);
@@ -25,6 +26,7 @@ export function removeCardsOfSource(fighter: Fighter, slot: Slot): void {
   fighter.deck = fighter.deck.filter(keep);
   fighter.discard = fighter.discard.filter(keep);
   fighter.reserved = fighter.reserved.filter(keep);
+  fighter.prepared = fighter.prepared?.filter(keep);
 }
 
 /** Crea el estado vivo de una pieza a partir de su modelo y HP actual. */
@@ -48,26 +50,27 @@ function makePiece(model: PieceModel, slot: Slot, hp: number): DuelPiece {
 /** Each extra program replaces the last hardware card in a known slot.
  * Arms always retain their full moves; opponents and legacy 5-program decks stay unchanged.
  */
-const programmableSlots: readonly Slot[] = ['head', 'torso', 'legs'];
-export function mountedCards(model: PieceModel, slot: Slot, programCount: number): string[] {
-  const index = programmableSlots.indexOf(slot);
-  return programCount > 5 && programCount <= 8 && index >= 0 && index < programCount - 5
-    ? model.cards.slice(0, -1) : model.cards;
+const programmableSlots: readonly Slot[] = ['head','torso','legs','leftArm','rightArm'];
+export function slotTrimmed(slot:Slot,programCount:number) {
+  return programmableSlots.indexOf(slot)<Math.min(5,Math.max(0,programCount-5));
 }
-
+/** Keep at least one attack in a weapon that originally offered one. */
+export function omittable(model:PieceModel) {
+  const attacks=model.cards.filter(id=>cardDef(id).effect?.damage).length;
+  return model.cards.map((_,i)=>i).filter(i=>attacks!==1 || !cardDef(model.cards[i]).effect?.damage);
+}
+export function mountedCards(model:PieceModel,slot:Slot,programCount:number,omit?:Partial<Record<Slot,number>>):string[] {
+  if(!slotTrimmed(slot,programCount)) return [...model.cards];
+  const allowed=omittable(model), selected=omit?.[slot];
+  const removed=selected!==undefined && allowed.includes(selected) ? selected : allowed.at(-1);
+  return model.cards.filter((_,i)=>i!==removed);
+}
 export type MountedPiece = Omit<PieceModel,'cards'> & {cards:string[]};
-export function mountedEquipment(models: Record<Slot, PieceModel>, programCount: number): MountedPiece[] {
-  return DUEL_SLOTS.map(slot=>({...models[slot],cards:mountedCards(models[slot],slot,programCount)}));
+export function mountedEquipment(models:Record<Slot,PieceModel>,programCount:number,omit?:Partial<Record<Slot,number>>):MountedPiece[] {
+  return DUEL_SLOTS.map(slot=>({...models[slot],cards:mountedCards(models[slot],slot,programCount,omit)}));
 }
-
-/** Construct hardware instances; their original source survives trimming. */
-function pieceCards(model: PieceModel, slot: Slot, side: Side, count: number): CardInstance[] {
-  return mountedCards(model,slot,count).map((cardId, i) => ({
-    uid: `${side}-${slot}-${i}`,
-    cardId,
-    source: slot,
-    sourceModelId: model.id,
-  }));
+function pieceCards(model:PieceModel,slot:Slot,side:Side,count:number,omit?:Partial<Record<Slot,number>>):CardInstance[] {
+  return mountedCards(model,slot,count,omit).map((cardId,i)=>({uid:side+'-'+slot+'-'+i,cardId,source:slot,sourceModelId:model.id}));
 }
 
 /**
@@ -83,7 +86,7 @@ export function buildFighter(setup: FighterSetup, side: Side): Fighter {
     const hp = setup.hp?.[slot] ?? model.maxHp;
     pieces[slot] = makePiece(model, slot, hp);
     // Una pieza rota de inicio no aporta cartas (coherente con §4.1).
-    if (hp > 0) deck.push(...pieceCards(model, slot, side, setup.programs?.length ?? 0));
+    if (hp > 0) deck.push(...pieceCards(model, slot, side, setup.programs?.length ?? 0, setup.hardwareOmit));
   }
 
   setup.programs?.forEach((cardId, i) =>

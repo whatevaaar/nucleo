@@ -1,11 +1,13 @@
 import type { Nucleo } from '../shared';
-import { PIECE_BY_ID, type DuelState, type DuelEvent } from '../duelo';
+import { cardDef, PIECE_BY_ID, type DuelState, type DuelEvent } from '../duelo';
 
 type Rival = { wins:number; losses:number; last:'win'|'loss'|'draw' };
 export interface BattleMemory {
   rivals: Record<string,Rival>;
   uses: Record<string,number>;
   favorite?: string;
+  cardUses?: Record<string,number>;
+  favoriteCard?: string;
   sacrifice?: {name:string;rival:string;count:number};
   closest?: {hp:number;rival:string};
   fusions: number;
@@ -20,7 +22,7 @@ function preference(previous:BattleMemory|undefined, duel:DuelState) {
   const uses = {...previous?.uses};
   const models = new Set<string>();
   for (const e of duel.log) {
-    if (e.side === 'a' && (e.type === 'card_played' || e.type === 'reaction') &&
+    if (e.side === 'a' && ((e.type === 'card_played' && !e.text?.startsWith('Preparas ')) || e.type === 'reaction') &&
       e.source && e.source !== 'core') models.add(duel.a.pieces[e.source].modelId);
   }
   let favorite = previous?.favorite;
@@ -29,6 +31,20 @@ function preference(previous:BattleMemory|undefined, duel:DuelState) {
     if (uses[model] > (favorite ? uses[favorite] : 1)) favorite = model;
   }
   return {uses,favorite};
+}
+
+function technique(previous:BattleMemory|undefined,duel:DuelState) {
+  const cardUses={...previous?.cardUses};
+  const played=new Set(duel.log.filter(e=> e.side==='a' && e.cardId && e.source &&
+    !['pulso-basico','enfriar'].includes(e.cardId) &&
+    (e.type==='reaction' || (e.type==='card_played' && !e.text?.startsWith('Preparas '))))
+    .map(e=>e.cardId!));
+  let favoriteCard=previous?.favoriteCard;
+  for(const id of played){
+    cardUses[id]=(cardUses[id] ?? 0)+1;
+    if(cardUses[id]>(favoriteCard ? cardUses[favoriteCard] ?? 1 : 1)) favoriteCard=id;
+  }
+  return {cardUses,favoriteCard};
 }
 
 export function rememberBattle(previous:BattleMemory|undefined, duel:DuelState):BattleMemory {
@@ -42,7 +58,7 @@ export function rememberBattle(previous:BattleMemory|undefined, duel:DuelState):
     last:won ? 'win' : lost ? 'loss' : 'draw',
   };
   const memory:BattleMemory = {
-    ...previous, ...preference(previous,duel),
+    ...previous, ...preference(previous,duel), ...technique(previous,duel),
     rivals:{...previous?.rivals,[rival]:record},
     fusions:(previous?.fusions ?? 0) + duel.log.filter(e => e.type === 'overheat_shutdown' && e.side === 'a').length,
   };
@@ -60,7 +76,8 @@ export function rememberBattle(previous:BattleMemory|undefined, duel:DuelState):
 export function benchLine(n:Nucleo, equipped:string[]) {
   const memory = historyOf(n);
   const id = memory?.favorite;
-  if (!id || !PIECE_BY_ID[id]) return;
+  if (!id || !PIECE_BY_ID[id]) return memory?.favoriteCard
+    ? n.name+' practica su técnica favorita, '+cardDef(memory.favoriteCard).name+'.' : undefined;
   const piece = PIECE_BY_ID[id].name;
   const verb = {Gato:'roza con la frente',Oso:'abraza',Abeja:'le canta tres notas a'}[n.medal ?? 'Oso'];
   return equipped.includes(id)
@@ -76,7 +93,9 @@ export function arenaLine(n:Nucleo, duel:DuelState, played?:DuelEvent) {
     return familiar ? {Oso:'¿Me lo guardas?',Abeja:'Me falta un compás.',Gato:'Ese era mío.'}[animal] : '(…!)';
   }
   if (duel.a.heat >= 90) return memory?.fusions && familiar ? 'Otra vez no…' : '!! >.<';
-  if (played?.source && played.source !== 'core' && duel.a.pieces[played.source].modelId === memory?.favorite)
+  if (played?.cardId && played.cardId===memory?.favoriteCard && !played.text?.startsWith('Preparas '))
+    return familiar ? {Oso:'¡Nuestra técnica!',Abeja:'¡Me sé ese ritmo!',Gato:'¡Esa es la mía!'}[animal] : '(^.^)!';
+  if (played?.source && played.source !== 'core' && !played.text?.startsWith('Preparas ') && duel.a.pieces[played.source].modelId === memory?.favorite)
     return familiar ? {Oso:'¡Mi vieja amiga!',Abeja:'¡Al compás!',Gato:'Esa sí.'}[animal] : '(^.^)!';
   const last = memory?.rivals[duel.b.name]?.last;
   if (last && duel.round === 1 && !duel.log.some(e => e.side === 'a' && e.type === 'card_played')) {

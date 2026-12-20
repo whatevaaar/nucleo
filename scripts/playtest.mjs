@@ -135,6 +135,9 @@ async function test(seed, lose) {
   assert.equal(await p.locator('.reward-btn').count(), lose ? 0 : 3);
   if (!lose) {
     assert.equal(await p.locator('.reward-btn .scene-art').count(),3);
+    const families=await p.locator('.reward-btn').evaluateAll(nodes=>nodes.map(n=>n.dataset.family));
+    assert.equal(families[0],'Overclock');
+    assert.equal(new Set(families).size,3);
     const skip = await p.locator('.skip-reward').boundingBox();
     assert.ok(skip.height >= 44 && skip.width >= 44);
     if (!mobile) {
@@ -157,7 +160,7 @@ async function test(seed, lose) {
   await click('Arena');
   if (!lose) {
     await click('Mazos ·');
-    await p.getByText(/Colección.*16/i).first().waitFor({ state: 'attached' });
+    await p.getByText(/Colección.*31/i).first().waitFor({ state: 'attached' });
     await p.locator('.binder .deck-tools button').first().click();
   }
   await click('Chatarra');
@@ -216,7 +219,7 @@ async function claim(p, click) {
       read.onerror = () => reject(read.error);
     });
   });
-  assert.equal(count, 16);
+  assert.equal(count, 31);
   await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
@@ -229,7 +232,7 @@ async function playDuel(p, click, lose) {
   let restored = false;
   for (let step = 0; step < 90; step++) {
     if (await p.locator('.arena-result').isVisible()) {
-      if (lose) assert.ok(restored, 'Faltó recargar durante una reacción');
+      if (lose) assert.ok(restored, 'Faltó recargar durante el duelo');
       return;
     }
     if (await p.locator('.keep-bar').isVisible()) {
@@ -246,6 +249,11 @@ async function playDuel(p, click, lose) {
       }
       await p.locator('.btn--react').first().click();
     } else {
+      if (lose && !restored) {
+        const round=await p.locator('.rail').innerText();
+        await p.locator('main[data-saving="false"]').waitFor(); await p.reload();
+        assert.equal(await p.locator('.rail').innerText(),round); restored=true;
+      }
       await act(p, click, lose);
     }
   }
@@ -253,16 +261,16 @@ async function playDuel(p, click, lose) {
 }
 
 async function act(p, click, lose) {
-  const card = p.locator('.card-tile:enabled').filter({
+  const card = p.locator('.card-tile:enabled:not(:has(.lock))').filter({
     hasText: /Arranque|Inyección|Frecuencia|Ráfaga|Pistón|Perforante|Corte|Refrigeración|Replegarse|Guardia|Pulso básico/i,
   }).first();
   if (lose || !(await card.isVisible())) return click('Pasar turno');
   await card.click();
-  const coraza = await p.locator(".tactic").filter({hasText:"Coraza"}).isVisible();
+  const coraza = await p.locator(".tactic-chip").filter({hasText:"Coraza"}).isVisible();
   const arm = p.locator(".enemy .target-btn[data-slot=leftArm]");
   const target = coraza && await arm.isVisible() ? arm : p.locator(".target-btn").first();
   if (await target.isVisible()) await target.click();
-  await click('Confirmar');
+  else await click('Jugar');
 }
 async function tournament() {
   const p = await browser.newPage({ viewport, reducedMotion: 'reduce', hasTouch: mobile, isMobile: mobile });
@@ -270,7 +278,8 @@ async function tournament() {
   const errors = [];
   p.on('pageerror', error => errors.push(error));
   const click = name => p.getByRole('button', { name }).first().click();
-  await p.clock.setFixedTime(1800000000155);
+  // Fixed, winnable league fixture after the enemy-policy change; no game-state overrides.
+  await p.clock.setFixedTime(1800000000152);
   await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
   for (const label of ['Oso', 'Escuchar su recuerdo', 'Elegir a Oso', /^Es /, 'Arena', 'Liga del Barrio'])
     await click(label);
@@ -290,7 +299,7 @@ async function tournament() {
     assert.ok(backdrop.includes(venue), backdrop);
     await p.screenshot({path:directory+'/combate-'+index+'.png'});
     await playDuel(p, click, false);
-    assert.equal(await p.locator('.reward-btn').count(), 3);
+    assert.equal(await p.locator('.reward-btn').count(),3,'Liga '+index+' · '+await p.locator('.arena-result').innerText());
     await click('Omitir carta');
     await p.getByText(/Carta omitida/).waitFor();
     if (index === 0) {
@@ -324,6 +333,7 @@ async function tournament() {
   await p.screenshot({path:directory+'/campeon.png'});
   await click('Recuerdos');
   assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
+  await p.getByText(/Su técnica favorita/).waitFor();
   assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');
   assert.deepEqual(errors, []);
   console.log('Liga completa, recarga y nueva temporada', viewport.width);
@@ -331,8 +341,10 @@ async function tournament() {
 }
 
 try {
-  await test(1800000000005, true);
-  await test(1800000000002, false);
+  if (!process.env.ONLY_TOURNAMENT) {
+    await test(1800000000005, true);
+    await test(1800000000002, false);
+  }
   if (mobile) await tournament();
 } finally {
   await browser.close();

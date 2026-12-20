@@ -41,9 +41,6 @@ for (const build of compare ? starters : builds) {
   // Variante experimental sin alterar el catálogo ni las partidas guardadas.
   const trial = Number(process.env.RATIO ?? (compare && process.env.EIGHT === '1' ? 8 : 5));
   const kitModels = structuredClone(models);
-  if (trial === 10) {
-    for (const slot of ['head','torso','leftArm','rightArm','legs'] as const) kitModels[slot].cards.pop();
-  }
   const cards = trial !== 5
     ? programs.filter(p => p.family === build.name).slice(0,trial).map(p => p.id)
     : build.cards;

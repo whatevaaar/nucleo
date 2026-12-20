@@ -12,6 +12,11 @@ export function actionKind(id = '') {
   return 'shot';
 }
 
+export function impactTier(hit?:Pick<DuelEvent,'damage'|'redirected'>) {
+  const amount=(hit?.damage ?? 0)+(hit?.redirected ?? 0);
+  return amount===0 ? 'blocked' : amount<8 ? 'light' : amount<20 ? 'medium' : 'heavy';
+}
+
 export function feedback(before: DuelState, after: DuelState, kept:string[] = []) {
   const events = after.log.slice(before.log.length);
   const hits = events.filter(e => e.type === 'hit');
@@ -21,7 +26,7 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
   const next = after.a;
   const hand = new Set(old.hand.map(c => c.uid));
   const reserved = new Set(kept);
-  const closing = before.phase === 'endRound';
+  const closing = before.phase === 'endRound' || before.round !== after.round;
   const drawn = next.hand.filter(c => closing ? !reserved.has(c.uid) : !hand.has(c.uid));
   const shuffle = events.some(e => e.side === 'a' && e.type === 'shuffle');
   const recovered = events.flatMap(e => e.type === 'recover' && e.recoveredUid ? [e.recoveredUid] : []);
@@ -58,6 +63,7 @@ export function fighterBeat(cue: ReturnType<typeof feedback> | undefined, side: 
     arm: hit?.source,
     attack: Math.max(0, attack),
     impact,
+    intensity: impact>=0 ? impactTier(cue?.hits[impact]) : undefined,
     broken: broken >= 0 ? cue?.breakBeats[broken] ?? 0 : -1,
     shutdown: cue?.shutdowns.some(e=>e.side===side) ?? false,
   };

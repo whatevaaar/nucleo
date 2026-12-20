@@ -27,8 +27,8 @@ const special: Record<string, string[]> = {
   'blindaje-reactivo': ['Absorbe 20', 'Devuelve 8'],
   desviar: ['Reduce 15', 'Devuelve 5'],
   interferencia: ['Cancela', 'Guiado'],
-  esquivar: ['Esquiva', 'Reacción'],
-  senuelo: ['Redirige', 'Escudo 12'],
+  esquivar: ['Esquiva', 'Preparar'],
+  senuelo: ['Cancela', 'Guiado'],
   marcar: ['Marca', '↓ Cobertura'],
   sujetar: ['Inmoviliza', '1 ronda'],
   'pulso-em': ['Desactiva', '2 rondas'],
@@ -101,18 +101,20 @@ export function Cartridge({
   source,
   reason,
   signal,
+  expanded = false,
 }: {
   id: string;
   cost?: number;
   source?: string;
   reason?: string;
   signal?: boolean;
+  expanded?: boolean;
 }) {
   const d = cardDef(id),
     p = catalog[id],
     [main, sub] = stats(id);
   return (
-    <span className="cart" data-kind={category(id)} data-rare={!!p?.rare}>
+    <span className={expanded ? "cart cart-expanded" : "cart"} data-kind={category(id)} data-rare={!!p?.rare}>
       <span className="art">
         <ActionArt id={id} />
         <b className="charge" aria-label={(cost ?? d.cost) + ' de energía'}>
@@ -134,8 +136,7 @@ export function Cartridge({
         ) : d.name}
       </strong>
       <span className="readout">
-        <b>{main}</b>
-        <small>{sub || (d.exhaust ? 'Exiliar' : category(id))}</small>
+        {expanded ? <span className="rule-text">{d.text}</span> : <><b>{main}</b><small>{sub || (d.exhaust ? 'Exiliar' : category(id))}</small></>}
       </span>
       <small className="origin">
         {p?.rare ? '★ ' : ''}

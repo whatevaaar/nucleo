@@ -60,9 +60,9 @@ try {
     await click('Volver al banco');
     await click('Armar');
     await p.getByText('Martillo hidráulico', { exact: true }).last().click();
-    assert.match(await p.locator('.trade').innerText(),/Pierdes 1 reacción/);
+    assert.match(await p.locator('.trade').innerText(),/cartas de coste ≥2|Más calor/);
     await click('Ver impacto');
-    assert.match(await p.locator('.deck-delta .gain').innerText(), /2× Aplastar/);
+    assert.match(await p.locator('.deck-delta .gain').innerText(), /Aplastar/);
     assert.ok(await p.locator('.deck-delta .loss .scene-art').count());
     await p.screenshot({path:'scripts/shots/impacto' + width + '.png'});
     assert.ok(!await p.locator('.kit-curve').isVisible());
@@ -77,8 +77,6 @@ try {
     await click('Arena');
     await click('Chatarra');
     await click('Pasar turno');
-    while (await p.locator('.reaction-bar').isVisible()) await click('Dejar pasar');
-    await click('Cerrar ronda');
     await p.locator(".deal-layer .card-flight").first().waitFor({state:"attached"});
     assert.equal(await p.locator(".deal-layer").evaluate(el => getComputedStyle(el).pointerEvents),"none");
     await p.evaluate(() => Promise.all(document.getAnimations().filter(a=>a.effect.target.closest(".deal-layer, .drawn")).filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{}))));
@@ -91,12 +89,8 @@ try {
           .evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
       );
     await p.locator('.card-tile:enabled').filter({ hasText: 'Aplastar' }).first().click();
-    await p.locator('.target-btn').first().click();
-    assert.match(await p.locator('.preview-list').innerText(), /bloquea 16/);
     await p.locator('.target-btn.opening').click();
-    assert.match(await p.locator('.preview-list').innerText(), /Guardia abierta/);
     await shot('apertura');
-    await click('Cancelar');
     await p.locator('.call').click();
     await p.locator('.offer').first().waitFor();
     await shot('senal');

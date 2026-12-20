@@ -1,6 +1,6 @@
 import { Cup } from './Cup';
 import { Goal } from '../Plans';
-import { opening, opponent, venues, type League } from '../../duelo/league';
+import { opening, opponent, venues } from '../../duelo/league';
 import { supportName } from '../../duelo/guard';
 import { Decks } from '../Decks';
 import { useGameActions, useGameStore } from '../GameStore';
@@ -8,14 +8,6 @@ import { DEFAULT_LOADOUT } from '../gameState';
 import { Riko } from '../Riko';
 import './league.css';
 import { leagueStory } from '../leagueStory';
-
-function rematchTip(run: League) {
-  if (run.wins === 0) return 'El misil busca tu brazo más débil. El Martillo hidráulico tiene 42 de vida y la Hoja solo 30.';
-  if (run.wins === 1) return 'Prueba Zancos de salto contra Sujetar o reserva energía para Esquivar el segundo golpe.';
-  return run.adaptation === 'arms'
-    ? 'Usa Ventilar antes de pasar o cambia a Fortaleza para jugar con menos calor.'
-    : 'Daña el brazo izquierdo con Pulso básico. En rondas pares usa un arma para abrir la guardia.';
-}
 
 export function LeagueScreen() {
   const { state: { save } } = useGameStore();
@@ -68,7 +60,7 @@ export function LeagueScreen() {
         {final ? (
           <p className="league-note">Cambios de armado · {run.changes}<br />Copas sin derrotas · {run.unbeaten}</p>
         ) : (
-          <p className="league-note">{run.setback === 'loss' ? rematchTip(run) : rival.teaches} Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
+          <p className="league-note">Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
         )}
         {!final && <Goal save={save} rival={rival.id}/>}
         <div className="league-record">

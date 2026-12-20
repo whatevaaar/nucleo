@@ -266,6 +266,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           name: nucleo.name,
           models: playerLoadout(save),
           programs: activeDeck(library(save.library)).cards,
+          hardwareOmit: activeDeck(library(save.library)).hardwareOmit,
         },
         sideB: { botId: rival.id, nucleoId: rival.id, name: rival.name, models: rival.models },
         pattern: rival.pattern,
@@ -683,6 +684,7 @@ export function prizes(save: SaveState) {
     save.arena?.seed ?? 0,
     PIECE_MODELS.filter(m => !owned.includes(m.id) && m.id !== plan && m.id !== 'lanzador-barrio').map((m) => m.id),
     library(save.library).collection,
+    save.arena?.rewardPrograms,
   );
   return {...drop,plan};
 }

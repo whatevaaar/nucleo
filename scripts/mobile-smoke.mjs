@@ -9,12 +9,16 @@ try {
   page.setDefaultTimeout(6000);
   await page.goto(process.env.URL);
   const tap = name => page.getByRole('button',{name}).first().tap();
-  for (const name of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Chatarra','Pulso básico','Apuntar a Cabeza','Ampliar carta'])
+  for (const name of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Chatarra','Pulso básico','Ampliar carta'])
     await tap(name);
   await tap('Carta siguiente');
+  await page.locator('.lens .cart-expanded').waitFor();
+  await tap('Carta anterior');
+  await tap('Elegir');
+  if(!await page.locator('.socket[aria-pressed=true]').count()) await tap('Pulso básico');
+  await tap('Apuntar a Cabeza');
   assert.equal(await page.locator('.socket[aria-pressed=true]').count(),0);
-  await tap('Cerrar carta');
-  assert.equal(await page.locator('.spot[aria-pressed=true]').getAttribute('data-slot'),'head');
+  await tap('Pulso básico');
   await tap('Cancelar');
   await tap('Salir');
   for (const viewport of [{width:390,height:844},{width:844,height:390}]) {

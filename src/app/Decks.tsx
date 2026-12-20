@@ -13,7 +13,7 @@ import { useGameActions, useGameStore } from './GameStore';
 import { Cartridge, category } from './Cartridge';
 import { differentKit, lockedKit, playerLoadout } from './gameState';
 import { cardDef } from '../duelo';
-import { mountedEquipment } from '../duelo/setup';
+import { mountedEquipment, slotTrimmed, omittable, DUEL_SLOTS } from '../duelo/setup';
 import './decks.css';
 import { CardButton, Strategy } from './ProgramInfo';
 export function Decks() {
@@ -31,10 +31,7 @@ export function Decks() {
   const save = state.save;
   const chosen = draft.loadout ?? save?.loadout;
   const hardware = save ? playerLoadout({...save,loadout:chosen}) : undefined;
-  const equipment = hardware ? mountedEquipment(hardware,draft.cards.length) : [];
-  const swapped = hardware ? (['head','torso','legs'] as const).map(slot=>cardDef(hardware[slot].cards[2]).name) : [];
-  const extra = Math.max(0,draft.cards.length-MIN_PROGRAMS);
-  const nextSwap = swapped[extra];
+  const equipment = hardware ? mountedEquipment(hardware,draft.cards.length,draft.hardwareOmit) : [];
   const switching = save && chosen && differentKit(save,chosen);
   const blocked = switching && lockedKit(save);
   const total = [...equipment.flatMap((m) => m.cards), ...draft.cards];
@@ -148,10 +145,7 @@ export function Decks() {
           </b>
         </div>
         <Strategy cards={draft.cards} pieces={equipment}>
-          {swapped.length > 0 && <small className="deck-trade">
-            {extra > 0 && 'Sustituidas: '+swapped.slice(0,extra).join(' · ')+'. '}
-            {nextSwap && 'Siguiente programa sustituye '+nextSwap+'.'}
-          </small>}
+          <small className="deck-trade">{draft.cards.length>10 ? 'Mazo ampliado · 10 cartas de equipo fijas' : 'Los programas adicionales sustituyen una carta por pieza.'}</small>
         </Strategy>
         <div inert={!!detail} className={'sheets ' + (mine ? 'mine' : '')}>
           <section className="collection">
@@ -250,8 +244,17 @@ export function Decks() {
                 .join(' · ')}
             </p>
             <strong>Equipo · {equipment.flatMap(m=>m.cards).length} cartas</strong>
-            <p>Entre {MIN_PROGRAMS} y {LIMIT} programas. Cada programa extra sustituye una carta de cabeza, torso y piernas, en ese orden.</p>
+            <p>Entre {MIN_PROGRAMS} y {LIMIT} programas. Elige qué carta de cada pieza se sustituye. Se conserva al menos un ataque por arma.</p>
 
+            {hardware && DUEL_SLOTS.filter(slot=>slotTrimmed(slot,draft.cards.length)).map(slot=>{
+              const model=hardware[slot],allowed=omittable(model);
+              const saved=draft.hardwareOmit?.[slot],selected=saved!==undefined&&allowed.includes(saved)?saved:allowed.at(-1);
+              return <label className="hardware-choice" key={slot}>{model.name} · retirar
+                <select aria-label={'Retirar carta de '+slot} value={selected} onChange={e=>set({...draft,hardwareOmit:{...draft.hardwareOmit,[slot]:Number(e.target.value)}})}>
+                  {allowed.map(i=><option key={i} value={i}>{cardDef(model.cards[i]).name}</option>)}
+                </select>
+              </label>;
+            })}
             <div className="deck-tools">
               <select aria-label="Pieza" value={part} onChange={(e) => selectPart(e.target.value)}>
                 <option value="">Todas las piezas</option>
@@ -288,10 +291,10 @@ export function Decks() {
             <span>
               <Cartridge
                 id={detail}
+                expanded
                 source={equipment.find((m) => m.cards.includes(detail))?.name}
               />
             </span>
-            {cardDef(detail).text}
             <button className="close-gallery" onClick={()=>zoom('')}>Cerrar ×</button>
           </div>
           {index >= 0 && gallery.length > 1 && <nav aria-label="Cartas filtradas">

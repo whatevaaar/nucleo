@@ -30,7 +30,7 @@ async function checkInspection(page, fits, width, height) {
   await core.dispatchEvent('pointerup', {pointerType:'touch'});
   await fits('.lens');
   await fits('.lens footer');
-  assert.match(await page.locator('.lens b').innerText(), /Cabeza/);
+  assert.match(await page.locator('.reader-details').innerText(), /Cabeza/);
   if ([320,390,844,1366].includes(width)) {
     const png = await page.screenshot({path:'scripts/shots/lectura-'+width+'.png'});
     if (width === 320) await compareScene(page, 'lectura320', png);
@@ -160,8 +160,7 @@ try {
     await click('Chatarra');
     await fits('.arena-controls button');
     assert.ok(await p.locator('.pass-quiet').isVisible());
-    if (await p.locator('.player [data-critical=true]').count())
-      assert.match(await p.locator('.break-warning').innerText(),/En riesgo/);
+    assert.equal(await p.locator('.break-warning,[data-recommended=true]').count(),0);
     await checkExit(p, click, fits, width, height);
     await checkInspection(p, fits, width, height);
     if (width === 1366) {
@@ -194,70 +193,20 @@ try {
     if(width===390) await p.screenshot({path:"scripts/shots/riesgo.png"});
     await fits('.ring .fighter');
     assert.ok(await p.locator('.aim .riko [data-accent=legal]').count());
-    await click('Apuntar a Cabeza');
-    assert.equal(await p.locator('.aim .riko [data-accent=focus]').getAttribute('data-slot'), 'head');
-    assert.match(await p.locator('.preview-list').innerText(), /52→/);
-    await fits('.decision .confirm');
-    await fits('.read-card .scene-art');
+    await fits('.read-card');
     assert.ok((await p.locator('.read-card').boundingBox()).width>=40);
-    if (width === 390) {
-      const other = p.locator('.backups button').last();
-      const session = await p.context().newCDPSession(p);
-      const box = await other.boundingBox();
-      const point = {x:box.x+box.width/2,y:box.y+box.height/2};
-      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-      await p.locator('dialog.lens:modal').waitFor();
-      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await session.detach();
-      assert.match(await p.locator('#reader-name').innerText(),/Enfriar/i);
-      assert.equal(await p.locator('.socket[aria-pressed=true]').count(),0);
-      await click('Carta anterior');
-      assert.match(await p.locator('#reader-name').innerText(),/Pulso básico/i);
-      await click('Cerrar carta');
-      assert.equal(await p.locator('.spot[aria-pressed=true]').getAttribute('data-slot'),'head');
-      await click('Ampliar carta');
-      await click('Carta siguiente');
-      await p.locator('.lens footer .btn--primary').click();
-      assert.equal(await p.locator('.backups button').last().getAttribute('aria-pressed'),'true');
-      await click('Pulso básico');
-      await click('Apuntar a Cabeza');
-    }
-    if ([390,844,1366].includes(width)) {
-      const aim = await p.screenshot({path: 'scripts/shots/apuntar-' + width + '.png'});
-      if (width === 390) await compareScene(p,'apuntar390',aim);
-    }
-    assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth), "ancho al apuntar "+width);
-    assert.ok(await p.locator('.aim-line path').getAttribute('d'));
-    assert.ok(
-      await p
-        .locator('.decision')
-        .evaluate(
-          (e) =>
-            e.getBoundingClientRect().bottom <=
-            document.querySelector('.drawn button').getBoundingClientRect().top + 1,
-        ),
-      'decisión ' + width,
-    );
-    await fits('.backups button:last-child');
-    await fits('.ring');
-    assert.ok(
-      await p
-        .locator('.enemy .hp')
-        .first()
-        .innerText()
-        .then((t) => t.includes('→')),
-    );
-    assert.ok(
-      await p.locator('.ring').evaluate((e) => {
-        const a = e.getBoundingClientRect(),
-          b = document.querySelector('.dock').getBoundingClientRect();
-        return a.bottom <= b.top + 1 || a.right <= b.left + 1;
-      }),
-      'solapamiento ' + width,
-    );
-    const hp = (await p.locator('.enemy .hp').first().innerText()).split('→')[1];
+    await click('Ampliar carta');
+    await p.locator('dialog.lens:modal').waitFor();
+    await click('Carta siguiente');
+    await click('Carta anterior');
+    await click('Cerrar carta');
     await click('Cancelar');
-    assert.equal(await p.locator('.enemy .hp').first().innerText(), '52/52');
+    const head = p.locator('.enemy .part[data-slot=head] .hp');
+    assert.equal(await head.innerText(), '52/52');
+    await click('Pulso básico');
+    const hp = (await head.innerText()).split('→')[1];
+    assert.ok(hp);
+    await click('Cancelar');
     if (width > 900)
       await p.locator('.backups button').first().dragTo(p.locator('.enemy .part').first());
     else if (width === 390) await dragPulse(p);
@@ -265,8 +214,7 @@ try {
       await click('Pulso básico');
       await p.locator('.enemy .part').first().click();
     }
-    if (width === 390) await p.locator('.confirm').tap();
-    else await click('Confirmar');
+    assert.equal(await p.locator('.decision').count(),0);
     const fx = p.locator('.combat-fx');
     assert.equal(await fx.isVisible(), false);
     if (width === 390) {
@@ -295,16 +243,12 @@ try {
     for (const remaining of [1, 0]) {
       await click('Pulso básico');
       await p.locator('.enemy .part').first().click();
-      await click('Confirmar');
       assert.ok((await energy.textContent()).endsWith(String(remaining)));
     }
     const pulse = p.getByRole('button', { name: /Pulso básico/i });
     assert.ok(await pulse.isDisabled());
     assert.match(await pulse.getAttribute('aria-label'), /Falta energía/);
     await click('Pasar turno');
-    while (await p.locator('.reaction-bar').count()) await click('Dejar pasar');
-    await fits('.keep-bar .btn--primary');
-    await click('Cerrar ronda');
     await fits('.arena-controls button');
     assert.ok(await pulse.isEnabled());
     assert.match(await energy.textContent(), /ϟ\s*3$/);

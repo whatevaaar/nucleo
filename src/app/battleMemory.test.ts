@@ -70,3 +70,18 @@ it('respeta la etapa de lenguaje y recuerda el contexto al terminar',()=>{
   duel.draw=true;
   expect(resultLine(familiar,duel)).toBe('¿Otra?');
 });
+
+it('conserva técnicas de programa por duelo y no confunde preparaciones fallidas con uso',()=>{
+  const duel=bout();
+  duel.log.push({type:'card_played',side:'a',round:1,source:'core',cardId:'inyeccion',text:'Juegas Inyección.'});
+  duel.log.push({type:'card_played',side:'a',round:2,source:'core',cardId:'inyeccion',text:'Juegas Inyección.'});
+  duel.log.push({type:'card_played',side:'a',round:1,source:'legs',cardId:'esquivar',text:'Preparas Esquivar.'});
+  const first=rememberBattle(undefined,duel);
+  expect(first.cardUses).toEqual({inyeccion:1});
+  expect(first.favoriteCard).toBeUndefined();
+  const history=rememberBattle(first,duel);
+  expect(history.favoriteCard).toBe('inyeccion');
+  const pet=experience({...n,playerName:'Emi'}, {kind:'battle',battle:{history,rival:'Yunque',won:false,draw:true}},10);
+  expect(benchLine(pet,[])).toContain('Inyección');
+  expect(arenaLine(pet,duel,duel.log.at(-2))).toBe('¡Nuestra técnica!');
+});

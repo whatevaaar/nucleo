@@ -75,3 +75,14 @@
   .console .reward-btn .scene-art { grid-area: 1/1/4/2; width: 100%; }
   .console .reward-label { margin-block: 6px; }
 }
+@media(min-width:901px) and (min-height:740px) {
+  .barrio .console .arena-result { padding:6px 12px; margin-top:0; }
+  .console .arena-result .last-word { padding:3px 8px; }
+  .console .arena-result .card-title,.console .arena-result .screen-note { margin:3px 0; }
+  .console .reward-label { margin:2px 0; }
+  .console .reward-pick { margin:0; }
+  .barrio .console .reward-btn { grid-template-columns:76px minmax(0,1fr); padding:4px; gap:2px 7px; font-size:12px; }
+  .console .reward-meta { font-size:11px; }
+  .barrio .console .skip-reward { margin-top:4px; }
+  .barrio .console .arena-actions { margin:0; padding:0; gap:4px; }
+}

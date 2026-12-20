@@ -57,7 +57,7 @@ try {
     await p.locator('.close-gallery').click();
     await click('Ver Metralla');
     await p.locator('.close-gallery').click();
-    assert.equal(await p.locator('.take-out').count(),5);
+    assert.equal(await p.locator('.take-out').count(),10);
     await click('Quitar Metralla');
     await p.locator('.program-grid .add:enabled').first().click();
     await shot('mazos');

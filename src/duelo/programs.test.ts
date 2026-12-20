@@ -20,16 +20,16 @@ function play(s: ReturnType<typeof duel>, uid: string) {
     target: uid === 'despiece' ? 'leftArm' : 'head',
   });
 }
-it('100 cartas en colección y de cinco a ocho programas válidos', () => {
+it('100 cartas en colección y de cinco a doce programas válidos', () => {
   const l = library();
   l.collection = Array.from({ length: 100 }, (_, i) => programs[i % 30].id);
   expect(validDeck(l, starters[1])).toBe(true);
   expect(validDeck(l,{name:'Táctico',cards:programs.slice(0,8).map(c=>c.id)})).toBe(true);
-  expect(validDeck(l,{name:'Demasiados',cards:programs.slice(0,9).map(c=>c.id)})).toBe(false);
+  expect(validDeck(l,{name:'Demasiados',cards:programs.slice(0,13).map(c=>c.id)})).toBe(false);
   expect(validDeck(l, { name: 'x', cards: Array(5).fill('bunker') })).toBe(false);
   expect(validDeck(l, { name: 'x', cards: [] })).toBe(false);
   expect(
-    validDeck(library(), { name: 'x', cards: ['iman', 'iman', 'piston', 'bunker', 'ariete'] }),
+    validDeck(library(), { name: 'x', cards: ['latido', 'latido', 'piston', 'bunker', 'ariete'] }),
   ).toBe(false);
 });
 it('tres opciones distintas y pieza poco frecuente con semilla reproducible', () => {
@@ -132,4 +132,22 @@ it.each([89,90])('Ignición respeta el umbral de penetración (%i)', heat => {
   s.b.pieces.head.shield = 30;
   const t = play(s,'ignicion');
   expect(t.b.pieces.head.hp).toBe(s.b.pieces.head.hp - (heat>=90?33:0));
+});
+
+it.each(starters)('recompensa $name según el mazo usado, sin eliminar descubrimientos', starter => {
+  for(let seed=0;seed<100;seed++){
+    const drop=loot(seed,['pieza'],library().collection,starter.cards);
+    expect(drop.cards[0].family).toBe(starter.name);
+    expect(new Set(drop.cards.map(c=>c.family)).size).toBe(3);
+    expect(drop).toEqual(loot(seed,['pieza'],library().collection,starter.cards));
+    expect(drop.part).toBe(loot(seed,['pieza'],library().collection).part);
+  }
+});
+it('congela los programas del duelo aunque se modifique el mazo en el taller',()=>{
+  const a=fighterSetup('p','n','Riko',STARTER_PLAYER);
+  const cards=[...starters[1].cards];
+  const s=createDuel({seed:1,sideA:{...a,programs:cards},sideB:a});
+  cards.splice(0,cards.length,...starters[0].cards);
+  expect(s.rewardPrograms).toEqual(starters[1].cards);
+  expect(loot(1,[],[],s.rewardPrograms).cards[0].family).toBe('Fortaleza');
 });

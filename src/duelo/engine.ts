@@ -1,6 +1,6 @@
 import { signatureLabel } from './signatures';
 import { activeTactic, breachCoraza, prepareTactic, roundTactic } from './tactics';
-import { RETALES } from './programs';
+import { catalog, RETALES } from './programs';
 import { callSignal } from './signal';
 import { guardSource, GUARD_REDUCTION } from './guard';
 // duelo/engine.ts — Máquina de estados del duelo por CARTAS (NUCLEO_PLAN §4.2).
@@ -135,6 +135,7 @@ export function createDuel(config: DuelConfig): DuelState {
 
   const state: DuelState = {
     seed: config.seed,
+    rewardPrograms: config.sideA.programs?.slice(),
     rngState: rng,
     round: 0,
     phase: 'upkeep',
@@ -182,11 +183,48 @@ function expireAndRecharge(fighter: Fighter): void {
   fighter.reserved = [];
 }
 
+function ensureOpening(f:Fighter) {
+  const all=[...f.hand,...f.deck];
+  if(!all.some(c=>c.sourceModelId==='program')) return;
+  const attack=(c:CardInstance)=>!!cardDef(c.cardId).effect?.damage;
+  const counts=new Map<string,number>();
+  for(const c of all) if(c.sourceModelId==='program' && catalog[c.cardId]) {
+    const family=catalog[c.cardId].family;
+    counts.set(family,(counts.get(family)??0)+1);
+  }
+  const family=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  const signature=(c:CardInstance)=>c.sourceModelId==='program' && catalog[c.cardId]?.family===family;
+  function guarantee(wanted:(c:CardInstance)=>boolean,protect:(c:CardInstance)=>boolean) {
+    if(f.hand.some(wanted)) return;
+    const index=f.deck.findIndex(wanted);
+    if(index<0) return;
+    const replace=f.hand.findIndex(c=>!protect(c) || f.hand.filter(protect).length>1);
+    if(replace<0) return;
+    [f.deck[index],f.hand[replace]]=[f.hand[replace],f.deck[index]];
+  }
+  guarantee(signature,attack);
+  guarantee(attack,signature);
+}
+
+export function canMulligan(state:DuelState,uid:string) {
+  return state.phase==='playerAction' && state.round===1 && (state.mulligans??0)<2 &&
+    state.a.deck.length>0 && state.a.hand.some(c=>c.uid===uid) &&
+    !state.log.some(e=>e.side==='a' && ['card_played','signal','overclock'].includes(e.type));
+}
+function mulligan(state:DuelState,uid:string) {
+  const a=state.a,index=a.hand.findIndex(c=>c.uid===uid), card=a.hand[index];
+  a.hand[index]=a.deck.pop()!;
+  a.deck.unshift(card);
+  state.mulligans=(state.mulligans??0)+1;
+  log(state,{type:'draw',side:'a',text:'Cambias una carta inicial.'});
+}
+
 function beginRound(state: DuelState): void {
   state.round += 1;
 
   expireAndRecharge(state.a);
   drawTo(state, state.a, HAND_SIZE);
+  if(state.round===1) ensureOpening(state.a);
   expireAndRecharge(state.b);
   const tactic = prepareTactic(state);
   drawTo(state, state.b, HAND_SIZE + tactic.extraDraw);
@@ -223,11 +261,13 @@ function commitAiIntention(state: DuelState): void {
   const guard = b.hand.find(
     (c) => c.cardId === 'guardia' && c.source !== 'core' && !b.pieces[c.source].disabledTtl,
   );
+  const brace = b.botId==='liga-yunque' && state.round%2===1 &&
+    (state.round===1 || state.log.some(e=>e.round===state.round-1 && e.side==='a' && e.type==='hit' && e.target==='head'));
   if (
-    state.aiPattern.id === 'puno' &&
+    state.aiPattern.id === 'puno'  &&
     roundTactic(state) !== 'Doble martillo' &&
     guard &&
-    b.pieces.head.hp <= 40 &&
+    (b.pieces.head.hp <= 40 || brace) &&
     b.energy >= 1 &&
     state.log.filter((e) => e.side === 'b' && e.cardId === 'guardia').length < 2
   ) {
@@ -242,7 +282,7 @@ function commitAiIntention(state: DuelState): void {
       text: b.name + ' protege la cabeza con Guardia.',
     });
   }
-  const intention = decideIntention(b, state.a, state.aiPattern);
+  const intention = decideIntention(b, state.a, state.aiPattern,state.round);
   state.intention = intention;
   state.resolvingStep = 0;
 
@@ -533,6 +573,18 @@ export function applyInput(state: DuelState, input: DuelInput): DuelState {
   if ((input.kind === 'play' || input.kind === 'overclock') && !validPlay(state,input)) return state;
   const ns = clone(state);
   switch (input.kind) {
+    case 'mulligan':
+      if(!canMulligan(state,input.uid)) return state;
+      mulligan(ns,input.uid);
+      break;
+    case 'prepare':
+      if (!canPrepareReaction(state,input.uid).ok) return state;
+      prepareReaction(ns,input.uid);
+      break;
+    case 'finishTurn':
+      if (ns.phase !== 'playerAction') return state;
+      finishTurn(ns,input.uids);
+      break;
     case 'reserve': {
       const plan = planReaction(state,input.uid);
       if (!plan) return state;
@@ -754,6 +806,12 @@ export function planReaction(state:DuelState, uid:string) {
 }
 
 /** El jugador pasa: cede la acción y comienza la resolución de la intención rival. */
+function finishTurn(state:DuelState,uids:string[]) {
+  passAction(state,'a');
+  while(state.phase==='reactionWindow') passReaction(state);
+  if(state.phase==='endRound') keepCards(state,uids);
+}
+
 function passAction(state: DuelState, side: Side): void {
   if (side !== 'a') return;
   if (state.phase !== 'playerAction') return;
@@ -807,6 +865,15 @@ function advanceResolution(state: DuelState): void {
       state.resolvingStep += 1;
       continue;
     }
+    const prepared = state.a.prepared?.find(c => reactionCompatible(state,c,step));
+    if (prepared) {
+      state.a.prepared = state.a.prepared!.filter(c=>c.uid!==prepared.uid);
+      state.a.discard.push(prepared);
+      resolveReaction(state,step,prepared);
+      state.resolvingStep += 1;
+      if (checkDefeat(state)) return;
+      continue;
+    }
     // ¿El jugador tiene una reacción legal ante esta amenaza? → ventana interactiva.
     if (legalReactions(state).length > 0) {
       state.phase = 'reactionWindow';
@@ -836,35 +903,37 @@ export function stepInvalid(state: DuelState, step: IntentionStep): string | nul
   return null;
 }
 
-/** Reacciones legales del jugador ante la amenaza actual (reactionWindow). */
-export function legalReactions(state: DuelState): CardInstance[] {
-  const intention = state.intention;
-  if (!intention) return [];
-  const step = intention.steps[state.resolvingStep];
-  if (!step) return [];
-  const a = state.a;
-  if (a.overheatedThisRound) return []; // apagado: pierde reacciones
-  const threat = cardDef(step.cardId);
-  return a.hand.filter((inst) => {
-    const def = cardDef(inst.cardId);
-    if (!def.tags.includes('reaction')) return false;
-    if (!def.reaction) return false;
-    if (effectiveCost(a, inst.cardId) > a.energy) return false;
-    // Movilidad bloqueada por inmovilización (Esquivar).
-    if (def.mobility && a.immobilized) return false;
-    // Fuente viva.
-    if (inst.source !== 'core') {
-      const src = a.pieces[inst.source];
-      if (!src || src.broken || src.disabledTtl > 0) return false;
-    }
-    // ¿Puede afectar a esta amenaza?
-    const r = def.reaction;
-    if (r.cancels) return threat.tags.includes(r.cancels);
-    if (r.meleeOnly) return threat.tags.includes('melee');
-    // Absorción genérica (Blindaje) aplica a cualquier ataque dañino.
-    if (r.absorb != null) return threat.effect?.damage != null;
-    return false;
-  });
+/** Preparation legality is about resources and hardware, not whether it will help. */
+export function canPrepareReaction(state:DuelState,uid:string): {ok:boolean;reason?:string;energyShort?:boolean} {
+  const a=state.a, inst=a.hand.find(c=>c.uid===uid);
+  if(state.phase!=='playerAction' || a.overheatedThisRound || !inst || !cardDef(inst.cardId).reaction)
+    return {ok:false,reason:'Preparación no disponible'};
+  if(effectiveCost(a,inst.cardId)>a.energy) return {ok:false,reason:'Falta energía',energyShort:true};
+  if(!reactionSourceReady(a,inst)) return {ok:false,reason:'Fuente no disponible'};
+  return {ok:true};
+}
+function reactionSourceReady(a:Fighter,inst:CardInstance) {
+  const def=cardDef(inst.cardId);
+  return !a.overheatedThisRound && !(def.mobility && a.immobilized) &&
+    (inst.source==='core' || (!a.pieces[inst.source].broken && a.pieces[inst.source].disabledTtl===0));
+}
+function prepareReaction(state:DuelState,uid:string) {
+  const a=state.a, inst=a.hand.find(c=>c.uid===uid)!;
+  a.energy-=effectiveCost(a,inst.cardId);
+  a.hand=a.hand.filter(c=>c.uid!==uid);
+  (a.prepared??=[]).push(inst);
+  log(state,{type:'card_played',side:'a',source:inst.source,cardId:inst.cardId,text:'Preparas '+cardDef(inst.cardId).name+'.'});
+}
+function reactionCompatible(state:DuelState,inst:CardInstance,step:IntentionStep) {
+  const r=cardDef(inst.cardId).reaction, threat=cardDef(step.cardId);
+  if(!r || !reactionSourceReady(state.a,inst)) return false;
+  if(r.cancels) return threat.tags.includes(r.cancels);
+  if(r.meleeOnly) return threat.tags.includes('melee');
+  return r.absorb != null && threat.effect?.damage != null;
+}
+export function legalReactions(state:DuelState):CardInstance[] {
+  const step=state.intention?.steps[state.resolvingStep];
+  return step ? state.a.hand.filter(c=>effectiveCost(state.a,c.cardId)<=state.a.energy && reactionCompatible(state,c,step)) : [];
 }
 
 /** El jugador reacciona ante la amenaza actual con la carta `uid`. */
@@ -877,15 +946,20 @@ function react(state: DuelState, uid: string): void {
   const a = state.a;
   const legal = legalReactions(state).find((c) => c.uid === uid);
   if (!legal) return;
-  const def = cardDef(legal.cardId);
-  const r = def.reaction!;
-
   // Pago y consumo.
   a.energy -= effectiveCost(a, legal.cardId);
   if (legal.source !== 'core') {
     a.hand = a.hand.filter((c) => c.uid !== legal.uid);
     a.discard.push(legal);
   }
+  resolveReaction(state,step,legal);
+  state.resolvingStep += 1;
+  if (checkDefeat(state)) return;
+  advanceResolution(state);
+}
+
+function resolveReaction(state:DuelState,step:IntentionStep,legal:CardInstance) {
+  const a=state.a, def=cardDef(legal.cardId), r=def.reaction!;
   if (def.mobility) a.mobilityUsedThisRound = true;
 
   const threat = cardDef(step.cardId);
@@ -917,9 +991,7 @@ function react(state: DuelState, uid: string): void {
 
   // Resuelve el paso con el modificador de reacción.
   resolveThreatStep(state, step, { mod, reactionDef: def, reactionSource: legal.source });
-  state.resolvingStep += 1;
-  if (checkDefeat(state)) return;
-  advanceResolution(state);
+
 }
 
 /** Pasa la reacción ante la amenaza actual (resuelve sin reacción). */
@@ -978,6 +1050,11 @@ function resolveThreatStep(
 
 function toEndRound(state: DuelState): void {
   state.phase = 'endRound';
+  for(const c of state.a.prepared ?? []) {
+    state.a.discard.push(c);
+    log(state,{type:'card_played',side:'a',cardId:c.cardId,text:cardDef(c.cardId).name+' expira sin efecto.'});
+  }
+  state.a.prepared=[];
   // La IA conserva 0 cartas (su mano va al descarte en el cierre).
 }
 

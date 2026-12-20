@@ -58,7 +58,7 @@ it('una victoria persiste, otorga una sola carta y reparar conserva el informe',
     gameReducer(won, { type: 'claim', model: prizes(won.save!).cards[0].id, now: 60003 }),
   );
   expect(claimed.save?.reward).toBe(prizes(won.save!).cards[0].id);
-  expect(claimed.save?.library?.collection).toHaveLength(16);
+  expect(claimed.save?.library?.collection).toHaveLength(31);
   expect(gameReducer(claimed, { type: 'claim', model: 'lanzallamas', now: 60005 })).toBe(claimed);
   expect(claimed.save?.damage).toEqual(['leftArm']);
   const repaired = gameReducer(claimed, { type: 'mend', now: 60006 });

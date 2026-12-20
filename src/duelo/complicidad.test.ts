@@ -115,3 +115,18 @@ it('sin vínculo, con una pieza rota o durante una reacción no hay señal', () 
   s.phase = 'reactionWindow';
   expect(signalChoices(s)).toEqual([]);
 });
+
+it('una señal puede recuperar su programa favorito compatible, sin regalar coste ni otro uso',()=>{
+  const s=round();
+  const program={uid:'favorite',source:'core' as const,sourceModelId:'program',cardId:'inyeccion'};
+  s.a.deck.push(program,{...program,uid:'other',cardId:'piston'});
+  s.signal={focus:'shoot',level:2,favorite:'inyeccion'};
+  expect(signalChoices(s)).toEqual([program]);
+  const t=applyInput(s,{kind:'signal',side:'a',uid:program.uid});
+  expect(t.a.energy).toBe(s.a.energy);
+  expect(t.a.hand).toContainEqual(program);
+  expect(signalChoices(t)).toEqual([]);
+  expect(play(t,'inyeccion','head').a.energy).toBe(t.a.energy-1);
+  s.signal.focus='melee';
+  expect(signalChoices(s)).toEqual([]);
+});

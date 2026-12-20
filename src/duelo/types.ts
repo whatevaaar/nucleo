@@ -202,6 +202,7 @@ export interface Fighter {
   fuse?: boolean;
   /** Cartas conservadas para la próxima mano (≤2). */
   reserved: CardInstance[];
+  prepared?: CardInstance[];
   // --- Banderas de duelo / ronda ---
   thermalUsed?: boolean;
   overclockUsed: boolean;
@@ -328,6 +329,9 @@ export interface KeepInput {
   uids: string[];
 }
 export type DuelInput =
+  | { kind: 'mulligan'; side:'a'; uid:string }
+  | { kind: 'prepare'; side:'a'; uid:string }
+  | { kind: 'finishTurn'; side:'a'; uids:string[] }
   | { kind: 'reserve'; side:'a'; uid:string }
   | { kind: 'signal'; side: 'a'; uid: string }
   | PlayCardInput
@@ -358,6 +362,7 @@ export interface DuelConfig {
 /** Datos para montar un combatiente (pieza-modelo por slot + identidad). */
 export interface FighterSetup {
   programs?: string[];
+  hardwareOmit?: Partial<Record<Slot,number>>;
   botId: string;
   nucleoId: string;
   name: string;
@@ -369,8 +374,10 @@ export interface FighterSetup {
 
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
+  rewardPrograms?: string[];
+  mulligans?: number;
   guardRound?: number;
-  signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string };
+  signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string; favorite?: string };
   seed: number;
   /** Estado RNG resumible (mulberry32 state). El único consumidor: barajar. */
   rngState: number;

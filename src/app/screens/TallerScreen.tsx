@@ -114,7 +114,7 @@ export function TallerScreen() {
     if (!models) return [] as { id: string; name: string; cost: number; count: number }[];
     const counts = new Map<string, { id: string; name: string; cost: number; count: number }>();
     for (const slot of SLOTS) {
-      for (const cid of mountedCards(models[slot],slot,programCount)) {
+      for (const cid of mountedCards(models[slot],slot,programCount,active.hardwareOmit)) {
         const def = cardDef(cid);
         const e = counts.get(cid) ?? { id: cid, name: def.name, cost: def.cost, count: 0 };
         e.count += 1;
@@ -122,7 +122,7 @@ export function TallerScreen() {
       }
     }
     return [...counts.values()].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
-  }, [models,programCount]);
+  }, [models,programCount,active.hardwareOmit]);
 
   if (!nucleo) return <p className="screen-note">Sin núcleo todavía.</p>;
   if (nucleo.stage !== 'hatched') {
@@ -144,9 +144,9 @@ export function TallerScreen() {
   const affection = benchLine(nucleo,Object.values(selected)) ??
     (isSaved ? '' : fittingLine(nucleo));
   const signal = signalFor(nucleo);
-  const before = profile(savedLoadout ?? models, active.cards, signal);
-  const after = profile(models, active.cards, signal);
-  const previous = savedLoadout ? SLOTS.flatMap((s) => mountedCards(savedLoadout[s],s,programCount)) : [];
+  const before = profile(savedLoadout ?? models, active.cards, signal, active.hardwareOmit);
+  const after = profile(models, active.cards, signal, active.hardwareOmit);
+  const previous = savedLoadout ? SLOTS.flatMap((s) => mountedCards(savedLoadout[s],s,programCount,active.hardwareOmit)) : [];
   const changes = [...new Set([...previous, ...deckList.map((d) => d.id)])]
     .map((id) => ({
       id,
