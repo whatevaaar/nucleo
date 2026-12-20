@@ -288,10 +288,10 @@ export function Decks() {
             <span>
               <Cartridge
                 id={detail}
+                expanded
                 source={equipment.find((m) => m.cards.includes(detail))?.name}
               />
             </span>
-            {cardDef(detail).text}
             <button className="close-gallery" onClick={()=>zoom('')}>Cerrar ×</button>
           </div>
           {index >= 0 && gallery.length > 1 && <nav aria-label="Cartas filtradas">

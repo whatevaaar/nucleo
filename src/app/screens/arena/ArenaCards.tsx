@@ -246,11 +246,10 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
         }}>
         <header><span>MANO · {index+1} / {cards.length}</span>
           <button aria-label="Cerrar carta" onClick={onClose}>×</button></header>
-        <ActionArt id={d.id}/>
-        <div aria-live="polite">
-          <strong id="reader-name">{d.name}</strong>
-          <small>{effectiveCost(duel.a,d.id)} ϟ · {card.sourceModelId === 'program' ? 'Programa' : origin(card.source)}</small>
-          {d.text}
+        <div className="reader-face" id="reader-name" aria-live="polite">
+          <Cartridge id={d.id} source={origin(card.source)} cost={effectiveCost(duel.a,d.id)} expanded />
+        </div>
+        <div className="reader-details">
           {children}
           {plan && <small>{typeof plan === 'string' ? plan : plan.text}</small>}
           {off && !d.reaction && <small>{check.reason}</small>}
