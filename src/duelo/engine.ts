@@ -526,6 +526,12 @@ function checkOverheat(state: DuelState, fighter: Fighter): void {
  */
 export function applyInput(state: DuelState, input: DuelInput): DuelState {
   if (state.phase === 'finished') return state;
+  if (input.kind === 'play' || input.kind === 'overclock') {
+    const card = findPlayable(state.a, input.uid);
+    if (!card || input.side !== 'a') return state;
+    if (cardDef(card.cardId).needsTarget &&
+        (!input.target || !legalTargets(state, input.uid).includes(input.target))) return state;
+  }
   const ns = clone(state);
   switch (input.kind) {
     case 'signal':
@@ -566,7 +572,6 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
   if (!free && cost > a.energy) return;
 
   if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return;
-  if (def.id === 'despiece' && (!target || !legalTargets(state, uid).includes(target))) return;
   // Pago y consumo de zona.
   if (!free) a.energy -= cost;
   if (inst.cardId === 'replegarse' && cost === 0) a.freeRetreatUsed = true;
@@ -723,7 +728,6 @@ function overclock(state: DuelState, uid: string, target: Slot | undefined): voi
   const def = cardDef(inst.cardId);
   if (def.tags.includes('reaction') || def.cost > OVERCLOCK_MAX_COST) return;
 
-  if (def.id === 'despiece' && (!target || !legalTargets(state, uid).includes(target))) return;
   if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return;
   a.overclockUsed = true;
   log(state, {
