@@ -125,7 +125,7 @@ export function Cartridge({
         )}
         {signal && <b className="from-signal">Señal</b>}
       </span>
-      <strong className="title">
+      <strong className="title" data-compact={d.name.split(" ").some(word => word.length > 8)}>
         {shortTitle[id] ? (
           <>
             <span className="full-name">{d.name}</span>

@@ -186,7 +186,10 @@ try {
       await p.waitForTimeout(400);
       assert.equal(await p.locator('.lens,.brief').count(),0);
     }
+    assert.ok(await p.locator('.enemy .hp[data-quiet=true]').count());
+    assert.equal(await p.locator('.part[data-threat=true] .hp[data-quiet=true]').count(),0);
     await click('Pulso básico');
+    assert.equal(await p.locator('.enemy .hp[data-quiet=true]').count(),0);
     await fits('.ring .fighter');
     assert.ok(await p.locator('.aim .riko [data-accent=legal]').count());
     await click('Apuntar a Cabeza');
@@ -215,7 +218,10 @@ try {
       await click('Pulso básico');
       await click('Apuntar a Cabeza');
     }
-    if ([390,844,1366].includes(width)) await p.screenshot({path: 'scripts/shots/apuntar-' + width + '.png'});
+    if ([390,844,1366].includes(width)) {
+      const aim = await p.screenshot({path: 'scripts/shots/apuntar-' + width + '.png'});
+      if (width === 390) await compareScene(p,'apuntar390',aim);
+    }
     assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth), "ancho al apuntar "+width);
     assert.ok(await p.locator('.aim-line path').getAttribute('d'));
     assert.ok(

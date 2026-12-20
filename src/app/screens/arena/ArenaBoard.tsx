@@ -131,6 +131,7 @@ export function FighterPanel({
           next = after?.pieces[k],
           legal = targetable.includes(k),
           loss = next ? p.hp - next.hp : projections[k];
+        const quiet = k !== 'head' && !incoming[k] && !legal && guard !== k && !loss && p.hp === p.maxHp;
         return (
           <button
             key={k}
@@ -156,7 +157,8 @@ export function FighterPanel({
             {!!incoming[k] && <b title="Integridad que perderás al pasar sin reaccionar">{(incoming[k] ?? 0) >= (next ?? p).hp ? "!" : "↓"}{incoming[k]}</b>}
             <span
               className="hp"
-              style={{
+              data-quiet={quiet}
+              style={quiet ? undefined : {
                 background:
                   'linear-gradient(90deg,#17665e ' +
                   (100 * Math.max(0, p.hp - (loss ?? 0))) / p.maxHp +
