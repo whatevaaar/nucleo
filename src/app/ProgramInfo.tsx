@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ButtonHTMLAttributes } from 'react';
+import { useEffect, useRef, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { catalog, families } from '../duelo/programs';
 import type { PieceModel } from '../duelo';
+import type { MountedPiece } from '../duelo/setup';
 
-function synergy(id:string, cards:string[], pieces:PieceModel[]) {
+function synergy(id:string, cards:string[], pieces:MountedPiece[]) {
   const ids = new Set([...pieces.flatMap(p=>p.cards), ...cards]);
   const passive = (name:PieceModel['passive']) => pieces.find(p=>p.passive===name)?.name;
   if (id==='despiece' && passive('shell-salvage')) return passive('shell-salvage')+' · +12 escudo';
@@ -12,21 +13,22 @@ function synergy(id:string, cards:string[], pieces:PieceModel[]) {
   if (['piston','frecuencia','arco'].includes(id) && ids.has('inyeccion')) return 'Aprovecha el calor de Inyección';
 }
 
-export function programFit(id:string, cards:string[], pieces:PieceModel[]) {
+export function programFit(id:string, cards:string[], pieces:MountedPiece[]) {
   const match = synergy(id,cards,pieces);
   if (match) return match;
   const n=cards.filter(c=>catalog[c]?.family===catalog[id].family).length;
   return n ? n+' de esta familia en tu mazo' : 'Otra familia para tu mazo';
 }
 
-export function Strategy({cards,pieces}:{cards:string[];pieces:PieceModel[]}) {
+export function Strategy({cards,pieces,children}:{cards:string[];pieces:MountedPiece[];children?:ReactNode}) {
   const group=families.map(f=>({f,n:cards.filter(id=>catalog[id].family===f).length})).sort((a,b)=>b.n-a.n);
   const lead=group[0].n > group[1].n ? group[0].f : 'Mixto';
   const fit=cards.map(id=>synergy(id,cards,pieces)).find(Boolean);
   return <div className="strategy" role="status">
-    <b>{cards.length ? lead : 'Elige cinco programas'}</b>
+    <b>{cards.length ? lead : 'Elige al menos cinco programas'}</b>
     <span>{pieces.flatMap(p=>p.cards).length} de equipo + {cards.length} programas</span>
     {fit && <small>{fit}</small>}
+    {children}
   </div>;
 }
 

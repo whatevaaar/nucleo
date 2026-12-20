@@ -4,6 +4,7 @@ import type { SaveState } from '../../../shared';
 import { ActionArt } from '../../Cartridge';
 import { CardButton, programFit } from '../../ProgramInfo';
 import { playerLoadout } from '../../gameState';
+import { mountedEquipment } from '../../../duelo/setup';
 import './rewards.css';
 
 export function RewardPick({choices,save,onClaim}:{
@@ -37,7 +38,7 @@ export function RewardPick({choices,save,onClaim}:{
         <ActionArt id={selected.id}/>
         <strong id="reward-name">{selected.name} · {selected.cost} ϟ</strong>
         <p>{selected.text}</p>
-        <p className="fit">{programFit(selected.id,activeDeck(book).cards,Object.values(playerLoadout(save)))}</p>
+        <p className="fit">{programFit(selected.id,activeDeck(book).cards,mountedEquipment(playerLoadout(save),activeDeck(book).cards.length))}</p>
         <small>{selected.family} · Tienes {owned(selected.id)} · Máximo 2 en mazo</small>
         <button className="btn btn--primary" onClick={()=>{dialog.current?.close();onClaim(selected.id);}}>Reclamar carta</button>
         <button className="btn" onClick={()=>dialog.current?.close()}>Volver a comparar</button>

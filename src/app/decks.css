@@ -99,3 +99,5 @@
   .binder .strategy {font-size:11px;padding:2px;}
   .binder .strategy small {display:none}
 }
+
+.binder .strategy .deck-trade { color:#ffd9a8; flex-basis:100%; }

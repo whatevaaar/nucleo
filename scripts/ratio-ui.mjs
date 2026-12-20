@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+mkdirSync('scripts/shots/ratio',{recursive:true});
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--disable-gpu']});
+try {
+  for(const viewport of [{width:1280,height:820},{width:390,height:844}]) {
+    const p=await browser.newPage({viewport,reducedMotion:'reduce'});
+    p.setDefaultTimeout(7000);
+    await p.clock.setFixedTime(1800000000005);
+    await p.goto(process.env.URL);
+    const click=name=>p.getByRole('button',{name}).first().click();
+    for(const label of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Armar','Mazos ·']) await click(label);
+    for(let i=0;i<3;i++) await p.locator('.program-grid .add:enabled').first().click();
+    await p.getByText('12 de equipo + 8 programas',{exact:true}).waitFor();
+    assert.equal(await p.locator('.take-out').count(),8);
+    await p.locator('.deck-trade').scrollIntoViewIfNeeded();
+    await p.screenshot({path:'scripts/shots/ratio/deck-'+viewport.width+'.png'});
+    await click('Actualizar y usar');
+    await click('Volver al banco');
+    await p.locator('main[data-saving=false]').waitFor();
+    await p.reload();
+    await click('Arena');
+    await click('Chatarra');
+    await p.locator('main[data-saving=false]').waitFor();
+    const deck=await p.evaluate(async ()=>{
+      const db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('nucleo');
+        req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+      });
+      const req=db.transaction('saves').objectStore('saves').get('active');
+      const save=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+      db.close();
+      const {a}=save.arena;
+      return [...a.deck,...a.hand,...a.discard,...a.reserved];
+    });
+    assert.equal(deck.length,20);
+    assert.equal(deck.filter(c=>c.sourceModelId==='program').length,8);
+    await p.screenshot({path:'scripts/shots/ratio/arena-'+viewport.width+'.png'});
+    await click('Pulso básico');
+    await click('Apuntar a Cabeza');
+    await click('Confirmar');
+    await p.locator('.fighter[data-side=player][data-pose=shot]').waitFor();
+    console.log('12/8 saved, reloaded and played',viewport.width);
+    await p.close();
+  }
+} finally {await browser.close();}

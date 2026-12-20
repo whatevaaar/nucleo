@@ -5,7 +5,7 @@ import {
   count,
   families,
   library,
-  LIMIT,
+  LIMIT, MIN_PROGRAMS,
   programs,
   validDeck,
 } from '../duelo/programs';
@@ -13,6 +13,7 @@ import { useGameActions, useGameStore } from './GameStore';
 import { Cartridge, category } from './Cartridge';
 import { differentKit, lockedKit, playerLoadout } from './gameState';
 import { cardDef } from '../duelo';
+import { mountedEquipment } from '../duelo/setup';
 import './decks.css';
 import { CardButton, Strategy } from './ProgramInfo';
 export function Decks() {
@@ -29,7 +30,11 @@ export function Decks() {
   const [part, selectPart] = useState('');
   const save = state.save;
   const chosen = draft.loadout ?? save?.loadout;
-  const equipment = save ? Object.values(playerLoadout({...save,loadout:chosen})) : [];
+  const hardware = save ? playerLoadout({...save,loadout:chosen}) : undefined;
+  const equipment = hardware ? mountedEquipment(hardware,draft.cards.length) : [];
+  const swapped = hardware ? (['head','torso','legs'] as const).map(slot=>cardDef(hardware[slot].cards[2]).name) : [];
+  const extra = Math.max(0,draft.cards.length-MIN_PROGRAMS);
+  const nextSwap = swapped[extra];
   const switching = save && chosen && differentKit(save,chosen);
   const blocked = switching && lockedKit(save);
   const total = [...equipment.flatMap((m) => m.cards), ...draft.cards];
@@ -142,7 +147,12 @@ export function Decks() {
             {total.length} cartas · {draft.cards.length}/{LIMIT} programas
           </b>
         </div>
-        <Strategy cards={draft.cards} pieces={equipment}/>
+        <Strategy cards={draft.cards} pieces={equipment}>
+          {swapped.length > 0 && <small className="deck-trade">
+            {extra > 0 && 'Sustituidas: '+swapped.slice(0,extra).join(' · ')+'. '}
+            {nextSwap && 'Siguiente programa sustituye '+nextSwap+'.'}
+          </small>}
+        </Strategy>
         <div inert={!!detail} className={'sheets ' + (mine ? 'mine' : '')}>
           <section className="collection">
             <div className="deck-tools">
@@ -239,7 +249,9 @@ export function Decks() {
                 .map((f) => f + ' ×' + draft.cards.filter((id) => catalog[id].family === f).length)
                 .join(' · ')}
             </p>
-            <strong>Equipo · {equipment.length * 3} fijas</strong>
+            <strong>Equipo · {equipment.flatMap(m=>m.cards).length} cartas</strong>
+            <p>Entre {MIN_PROGRAMS} y {LIMIT} programas. Cada programa extra sustituye una carta de cabeza, torso y piernas, en ese orden.</p>
+
             <div className="deck-tools">
               <select aria-label="Pieza" value={part} onChange={(e) => selectPart(e.target.value)}>
                 <option value="">Todas las piezas</option>

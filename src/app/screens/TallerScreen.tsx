@@ -2,6 +2,7 @@ import { playTones } from '../synth';
 import { KitReport } from './KitReport';
 import { profile, tradeoffs } from './kit';
 import { CORE_CARDS } from '../../duelo';
+import { mountedCards } from '../../duelo/setup';
 import './workshop.css';
 import { benchLine, fittingLine } from '../battleMemory';
 import { Plans } from '../Plans';
@@ -106,12 +107,14 @@ export function TallerScreen() {
     return out;
   }, [selected]);
 
-  // Mazo resultante (15 cartas) agrupado por carta, para la curva/lista.
+  const active = activeDeck(library(save?.library));
+  const programCount = active.cards.length;
+  // Cartas de hardware montadas, agrupadas por carta.
   const deckList = useMemo(() => {
     if (!models) return [] as { id: string; name: string; cost: number; count: number }[];
     const counts = new Map<string, { id: string; name: string; cost: number; count: number }>();
     for (const slot of SLOTS) {
-      for (const cid of models[slot].cards) {
+      for (const cid of mountedCards(models[slot],slot,programCount)) {
         const def = cardDef(cid);
         const e = counts.get(cid) ?? { id: cid, name: def.name, cost: def.cost, count: 0 };
         e.count += 1;
@@ -119,7 +122,7 @@ export function TallerScreen() {
       }
     }
     return [...counts.values()].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
-  }, [models]);
+  }, [models,programCount]);
 
   if (!nucleo) return <p className="screen-note">Sin núcleo todavía.</p>;
   if (nucleo.stage !== 'hatched') {
@@ -140,11 +143,10 @@ export function TallerScreen() {
   const comparing = original && original.id !== cur.id;
   const affection = benchLine(nucleo,Object.values(selected)) ??
     (isSaved ? '' : fittingLine(nucleo));
-  const active = activeDeck(library(save?.library));
   const signal = signalFor(nucleo);
   const before = profile(savedLoadout ?? models, active.cards, signal);
   const after = profile(models, active.cards, signal);
-  const previous = savedLoadout ? SLOTS.flatMap((s) => savedLoadout[s].cards) : [];
+  const previous = savedLoadout ? SLOTS.flatMap((s) => mountedCards(savedLoadout[s],s,programCount)) : [];
   const changes = [...new Set([...previous, ...deckList.map((d) => d.id)])]
     .map((id) => ({
       id,
@@ -276,7 +278,7 @@ export function TallerScreen() {
           {save && <Plans save={save}/>}
           <details className="deck-preview">
             <summary className="deck-title">Cartas por origen · {active.name}</summary>
-            <h4>Piezas · {previous.length} cartas</h4>
+            <h4>Piezas · {deckList.reduce((sum,d)=>sum+d.count,0)} cartas</h4>
             <ul className="deck-list">
               {deckList.map((d) => (
                 <li

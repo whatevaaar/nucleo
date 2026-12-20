@@ -1,10 +1,11 @@
 import { cardDef, type PieceModel } from '../../duelo';
 import type { Slot } from '../../shared';
+import { mountedEquipment } from '../../duelo/setup';
 import { matchesSignal, signalFor } from '../../duelo/signal';
 
 type Kit = Record<Slot, PieceModel>;
 export function profile(kit: Kit, programs: string[], skill: ReturnType<typeof signalFor>) {
-  const pieces = Object.values(kit);
+  const pieces = mountedEquipment(kit,programs.length);
   const hardware = pieces.flatMap(p => p.cards);
   const deck = [...hardware, ...programs].map(cardDef);
   const curve = [0, 1, 2, 3].map(cost => deck.filter(c => c.cost === cost).length);

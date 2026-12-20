@@ -45,9 +45,24 @@ function makePiece(model: PieceModel, slot: Slot, hp: number): DuelPiece {
   };
 }
 
-/** Construye las 3 instancias de carta que aporta una pieza (uids únicos). */
-function pieceCards(model: PieceModel, slot: Slot, side: Side): CardInstance[] {
-  return model.cards.map((cardId, i) => ({
+/** Each extra program replaces the last hardware card in a known slot.
+ * Arms always retain their full moves; opponents and legacy 5-program decks stay unchanged.
+ */
+const programmableSlots: readonly Slot[] = ['head', 'torso', 'legs'];
+export function mountedCards(model: PieceModel, slot: Slot, programCount: number): string[] {
+  const index = programmableSlots.indexOf(slot);
+  return programCount > 5 && programCount <= 8 && index >= 0 && index < programCount - 5
+    ? model.cards.slice(0, -1) : model.cards;
+}
+
+export type MountedPiece = Omit<PieceModel,'cards'> & {cards:string[]};
+export function mountedEquipment(models: Record<Slot, PieceModel>, programCount: number): MountedPiece[] {
+  return DUEL_SLOTS.map(slot=>({...models[slot],cards:mountedCards(models[slot],slot,programCount)}));
+}
+
+/** Construct hardware instances; their original source survives trimming. */
+function pieceCards(model: PieceModel, slot: Slot, side: Side, count: number): CardInstance[] {
+  return mountedCards(model,slot,count).map((cardId, i) => ({
     uid: `${side}-${slot}-${i}`,
     cardId,
     source: slot,
@@ -68,7 +83,7 @@ export function buildFighter(setup: FighterSetup, side: Side): Fighter {
     const hp = setup.hp?.[slot] ?? model.maxHp;
     pieces[slot] = makePiece(model, slot, hp);
     // Una pieza rota de inicio no aporta cartas (coherente con §4.1).
-    if (hp > 0) deck.push(...pieceCards(model, slot, side));
+    if (hp > 0) deck.push(...pieceCards(model, slot, side, setup.programs?.length ?? 0));
   }
 
   setup.programs?.forEach((cardId, i) =>

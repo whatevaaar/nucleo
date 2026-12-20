@@ -152,3 +152,17 @@ describe('pieza rota ⇒ sin acciones (§10)', () => {
     if (s.winner === 'b') expect(s.b.pieces.head.hp).toBeGreaterThan(0);
   });
 });
+
+it.each([5,6,7,8])('programs %s always preserve a 20-card fully functioning deck and hardware source', n=>{
+  const programs = ['arranque','inyeccion','piston','frecuencia','liquida','arco','disipador','ignicion'].slice(0,n);
+  const f = buildFighter({...fighterSetup('b','n','T',STARTER_PLAYER),programs},'a');
+  expect(f.deck).toHaveLength(20);
+  expect(f.deck.filter(c=>c.sourceModelId==='program')).toHaveLength(n);
+  expect(f.deck.filter(c=>c.source==='rightArm')).toHaveLength(3);
+  expect(f.deck.filter(c=>c.source==='head')).toHaveLength(n>5?2:3);
+  const unique = new Set(f.deck.map(c=>c.uid));
+  expect(unique.size).toBe(20);
+  removeCardsOfSource(f,'head');
+  expect(f.deck.filter(c=>c.source==='head')).toHaveLength(0);
+  expect(f.deck.filter(c=>c.sourceModelId==='program')).toHaveLength(n);
+});
