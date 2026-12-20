@@ -1,4 +1,5 @@
 import type { Ritual, Keepsakes } from './ritual';
+import { decide, type Agency, type Answer } from './agency';
 import type { Nucleo } from '../shared';
 
 export type Side = 'left' | 'right' | 'center';
@@ -21,11 +22,13 @@ export type Moment =
 export type Experience =
   | { kind: 'reply'; direction: Side; note: number }
   | Ritual
+  | { kind: 'agency'; id: string; answer: Answer }
   | { kind: 'touch' }
   | { kind: 'loss' }
   | { kind: 'miss' }
   | { kind: 'catch'; side: Side; streak: number; tricks?: number };
 export interface Life {
+  agency?: Agency;
   history?: import('./ritual').History;
   keepsakes?: Keepsakes;
   affection: number;
@@ -69,6 +72,17 @@ export function experience(n: Nucleo, e: Experience, now: number): Nucleo {
   const l = { ...(n.life ?? initialLife) };
   function remember(kind: Moment) {
     if (!l.memories.some((m) => m.kind === kind)) l.memories = [{ kind, at: now }, ...l.memories];
+  }
+  if (e.kind === 'agency') {
+    const decision = decide(n, e.id, e.answer, now);
+    if (!decision) return n;
+    l.agency = decision.agency;
+    if (decision.activity === 'rest' && e.answer === 'accept') {
+      l.sadUntil = 0;
+      remember('nap');
+      l.keepsakes = { ...l.keepsakes, recent: { kind: 'nap', at: now } };
+    }
+    return { ...n, life: l };
   }
   if (e.kind === 'reply') {
     if (now < l.spaceUntil || !n.medal) return n;
@@ -131,6 +145,7 @@ function rememberRitual(
     const {history,...story} = e.battle;
     if (history) k.battles = history;
     k.battle = story;
+    l.agency = { ...l.agency, battleCount: (l.agency?.battleCount ?? 0) + 1 };
     if (e.battle.won || e.battle.draw) l.sadUntil = 0;
   } else if (e.kind === 'tune') {
     if (e.notes.length !== 4 || !e.notes.every((v) => [0, 1, 2].includes(v))) return n;
