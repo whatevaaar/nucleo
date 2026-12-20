@@ -117,7 +117,14 @@ async function test(seed, lose) {
   await shot(lose ? 'derrota' : 'premios');
   const outcome = lose ? 'Derrota' : 'Victoria';
   assert.equal(await p.locator('.reward-btn').count(), lose ? 0 : 3);
-  if (!lose) await claim(p, click);
+  if (!lose) {
+    assert.equal(await p.locator('.reward-btn .scene-art').count(),3);
+    const skip = await p.locator('.skip-reward').boundingBox();
+    assert.ok(skip.height >= 44 && skip.width >= 44);
+    assert.ok(await p.locator('.reward-btn').evaluateAll(nodes =>
+      nodes.every(node => node.scrollWidth <= node.clientWidth + 1)));
+    await claim(p, click);
+  }
   await click('Al taller');
   await p.locator('.home').waitFor();
   await p.locator('main[data-saving="false"]').waitFor();

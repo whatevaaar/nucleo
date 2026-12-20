@@ -19,7 +19,7 @@ it('cambiar Hoja por Martillo elimina la cadena de esquiva y suma dos Aplastar',
   expect(old.combos.join()).toContain('Corte');
   expect(next.combos.join()).not.toContain('Corte');
   expect(next.heat).toBe(old.heat + 50);
-  expect(tradeoffs(old,next)).toEqual(['Pierdes 1 reacción','2 más de coste 2 o superior','Más calor en las cartas']);
+  expect(tradeoffs(old,next)).toEqual(['Pierdes 1 reacción','+2 cartas de coste ≥2','+50 calor en el mazo']);
   expect(tradeoffs(old,old)).toEqual([]);
   expect(change(3, 4)).toBe('3→4');
   expect(change(3, 3)).toBe('3');

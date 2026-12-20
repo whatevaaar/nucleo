@@ -583,11 +583,6 @@
   max-height: 55dvh;
   overflow: auto;
 }
-.console .reward-btn {
-  container-type: inline-size;
-  display: block;
-  max-width: 190px;
-}
 .barrio .console dialog.quit {
   position: fixed;
   inset: 0;
@@ -1693,31 +1688,6 @@
 .console .drawn:has(:nth-child(6)) .socket { touch-action: pan-x; }
 .plans .tactic { color: #80f5dc; font-size: .9em; max-width: 25%; }
 
-
-/* La misma superficie para cada opción, incluso cuando no caben tres cartas en fila. */
-@media (max-width: 600px), (max-height: 559px) {
-  .console .arena-result:has(.reward-pick) { max-height: 68dvh; }
-  .console .reward-cards { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .barrio .console .reward-btn {
-    display: grid;
-    grid-template-columns: 64px 1fr;
-    align-items: center;
-    gap: 2px 10px;
-    width: 100%;
-    max-width: none;
-    padding: 6px;
-    font: 13px/1.25 var(--display);
-    text-align: left;
-    background: var(--night);
-  }
-  .console .reward-btn .cart { display: contents; }
-  .console .reward-btn .art { grid-area: 1/1/4/2; height: 64px; }
-  .console .reward-btn .charge { font-size: 14px; }
-  .console .reward-btn .title { font-size: 15px; }
-  .console .reward-btn .readout { display: none; }
-  .console .reward-btn .origin { font-size: 12px; }
-  .console .reward-btn > span:last-child { grid-column: 2; }
-}
 
 /* La lectura empieza por el núcleo, las piezas en riesgo y el plan rival. */
 .console .cells, .console .cells > i { display: inline-flex; align-items: center; gap: 3px; }

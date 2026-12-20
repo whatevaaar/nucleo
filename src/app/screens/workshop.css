@@ -164,3 +164,20 @@
   50% { opacity:1; transform:translate(-20px,-13px) rotate(-15deg); }
   to { opacity:0; transform:translate(-32px,15px) rotate(-38deg); }
 }
+
+.barrio .taller-card .slot-opt { container-type: inline-size; }
+.barrio .taller-card .slot-opt-name { font-size:clamp(11px,8.2cqi,14px); }
+@media(max-width:740px) {
+  .taller-card .comparison { margin-bottom:6px; gap:4px; font-size:12px; }
+  .taller-card .comparison > div { padding:5px; }
+  .taller-card .trade { font-size:13px; margin-bottom:6px; padding:5px; }
+  .barrio .taller-card .slot-opt { padding:5px; column-gap:4px; grid-template-columns:30px minmax(0,1fr); }
+  .barrio .taller-card .slot-opt .px-part { width:100%; }
+  .barrio .taller-card .slot-opt-name { grid-column:1/-1; grid-row:1; }
+  .barrio .taller-card .slot-opt .px-part { grid-row:2; }
+}
+@media(max-width:350px) {
+  .taller-card .bench-head { flex-wrap:nowrap; margin-bottom:5px; }
+  .taller-card .bench-head h2 { font-size:14px; }
+  .barrio .bench-head .deck-open { font-size:12px; max-width:52%; overflow-wrap:anywhere; }
+}
