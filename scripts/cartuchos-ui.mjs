@@ -30,7 +30,7 @@ async function checkInspection(page, fits, width, height) {
   await core.dispatchEvent('pointerup', {pointerType:'touch'});
   await fits('.lens');
   await fits('.lens footer');
-  assert.match(await page.locator('.lens b').innerText(), /Cabeza/);
+  assert.match(await page.locator('.reader-details').innerText(), /Cabeza/);
   if ([320,390,844,1366].includes(width)) {
     const png = await page.screenshot({path:'scripts/shots/lectura-'+width+'.png'});
     if (width === 320) await compareScene(page, 'lectura320', png);

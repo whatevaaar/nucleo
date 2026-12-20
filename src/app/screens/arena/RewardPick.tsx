@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { activeDeck, count, library, type programs } from '../../../duelo/programs';
 import type { SaveState } from '../../../shared';
-import { ActionArt } from '../../Cartridge';
+import { ActionArt, Cartridge } from '../../Cartridge';
 import { CardButton, programFit } from '../../ProgramInfo';
 import { playerLoadout } from '../../gameState';
 import { mountedEquipment } from '../../../duelo/setup';
@@ -35,9 +35,7 @@ export function RewardPick({choices,save,onClaim}:{
       </div>
       <button type="button" className="btn skip-reward" onClick={() => onClaim('skip')}>Omitir carta</button>
       {selected && <dialog ref={dialog} className="claim-reader" aria-labelledby="reward-name" onClose={()=>select(undefined)}>
-        <ActionArt id={selected.id}/>
-        <strong id="reward-name">{selected.name} · {selected.cost} ϟ</strong>
-        <p>{selected.text}</p>
+        <div id="reward-name" className="reader-face"><Cartridge id={selected.id} expanded /></div>
         <p className="fit">{programFit(selected.id,activeDeck(book).cards,mountedEquipment(playerLoadout(save),activeDeck(book).cards.length))}</p>
         <small>{selected.family} · Tienes {owned(selected.id)} · Máximo 2 en mazo</small>
         <button className="btn btn--primary" onClick={()=>{dialog.current?.close();onClaim(selected.id);}}>Reclamar carta</button>
