@@ -99,25 +99,19 @@ function log(state: DuelState, ev: Omit<DuelEvent, 'round'>): void {
 // ---------------------------------------------------------------------------
 
 /** Roba hasta `n` cartas al `fighter`, reciclando el descarte si hace falta. */
-function drawTo(fighter: Fighter, target: number, rngState: number): number {
-  let state = rngState;
+function drawTo(duel: DuelState, fighter: Fighter, target: number): void {
   while (fighter.hand.length < target) {
     if (fighter.deck.length === 0) {
       if (fighter.discard.length === 0) break; // nada que robar
-      const sh = shuffle(fighter.discard, state);
+      const sh = shuffle(fighter.discard, duel.rngState);
       fighter.deck = sh.items;
       fighter.discard = [];
-      state = sh.state;
+      duel.rngState = sh.state;
+      log(duel, {type:'shuffle',side:fighter.side});
     }
     const card = fighter.deck.pop();
     if (card) fighter.hand.push(card);
   }
-  return state;
-}
-
-/** Roba exactamente `n` (Analizar/Ventilar); devuelve el nuevo rngState. */
-function drawN(fighter: Fighter, n: number, rngState: number): number {
-  return drawTo(fighter, fighter.hand.length + n, rngState);
 }
 
 // ---------------------------------------------------------------------------
@@ -188,14 +182,12 @@ function expireAndRecharge(fighter: Fighter): void {
 
 function beginRound(state: DuelState): void {
   state.round += 1;
-  let rng = state.rngState;
 
   expireAndRecharge(state.a);
-  rng = drawTo(state.a, HAND_SIZE, rng);
+  drawTo(state, state.a, HAND_SIZE);
   expireAndRecharge(state.b);
   const tactic = prepareTactic(state);
-  rng = drawTo(state.b, HAND_SIZE + tactic.extraDraw, rng);
-  state.rngState = rng;
+  drawTo(state, state.b, HAND_SIZE + tactic.extraDraw);
 
   log(state, { type: 'round_start', side: 'a' });
   if (tactic.text) log(state, { type: 'tactic', side: 'b', source: tactic.source, text: tactic.text });
@@ -348,7 +340,7 @@ function resolveDamageCard(
   // Marca: el próximo impacto directo reduce cobertura y consume la marca.
   const bypassCoverage = targetPiece.marked;
   if (bypassCoverage && hasPassive(attacker,'mantis-hunt')) {
-    state.rngState = drawN(attacker,1,state.rngState);
+    drawTo(state, attacker, attacker.hand.length + 1);
     log(state,{type:'draw',side:attacker.side,text:'Ojos compuestos · Robo por marca'});
   }
   if (targetPiece.marked) {
@@ -438,7 +430,7 @@ function resolveNonDamageCard(
 
   // Robo y descarte (mueven cartas de zona; el robo puede reciclar el descarte).
   if (out.draw > 0) {
-    state.rngState = drawN(attacker, out.draw, state.rngState);
+    drawTo(state, attacker, attacker.hand.length + out.draw);
     log(state, { type: 'draw', side: attacker.side, text: `Roba ${out.draw}.` });
   }
   if (out.discard > 0) autoDiscard(attacker, out.discard);
@@ -520,18 +512,20 @@ function checkOverheat(state: DuelState, fighter: Fighter): void {
 // Entradas interactivas
 // ---------------------------------------------------------------------------
 
+function validPlay(state: DuelState, input: Extract<DuelInput,{kind:'play'|'overclock'}>) {
+  const {uid,side,kind,target} = input;
+  if (side !== 'a' || !canPlayCard(state,uid,kind === 'overclock').ok) return false;
+  const card = findPlayable(state.a,uid)!;
+  return !cardDef(card.cardId).needsTarget || (target && legalTargets(state,uid).includes(target));
+}
+
 /**
  * Transición PURA: clona el estado, aplica la entrada y devuelve el nuevo estado.
  * Entradas ilegales devuelven el mismo estado sin cambios (la UI valida antes).
  */
 export function applyInput(state: DuelState, input: DuelInput): DuelState {
   if (state.phase === 'finished') return state;
-  if (input.kind === 'play' || input.kind === 'overclock') {
-    const card = findPlayable(state.a, input.uid);
-    if (!card || input.side !== 'a') return state;
-    if (cardDef(card.cardId).needsTarget &&
-        (!input.target || !legalTargets(state, input.uid).includes(input.target))) return state;
-  }
+  if ((input.kind === 'play' || input.kind === 'overclock') && !validPlay(state,input)) return state;
   const ns = clone(state);
   switch (input.kind) {
     case 'signal':
@@ -560,18 +554,10 @@ export function applyInput(state: DuelState, input: DuelInput): DuelState {
 
 /** El jugador (lado A) juega una carta durante playerAction. */
 function playCard(state: DuelState, uid: string, target: Slot | undefined, free: boolean): void {
-  if (state.phase !== 'playerAction') return;
   const a = state.a;
-  if (a.overheatedThisRound) return; // apagado: no puede actuar
-  const inst = findPlayable(a, uid);
-  if (!inst) return;
+  const inst = findPlayable(a, uid)!;
   const def = cardDef(inst.cardId);
-  if (def.tags.includes('reaction')) return; // las reacciones no se juegan aquí
-
   const cost = free ? 0 : effectiveCost(a, inst.cardId);
-  if (!free && cost > a.energy) return;
-
-  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return;
   // Pago y consumo de zona.
   if (!free) a.energy -= cost;
   if (inst.cardId === 'replegarse' && cost === 0) a.freeRetreatUsed = true;
@@ -651,7 +637,10 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
       break;
     case 'grua': {
       const last = a.discard.pop();
-      if (last) a.hand.push(last);
+      if (last) {
+        a.hand.push(last);
+        log(state,{type:'recover',side:'a',recoveredUid:last.uid});
+      }
       break;
     }
     case 'compactar': {
@@ -720,15 +709,8 @@ function resolveSideEffects(attacker: Fighter, defender: Fighter, def: CardDef):
 
 /** Overclock (§4.3): a 80–99, 1 vez por duelo, ejecuta una carta coste ≤2 gratis +15 calor. */
 function overclock(state: DuelState, uid: string, target: Slot | undefined): void {
-  if (state.phase !== 'playerAction') return;
   const a = state.a;
-  if (a.overclockUsed || a.heat < 80 || a.heat > 99 || a.overheatedThisRound) return;
-  const inst = findPlayable(a, uid);
-  if (!inst) return;
-  const def = cardDef(inst.cardId);
-  if (def.tags.includes('reaction') || def.cost > OVERCLOCK_MAX_COST) return;
-
-  if (def.id === 'sobrecarga' && a.sobrecargaUsedThisRound) return;
+  const def = cardDef(findPlayable(a, uid)!.cardId);
   a.overclockUsed = true;
   log(state, {
     type: 'overclock',
@@ -1055,7 +1037,11 @@ export function finalHp(state: DuelState): Record<Side, Record<Slot, number>> {
 }
 
 /** ¿Puede el jugador jugar esta carta ahora? (para deshabilitar con razón en la UI). */
-export function canPlayCard(state: DuelState, uid: string): { ok: boolean; reason?: string } {
+export function overclockReady({a,phase}: DuelState) {
+  return phase === 'playerAction' && !a.overheatedThisRound && !a.overclockUsed && a.heat >= 80 && a.heat < 100;
+}
+
+export function canPlayCard(state: DuelState, uid: string, boost = false): { ok: boolean; reason?: string; energyShort?: boolean } {
   if (state.phase !== 'playerAction') return { ok: false, reason: 'No es tu fase de acción' };
   const a = state.a;
   if (a.overheatedThisRound) return { ok: false, reason: 'Apagado por calor' };
@@ -1067,8 +1053,10 @@ export function canPlayCard(state: DuelState, uid: string): { ok: boolean; reaso
     return { ok: false, reason: 'Sobrecarga ya usada esta ronda' };
   if (def.id === 'despiece' && !legalTargets(state, uid).length)
     return { ok: false, reason: 'Sin brazos' };
+  if (boost) return overclockReady(state) && def.cost <= OVERCLOCK_MAX_COST
+    ? {ok:true} : {ok:false,reason:'Overclock no disponible'};
   const cost = effectiveCost(a, inst.cardId);
-  if (cost > a.energy) return { ok: false, reason: `Falta energía (${cost})` };
+  if (cost > a.energy) return { ok: false, energyShort:true, reason: `Falta energía (${cost})` };
   return { ok: true };
 }
 

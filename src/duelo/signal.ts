@@ -54,6 +54,8 @@ export function signalChoices(s: DuelState): CardInstance[] {
 export function callSignal(s: DuelState, uid: string) {
   const card = signalChoices(s).find((c) => c.uid === uid);
   if (!s.signal || !card) return false;
+  if (s.a.discard.some(c => c.uid === uid))
+    s.log.push({type:'recover',side:'a',round:s.round,recoveredUid:uid});
   s.a.deck = s.a.deck.filter((c) => c.uid !== uid);
   s.a.discard = s.a.discard.filter((c) => c.uid !== uid);
   s.a.hand.push(card);

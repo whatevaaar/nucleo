@@ -71,7 +71,8 @@ export function CardMotion({cue,previous,fast}:{
       const from = previous.get(uid);
       if(order >= 0) {
         const delay = cue.dealDelay*1000 + order*55;
-        back([{...frame(deck,start,.6,-20),opacity:1},
+        const origin = cue.recovered.includes(uid) ? grave : deck;
+        back([{...frame(origin,start,.6,-20),opacity:1},
           {...frame(dest,start,1.5,0),opacity:1,offset:.85},
           {...frame(dest,start,.1),opacity:0}],245,delay);
         play(art,[{opacity:0,transform:'scaleX(.08)'},{opacity:1,transform:'scaleX(1)'}],125,delay+205);

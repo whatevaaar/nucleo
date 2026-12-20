@@ -103,7 +103,7 @@ export function Hand({
                       off
                         ? d.reaction
                           ? undefined
-                          : check.reason?.startsWith('Falta energía')
+                          : check.energyShort
                             ? 'Sin energía'
                             : check.reason
                         : free
@@ -201,8 +201,7 @@ export function KeepBar({
 export function availability(duel:DuelState, c:CardInstance) {
   const d = cardDef(c.cardId);
   const check = canPlayCard(duel,c.uid);
-  const free = duel.a.heat >= 80 && duel.a.heat < 100 && !duel.a.overclockUsed &&
-    d.cost <= 2 && check.reason?.startsWith('Falta energía');
+  const free = !check.ok && canPlayCard(duel,c.uid,true).ok;
   return {d,check,free,off:!check.ok && !free};
 }
 

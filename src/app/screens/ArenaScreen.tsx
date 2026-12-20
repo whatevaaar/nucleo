@@ -16,6 +16,7 @@ import { guardSource, GUARD_REDUCTION } from '../../duelo/guard';
 import {
   applyInput,
   canPlayCard,
+  overclockReady as canBoost,
   cardDef,
   currentThreat,
   effectiveCost,
@@ -129,7 +130,7 @@ export function ArenaScreen() {
     if (previewInput) dispatch(previewInput);
   };
 
-  const overclockReady = myTurn && !duel.a.overclockUsed && duel.a.heat >= 80 && duel.a.heat <= 99;
+  const overclockReady = canBoost(duel);
 
   const choose = (uid: string, target: Slot | null = null) => {
     setBoost(false);
@@ -140,7 +141,7 @@ export function ArenaScreen() {
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
   const predictions = damageByTarget(duel, selectedCard, boost);
-  const damage: Partial<Record<Slot, number>> = magnified && canPlayCard(duel, magnified.uid).ok
+  const damage: Partial<Record<Slot, number>> = magnified && !availability(duel,magnified).off
     ? damageByTarget(duel, magnified, magnified.uid === selectedUid && boost) : {};
   const alert =
     duel.a.overheatedThisRound ||
@@ -358,7 +359,7 @@ export function ArenaScreen() {
                     Pasar turno ▸
                   </button>
                 )}
-                {!reaction && overclockReady && cardDef(selectedCard.cardId).cost <= 2 && (
+                {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && (
                   <button
                     className="boost"
                     disabled={!canPlayCard(duel, selectedCard.uid).ok}
@@ -520,7 +521,8 @@ export function ArenaScreen() {
           aim={(uid,node) => {
             const side = node?.closest<HTMLElement>('[data-side]')?.dataset.side;
             const slot = node?.closest<HTMLElement>('.part,.spot')?.dataset.slot as Slot | undefined;
-            if (!side || !canPlayCard(duel,uid).ok) return;
+            const card = playableHand(duel.a).find(c => c.uid === uid);
+            if (!side || !card || availability(duel,card).off) return;
             dragged.current = uid;
             if (slot) drop(side,slot);
             else if (side === 'enemy') choose(uid);
