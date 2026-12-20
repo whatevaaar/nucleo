@@ -1,3 +1,4 @@
+import './care.css';
 import { Goal } from '../Plans';
 import { Prop } from '../Props';
 import { Radio, Repair, Scrapbook } from '../Bench';
@@ -84,8 +85,13 @@ export function CareScreen() {
       smile(false);
     }
   }
+  const priority = broken.length ? 'repair' : prize || (duel && duel.phase !== 'finished') ? 'arena'
+    : !skill.level || asking ? 'bond' : 'ready';
+  const invitation = friend && (n.playerName
+    ? n.playerName+'… '+friend.smile+' '+friend.hello
+    : friend.face+' '+friend.invite);
   return (
-    <section className="home">
+    <section className="home" data-activity={panel} data-priority={priority}>
       <div className={'scene ' + n.temperament} inert={!!panel}>
         <div className="badge">
           <strong>{n.name}</strong>{' '}
@@ -93,6 +99,9 @@ export function CareScreen() {
             <PixelArt kind="icon" id="heart" /> {n.bond}
           </span>
         </div>
+        {panel==='play' && <div className="talk" aria-live="polite">
+          {asking ? friend.call : message || invitation || n.name}
+        </div>}
         <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
         <button
           className="musicBox"
@@ -112,18 +121,14 @@ export function CareScreen() {
           <PixelArt kind="icon" id="album" />
           Recuerdos
         </button>
-        <button className="hot terminal" onClick={() => open('league')}>
+        <button className="hot terminal" aria-label={priority==='arena' ? (prize ? 'Arena · Premio' : 'Arena · Continuar') : undefined} onClick={() => open('league')}>
           <PixelArt kind="icon" id="terminal" />
-          Arena
+          {priority==='arena' ? (prize ? 'Premio' : 'Continuar') : 'Arena'}
         </button>
         <button className="hot meet" onClick={startPlaying}>
           <PixelArt kind="icon" id="meet" />
           Jugar
-          {(!skill.level || asking) && (
-            <span className="learn-dot" aria-hidden="true">
-              !
-            </span>
-          )}
+
         </button>
         {broken.length > 0 && (
           <button className="warning" onClick={() => open('repair')}>
@@ -182,7 +187,7 @@ export function CareScreen() {
               }}
             >
               <h2>{friend.smile}</h2>
-              <p>{friend.call}</p>
+
               <label>
                 «Tú… ¿cómo quieres que te llame?»
                 <input
@@ -198,14 +203,6 @@ export function CareScreen() {
           )}
           {panel === 'play' && !asking && (
             <>
-              {friend && (
-                <p>
-                  {n.playerName
-                    ? n.playerName + '… ' + friend.smile + ' ' + friend.hello
-                    : friend.face + '　' + friend.invite}
-                </p>
-              )}
-              <button onClick={ball}>Jugar a la pelota</button>
               <h2>Imita a {n.name}</h2>
               <div className="lesson">
                 <strong>
@@ -232,7 +229,8 @@ export function CareScreen() {
                   {v}
                 </button>
               ))}
-              <p role="status">{message || 'Memoriza la secuencia. Se oculta al primer toque.'}</p>
+              <p className="rhythm-guide">{progress ? 'Repite el resto de memoria.' : 'Memoriza los símbolos antes de tocar.'}</p>
+              <button className="ball-link" onClick={ball}>Jugar a la pelota</button>
               <div className="practice">
                 <strong>Señal · {styles[skill.focus]}</strong>
                 <p>

@@ -35,6 +35,15 @@ try {
     await p.locator('input').fill('Tuerca');
     await click(/^Es /);
     await p.locator('.meet').click();
+    await p.locator('.talk').waitFor();
+    for (const [w,h] of width===360 ? [[320,568],[844,390],[360,800]] : [[1280,820]]) {
+      await p.setViewportSize({width:w,height:h});
+      const robot=await p.locator('.pet .riko').boundingBox();
+      const controls=await p.locator('.tray').boundingBox();
+      assert.ok(robot.width>85 && robot.y>=0 && robot.y+robot.height<=h+1);
+      assert.ok(robot.y+robot.height<=controls.y+1 || robot.x+robot.width<=controls.x+1);
+      await p.screenshot({path:'scripts/shots/juego-'+w+'.png'});
+    }
     for (let i = 1; i <= 3; i++) {
       const pattern = await p.locator('.notes span').allTextContents();
       assert.equal(pattern.length, i + 2);
