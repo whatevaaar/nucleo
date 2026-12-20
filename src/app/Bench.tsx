@@ -102,6 +102,9 @@ export function Scrapbook({ n }: { n: Nucleo }) {
   const arm = history?.sacrifice;
   return (
     <>
+      {!!n.life?.agency?.timeline?.length && <div className="agency-memories"><h3>Conversaciones</h3>
+        {n.life.agency.timeline.slice(0, 4).map(d => <p key={d.id}>{n.name}: «{d.line}»</p>)}
+      </div>}
       {n.medal && k?.tune && <blockquote>{echo[n.medal]}</blockquote>}
       {favorite && history && <p>★ {PIECE_BY_ID[favorite]?.name} · Su favorita en el taller. La usó en {history.uses[favorite]} duelos.</p>}
       {close && <p>{close.hp === 1 ? 'Quedaba un punto' : 'Quedaban ' + close.hp + ' puntos'} de cabeza cuando vencimos a {close.rival}. {n.name} todavía guarda el tornillo que se soltó aquella tarde.</p>}
