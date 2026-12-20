@@ -278,6 +278,8 @@ async function tournament() {
   await click('Volver a la liga');
   for (const [index, name] of ['Remache', 'Yunque', 'Remache'].entries()) {
     await p.locator('.league-board h2').filter({ hasText: name }).waitFor();
+    assert.equal(await p.locator('.rival-voice span').innerText(),index===1?'Bruno':'Lía');
+    assert.match(await p.locator('.rival-clue strong').innerText(),[/Lanzador/,/Doble martillo/,/Respuesta a tu/][index]);
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
     await checkTypography(p);
     await p.screenshot({ path: directory + '/liga-' + index + '.png' });
@@ -315,6 +317,7 @@ async function tournament() {
   await click('Salir');
   await click('Abandonar');
   await p.getByText(/Retirada/).waitFor();
+  assert.match(await p.locator('.rival-dialogue').innerText(),/guardé el lugar/);
   assert.equal(await p.locator('.league-record span').first().textContent(), '0/3 victorias · 1 derrota');
   await click('Volver al banco');
   await p.locator('.cup-shelf .league-cup').waitFor();
