@@ -1,3 +1,4 @@
+import { signatureStatus } from '../../../duelo/signatures';
 import { activeTactic } from '../../../duelo/tactics';
 import { ActionArt } from '../../Cartridge';
 import type { Slot } from '../../../shared';
@@ -56,6 +57,7 @@ export function AimLine() {
 
 export function FighterPanel({
   fighter: f,
+  rival,
   side,
   targetable,
   onTarget,
@@ -67,6 +69,7 @@ export function FighterPanel({
   drop,
 }: {
   fighter: Fighter;
+  rival: Fighter;
   side: string;
   targetable: Slot[];
   onTarget: (s: Slot) => void;
@@ -78,6 +81,7 @@ export function FighterPanel({
   drop: (side: string, s: Slot) => void;
 }) {
   const heat = after?.heat ?? f.heat;
+  const signatures = signatureStatus(f,rival);
   return (
     <div className={'console-panel ' + side}>
       <div className="identity">
@@ -126,6 +130,12 @@ export function FighterPanel({
           80–99 → Overclock gratis, +15 calor. {f.fuse && 'Fusible listo.'}
         </div>
       </details>
+      {signatures.length > 0 && <details className="hardware-signature">
+        <summary>{signatures.map(s=>s.name+(s.status==='ready'?' ✓':s.status==='offline'?' ×':'')).join(' · ')}</summary>
+        {signatures.map(s=><div key={s.id} data-ready={s.status==='ready'}>
+          <strong>{s.name}</strong> · {s.status==='offline'?'Sin conexión':s.goal}
+        </div>)}
+      </details>}
       {DUEL_SLOTS.map((k) => {
         const p = f.pieces[k],
           next = after?.pieces[k],

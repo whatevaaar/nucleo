@@ -29,6 +29,12 @@ export function Effects({cue}: {cue:Sequence}) {
     </div>)}
     {cue.played && actionKind(cue.played.cardId) === 'cool' &&
       <div className="cool-fx" data-side="a"><i/><i/><i/><i/></div>}
+    {(['a','b'] as const).map(side=>{
+      const activations = cue.passives.filter(e=>e.side===side);
+      return activations.length > 0 && <div className="signature-fx" data-side={side} key={side}>
+        {activations.map((e,i)=><b key={i}>{e.text}</b>)}
+      </div>;
+    })}
     {cue.shutdowns.map(e => <div className="shutdown-fx" data-side={e.side} key={e.side}
       style={offset(Math.max(0,cue.hits.length-1))}><i/><i/><i/><b>FUSIÓN</b></div>)}
     {cue.played?.cardId && <span className="motion launch"><ActionArt id={cue.played.cardId}/></span>}

@@ -169,3 +169,15 @@
   .cool-fx i { animation:cool-pixels calc(.5s * var(--speed)) steps(6) both; }
 }
 @keyframes cool-pixels { 15%{opacity:1} 70%{opacity:.85;translate:var(--drift) -35px} 100%{opacity:0;translate:var(--drift) -48px} }
+
+.signature-fx { position:absolute; left:25%; top:5px; width:max-content; max-width:48%; translate:-50% 0; }
+.signature-fx[data-side=b] { left:75%; }
+.signature-fx b { display:block; padding:3px 5px; background:#202348dd; border:1px solid #77f4d5;
+  color:#bbffed; font:12px/1.2 var(--display); text-align:center; }
+@media(prefers-reduced-motion:no-preference) {
+  .signature-fx { animation:label-pulse calc(1.5s * var(--speed)) both; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .combat-fx:has(.signature-fx) { display:block; }
+  .combat-fx:has(.signature-fx) > :not(.signature-fx) { display:none; }
+}

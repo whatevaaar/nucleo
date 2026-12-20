@@ -101,7 +101,7 @@ function summarize(before: DuelState, after: DuelState) {
       lines.unshift('Cancela ' + cardDef(step.cardId).name);
   }
   for (const event of events)
-    if (event.type === 'guard' && event.text) lines.push(event.text);
+    if ((event.type === 'guard' || event.type === 'passive') && event.text) lines.push(event.text);
   if (after.b.heat !== before.b.heat)
     lines.push('Calor rival ' + before.b.heat + ' → ' + after.b.heat);
   if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');
