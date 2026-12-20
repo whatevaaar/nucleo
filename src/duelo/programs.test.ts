@@ -20,10 +20,12 @@ function play(s: ReturnType<typeof duel>, uid: string) {
     target: uid === 'despiece' ? 'leftArm' : 'head',
   });
 }
-it('100 cartas en colección y solo cinco programas válidos', () => {
+it('100 cartas en colección y de cinco a ocho programas válidos', () => {
   const l = library();
   l.collection = Array.from({ length: 100 }, (_, i) => programs[i % 30].id);
   expect(validDeck(l, starters[1])).toBe(true);
+  expect(validDeck(l,{name:'Táctico',cards:programs.slice(0,8).map(c=>c.id)})).toBe(true);
+  expect(validDeck(l,{name:'Demasiados',cards:programs.slice(0,9).map(c=>c.id)})).toBe(false);
   expect(validDeck(l, { name: 'x', cards: Array(5).fill('bunker') })).toBe(false);
   expect(validDeck(l, { name: 'x', cards: [] })).toBe(false);
   expect(

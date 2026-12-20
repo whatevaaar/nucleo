@@ -39,13 +39,13 @@ const compare = !!process.env.FRAMES || counter;
 for(const [kit,models] of Object.entries(process.env.FRAMES ? kits : {Base: STARTER_PLAYER}))
 for (const build of compare ? starters : builds) {
   // Variante experimental sin alterar el catálogo ni las partidas guardadas.
-  const trial = compare && process.env.EIGHT === '1';
+  const trial = Number(process.env.RATIO ?? (compare && process.env.EIGHT === '1' ? 8 : 5));
   const kitModels = structuredClone(models);
-  if (trial) {
-    for (const slot of ['head','torso','legs'] as const) kitModels[slot].cards.pop();
+  if (trial === 10) {
+    for (const slot of ['head','torso','leftArm','rightArm','legs'] as const) kitModels[slot].cards.pop();
   }
-  const cards = trial
-    ? programs.filter(p => p.family === build.name).slice(0,8).map(p => p.id)
+  const cards = trial !== 5
+    ? programs.filter(p => p.family === build.name).slice(0,trial).map(p => p.id)
     : build.cards;
   const played = new Map<string, number>();
   const results = [];
