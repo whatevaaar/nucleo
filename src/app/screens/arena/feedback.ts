@@ -1,11 +1,14 @@
 import type { DuelState, DuelEvent } from '../../../duelo';
 
 export function actionKind(id = '') {
+  if (['rafaga','metralla'].includes(id)) return 'burst';
+  if (['pulso-em','interferencia','arco','frecuencia','sobrecarga'].includes(id)) return 'em';
+  if (['enfriar','ventilar','disipador','liquida'].includes(id)) return 'cool';
   if (['corte','emboscar','despiece'].includes(id)) return 'slash';
   if (['aplastar','sujetar','embestir','ariete','piston'].includes(id)) return 'hammer';
-  if (['incinerar','combustion','ignicion'].includes(id)) return 'fire';
+  if (['incinerar','combustion','ignicion','inyeccion','latido'].includes(id)) return 'fire';
   if (['esquivar','replegarse'].includes(id)) return 'evade';
-  if (['guardia','blindaje-reactivo','desviar','placa','bunker','vigia','fortin','trinchera'].includes(id)) return 'block';
+  if (['guardia','blindaje-reactivo','desviar','placa','bunker','vigia','fortin','trinchera','muro'].includes(id)) return 'block';
   return 'shot';
 }
 
@@ -27,6 +30,7 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
   const dealDelay = mixDelay + (shuffle ? .38 : 0);
   return {
     hits, breaks, played, shuffle, recovered,
+    shutdowns: events.filter(e => e.type === 'overheat_shutdown'),
     breakBeats: breaks.map(e=>Math.max(0,events.slice(0,events.indexOf(e)).filter(x=>x.type==='hit').length-1)),
     draw: drawn.length,
     discarded: buried.length,
@@ -38,5 +42,22 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
 export function pose(hit: DuelEvent | undefined, played?: DuelEvent) {
   const kind = actionKind(played?.cardId);
   if (hit) return actionKind(hit.cardId);
-  return played && (kind === 'block' || kind === 'evade') ? kind : '';
+  return played && (['block','evade','em','cool'].includes(kind)) ? kind : '';
+}
+
+
+// Event indices, not just the last hit, synchronize each side's animation.
+export function fighterBeat(cue: ReturnType<typeof feedback> | undefined, side: 'a' | 'b') {
+  const attack = cue?.hits.findIndex(hit => hit.side === side) ?? -1;
+  const impact = cue?.hits.findIndex(hit => hit.side !== side) ?? -1;
+  const broken = cue?.breaks.findIndex(event => event.side === side) ?? -1;
+  const hit = attack >= 0 ? cue?.hits[attack] : undefined;
+  return {
+    pose: pose(hit, side === 'a' ? cue?.played : undefined),
+    arm: hit?.source,
+    attack: Math.max(0, attack),
+    impact,
+    broken: broken >= 0 ? cue?.breakBeats[broken] ?? 0 : -1,
+    shutdown: cue?.shutdowns.some(e=>e.side===side) ?? false,
+  };
 }

@@ -120,3 +120,52 @@
 @keyframes stumble { 18%{transform:translateX(-10%) rotate(-9deg);filter:brightness(2)} 58%{transform:translateY(5%) rotate(5deg)} }
 @keyframes shed { 0%{opacity:1} 35%{opacity:1;transform:translate(-28%,-15%) rotate(-28deg)} 100%{opacity:0;transform:translate(-58%,110%) rotate(-107deg)} }
 @keyframes vent { 20%{opacity:.8} 100%{translate:12px -44px;opacity:0} }
+
+/* Choreography shares the hit beat with the effects and sound score. */
+.strike.em .trail { height: 7px; background: #aaffff; box-shadow: -8px -6px #b99aff, -16px 6px #65ebd8; clip-path: polygon(0 40%,20% 40%,35% 0,50% 80%,67% 30%,80% 60%,100% 0,100% 70%,80% 100%,67% 70%,50% 100%,35% 50%,20% 90%,0 90%); }
+.strike.burst .trail { width: 6%; height: 4px; }
+.strike.burst .second { margin-top: 8px; }
+.strike.burst .third { margin-top: -8px; }
+.shutdown-fx { position:absolute; left:25%; top:45%; color:#ffce70; }
+.shutdown-fx[data-side=b] { left:75%; }
+.shutdown-fx b { position:absolute; opacity:0; transform:translateX(-50%); font:700 20px var(--display); background:#85263b; padding:4px; }
+.shutdown-fx i { width:8px; height:8px; background:#ffd36a; --dx:25px; }
+.shutdown-fx i:nth-child(2) { --dx:-32px; }
+.shutdown-fx i:nth-child(3) { --dx:48px; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .strike.burst .second { animation-delay:calc((.095s + var(--beat) * .23s) * var(--speed)); }
+  .strike.burst .third { animation-delay:calc((.15s + var(--beat) * .23s) * var(--speed)); }
+  .strike.em .trail { animation-name:surge; }
+  .console .fighter[data-pose=burst] .riko { animation-name:gun-recoil; --arm-motion:kickback; }
+  .console .fighter[data-pose=em] .riko { animation-name:charge-em; --arm-motion:kickback; }
+  .console .fighter[data-pose=cool] .riko { animation-name:cool-down; }
+  .console .fighter.swing:not([data-broken=true]) .riko,
+  .console .fighter[data-arm=leftArm] [data-slot=leftArm],
+  .console .fighter[data-arm=rightArm] [data-slot=rightArm] {
+    animation-delay:calc(var(--attack-beat, 0) * .23s * var(--speed));
+  }
+  .console .fighter.recoil .riko { animation-delay:calc((.24s + var(--impact-beat, 0) * .23s) * var(--speed)); }
+  .console .fighter[data-broken=true] .riko,
+  .console .fighter .riko [data-detach=true] {
+    animation-delay:calc((.26s + var(--break-beat, 0) * .23s) * var(--speed));
+  }
+  .shutdown-fx i { animation-delay:calc((.26s + var(--beat) * .23s) * var(--speed)); }
+  .shutdown-fx b { animation:label-pulse calc(.9s * var(--speed)) calc((.3s + var(--beat) * .23s) * var(--speed)); }
+  .fighter[data-outcome=win] { animation:win-bounce calc(.6s * var(--speed)) calc(var(--ending) * var(--speed)) steps(8); }
+  .fighter[data-outcome=loss] { animation:lose-power calc(.6s * var(--speed)) calc(var(--ending) * var(--speed)) steps(8) forwards; }
+}
+@keyframes surge { 15%{opacity:0;left:28%} 30%{opacity:1;left:50%} 52%{opacity:1;left:72%;scale:1 1.6} 60%,100%{opacity:0} }
+@keyframes charge-em { 18%{filter:drop-shadow(0 0 3px #ae95ff);transform:translateX(-3%)} 43%{filter:brightness(1.5) drop-shadow(0 0 6px #aaffff)} }
+@keyframes cool-down { 35%,65%{filter:drop-shadow(0 0 5px #9bfff1);transform:scaleY(.98)} }
+@keyframes win-bounce { 28%{translate:0 -9%} 50%{translate:0 0;scale:1 .94} 76%{translate:0 -5%} }
+@keyframes lose-power { 30%{filter:brightness(.7);translate:0 3%} 100%{filter:saturate(.5) brightness(.82);translate:0 1%} }
+.cool-fx { position:absolute; left:25%; top:63%; width:0; }
+.cool-fx i { width:6px; height:6px; background:#baffef; box-shadow:0 -3px #effff6; --drift:-20px; }
+.cool-fx i:nth-child(2) { --drift:24px; left:15px; }
+.cool-fx i:nth-child(3) { --drift:-37px; left:-17px; }
+.cool-fx i:nth-child(4) { --drift:40px; top:8px; }
+@media (prefers-reduced-motion:no-preference) {
+  .cool-fx i { animation:cool-pixels calc(.5s * var(--speed)) steps(6) both; }
+}
+@keyframes cool-pixels { 15%{opacity:1} 70%{opacity:.85;translate:var(--drift) -35px} 100%{opacity:0;translate:var(--drift) -48px} }
