@@ -7,17 +7,7 @@ import { useGameActions, useGameStore } from '../GameStore';
 import { DEFAULT_LOADOUT } from '../gameState';
 import { Riko } from '../Riko';
 import './league.css';
-
-function message(run: League, name: string) {
-  switch (run.wins) {
-    case 0: return '«La final se pelea en la azotea de la antena. Guárdanos un lugar».';
-    case 1: return '«Lía me pidió las grabaciones de tu pelea. A ver qué hace ' + name + ' contra dos martillos».';
-    case 2: return run.adaptation === 'arms'
-      ? '«Me dejaste sin brazo en el tianguis. Ahora Remache también dispara con la cabeza».'
-      : '«En el tianguis me rompiste el visor. A ver si puedes con el nuevo. Le soldé una Fortaleza debajo».';
-    case 3: return 'Lía pone la copa en el suelo. Remache empuja un asa hacia ' + name + ' y los dos la levantan.';
-  }
-}
+import { leagueStory } from '../leagueStory';
 
 function rematchTip(run: League) {
   if (run.wins === 0) return 'El misil busca tu brazo más débil. El Martillo hidráulico tiene 42 de vida y la Hoja solo 30.';
@@ -37,7 +27,7 @@ export function LeagueScreen() {
   const final = run.wins === 3;
   const prize = save.arena?.winner === 'a' && !save.reward;
   const broken = !!save.damage?.length;
-  const pilot = run.wins === 1 ? 'Bruno' : 'Lía';
+  const story = leagueStory(run, n.name);
   const { head, torso, leftArm, rightArm, legs } = rival.models;
   const parts = { head: head.id, torso: torso.id, leftArm: leftArm.id, rightArm: rightArm.id, legs: legs.id };
   const last = run.setback === 'quit' ? 'Retirada' : 'Derrota';
@@ -64,15 +54,21 @@ export function LeagueScreen() {
         <Riko name={rival.name} parts={parts} seed={0} enemy rivalId={rival.id} happy={final} />
       </div>
       <div className="league-copy">
-        <h2>{final ? (run.losses ? '¡Campeones!' : '¡Campeones invictos!') : pilot + ' · ' + rival.name}</h2>
-        <p>{run.setback === 'loss' ? rematchTip(run) : message(run, n.name)}</p>
+        <h2>{final ? (run.losses ? '¡Campeones!' : '¡Campeones invictos!') : story.speaker + ' · ' + rival.name}</h2>
+        {final ? <p>{story.line}</p> : <div className="rival-dialogue">
+          <div className="rival-voice"><span>{story.speaker}</span><small>{story.stakes}</small></div>
+          <blockquote>«{story.line}»</blockquote>
+        </div>}
+        {!final && story.clue && <div className="rival-clue">
+          <strong>{story.clue.title}</strong><p>{story.clue.detail}</p>
+        </div>}
         {run.setback && <p className="league-note">
           {run.setback === 'draw' ? 'Empate. Repite el duelo sin penalización.' : last + '. Conservas tu lugar en la liga.'}
         </p>}
         {final ? (
           <p className="league-note">Cambios de armado · {run.changes}<br />Copas sin derrotas · {run.unbeaten}</p>
         ) : (
-          <p className="league-note">{rival.teaches} Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
+          <p className="league-note">{run.setback === 'loss' ? rematchTip(run) : rival.teaches} Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
         )}
         {!final && <Goal save={save} rival={rival.id}/>}
         <div className="league-record">
