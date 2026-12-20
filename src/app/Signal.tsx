@@ -54,7 +54,7 @@ export function Signal({
                   {def.name} · {cost} de energía
                 </strong>
                 <small>
-                  {remembered === def.name && '★ Nuestra última señal · '}
+                  {signal.favorite===def.id ? '★ Favorita de '+duel.a.name+' · ' : remembered === def.name && '★ Nuestra última señal · '}
                   {c.source === 'leftArm' ? 'Izq. · ' : c.source === 'rightArm' ? 'Der. · ' : ''}
                   {duel.a.deck.includes(c) ? 'Del mazo' : 'Del descarte'}
                   {cost > duel.a.energy ? ' · Energía insuficiente ahora' : ''}

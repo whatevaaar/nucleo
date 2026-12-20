@@ -9,12 +9,12 @@ export const lessons = [
   'También puedes recuperarla del descarte.',
   'También puedes pedir una reacción.',
 ];
-export function signalFor(n: Nucleo) {
+export function signalFor(n: Nucleo): {focus: AttackType; level:number; favorite?:string} {
   const focus =
     n.practice ??
     disciplines.reduce((best, k) => (n.affinities[k] > n.affinities[best] ? k : best));
   const level = n.bond >= 34 ? 3 : n.bond >= 26 ? 2 : n.bond >= 18 ? 1 : 0;
-  return { focus, level };
+  return { focus, level, favorite: n.life?.keepsakes?.battles?.favoriteCard };
 }
 export function matchesSignal(id: string, focus: AttackType, level: number) {
   const def = cardDef(id);
@@ -38,10 +38,11 @@ export function signalChoices(s: DuelState): CardInstance[] {
   return pool
     .filter((c) => {
       const key = c.source + ':' + c.cardId;
+      const accessible = c.source === 'core'
+        ? c.sourceModelId === 'program' && c.cardId === skill.favorite
+        : !s.a.pieces[c.source].broken && !s.a.pieces[c.source].disabledTtl;
       if (
-        c.source === 'core' ||
-        s.a.pieces[c.source].broken ||
-        s.a.pieces[c.source].disabledTtl ||
+        !accessible ||
         seen.has(key) ||
         !matchesSignal(c.cardId, skill.focus, skill.level)
       )
@@ -49,7 +50,7 @@ export function signalChoices(s: DuelState): CardInstance[] {
       seen.add(key);
       return true;
     })
-    .sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+    .sort((a,b)=>Number(b.cardId===skill.favorite)-Number(a.cardId===skill.favorite) || a.uid.localeCompare(b.uid));
 }
 export function callSignal(s: DuelState, uid: string) {
   const card = signalChoices(s).find((c) => c.uid === uid);
