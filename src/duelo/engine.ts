@@ -1,4 +1,5 @@
 import { activeTactic, breachCoraza, prepareTactic, roundTactic } from './tactics';
+import { RETALES } from './programs';
 import { callSignal } from './signal';
 import { guardSource, GUARD_REDUCTION } from './guard';
 // duelo/engine.ts — Máquina de estados del duelo por CARTAS (NUCLEO_PLAN §4.2).
@@ -528,6 +529,12 @@ export function applyInput(state: DuelState, input: DuelInput): DuelState {
   if ((input.kind === 'play' || input.kind === 'overclock') && !validPlay(state,input)) return state;
   const ns = clone(state);
   switch (input.kind) {
+    case 'reserve': {
+      const plan = planReaction(state,input.uid);
+      if (!plan) return state;
+      react(plan.window,input.uid);
+      return plan.window;
+    }
     case 'signal':
       if (!callSignal(ns, input.uid)) return state;
       break;
@@ -633,7 +640,7 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
       effect.damage = 7 + Math.min(9, exile.length);
       break;
     case 'retales':
-      head.shield += 6 + 7 * broken;
+      head.shield += RETALES.base + RETALES.perBroken * broken;
       break;
     case 'grua': {
       const last = a.discard.pop();
@@ -724,6 +731,21 @@ function overclock(state: DuelState, uid: string, target: Slot | undefined): voi
     addHeat(a, OVERCLOCK_HEAT_ADD);
     checkOverheat(state, a);
     checkDefeat(state);
+  }
+}
+
+// Compute the same first compatible window for preview and execution.
+// Only a confirmed reservation lets earlier threats through.
+export function planReaction(state:DuelState, uid:string) {
+  if (state.phase !== 'playerAction') return;
+  const window = clone(state);
+  passAction(window,'a');
+  while (window.phase === 'reactionWindow') {
+    if (legalReactions(window).some(c=>c.uid === uid)) {
+      const threat = currentThreat(window);
+      if (threat) return {window, threat};
+    }
+    passReaction(window);
   }
 }
 

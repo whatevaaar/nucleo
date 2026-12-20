@@ -8,7 +8,7 @@ import { feedback, pose } from './arena/feedback';
 import { Effects, type Sequence } from './arena/Effects';
 import { inLeague, venues } from '../../duelo/league';
 import type { Slot } from '../../shared';
-import { reactionHint } from '../ReactionHint';
+import { reactionPlan } from '../ReactionHint';
 import { ActionArt, expression } from '../Cartridge';
 import { catalog } from '../../duelo/programs';
 import { useRef, useMemo, useState } from 'react';
@@ -63,7 +63,7 @@ export function ArenaScreen() {
 
   const reaction = !!selectedCard && !!cardDef(selectedCard.cardId).reaction;
   const advice = useMemo(
-    () => (duel && selectedCard && reaction ? reactionHint(duel, selectedCard) : null),
+    () => (duel && selectedCard && reaction ? reactionPlan(duel, selectedCard) : null),
     [duel, selectedCard, reaction],
   );
   const needsTarget = selectedCard ? !!cardDef(selectedCard.cardId).needsTarget : false;
@@ -341,7 +341,7 @@ export function ArenaScreen() {
                   {needsTarget && !selectedTarget && (
                     <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.</b>
                   )}
-                  {advice && <div className="reaction-advice">{advice}</div>}
+                  {advice && <div className="reaction-advice">{typeof advice === 'string' ? advice : advice.text}</div>}
                   {preview && (
                     <div className="preview-list">
                       {preview.fusion && <strong role="alert">Fusión · Sin reacciones</strong>}
@@ -352,12 +352,18 @@ export function ArenaScreen() {
               </div>
               <div className="decision">
                 <button onClick={() => choose(selectedCard.uid)}>Cancelar</button>
-                {reaction && (
+                {reaction && selectedCard && typeof advice === 'object' && advice && (
+                  <button type="button" className="reserve-response"
+                    onClick={() => dispatch({kind:'reserve',side:'a',uid:selectedCard.uid})}>
+                    Pasar y usar {cardDef(selectedCard.cardId).name}
+                  </button>
+                )}
+                {reaction && typeof advice !== 'string' && (
                   <button
                     className="pass-response"
                     onClick={() => dispatch({ kind: 'pass', side: 'a' })}
                   >
-                    Pasar turno ▸
+                    Decidir al pasar
                   </button>
                 )}
                 {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && (

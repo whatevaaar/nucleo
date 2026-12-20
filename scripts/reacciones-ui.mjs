@@ -73,7 +73,14 @@ try {
       await p.locator('.reaction-advice').textContent(),
       seed === 5 ? /Misil/ : /Ráfaga/,
     );
-    await click('Pasar turno');
+    await p.screenshot({path:'scripts/shots/reaccion-'+width+'.png'});
+    if (width === 390) {
+      await click('Pasar y usar Esquivar');
+      await p.locator('.keep-bar').waitFor();
+      await p.close();
+      continue;
+    }
+    await click('Decidir al pasar');
     const option = p.locator('.btn--react');
     assert.equal(await option.count(), 1);
     assert.match(await option.textContent(), seed === 5 ? /Blindaje/ : /Esquivar/);

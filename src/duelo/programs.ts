@@ -6,6 +6,7 @@ type Family = (typeof families)[number];
 export type Deck = { name: string; cards: string[]; loadout?: Record<Slot,string> };
 export type Library = { collection: string[]; decks: Deck[]; active: string };
 export const LIMIT = 5;
+export const RETALES = {base:10, perBroken:7};
 function program(
   id: string,
   name: string,
@@ -128,7 +129,7 @@ const sets: Record<Family, CardDef[]> = {
     program('iman', 'Imán', 1, '7 daño +1 por carta exiliada (máx. +9).', { damage: 7 }),
     program('vertedero', 'Vertedero', 2, '20 daño +6 por pieza propia rota.', { damage: 20 }),
     program('escoria', 'Escoria', 0, '5 daño. +10 calor.', { damage: 5, selfHeat: 10 }, true),
-    program('retales', 'Retales', 1, '10 escudo a la cabeza +7 por pieza propia rota.', {}),
+    program('retales', 'Retales', 1, `${RETALES.base} escudo a la cabeza +${RETALES.perBroken} por pieza propia rota.`, {}),
     program('grua', 'Grúa', 0, 'Recupera la última carta del cementerio.', {}, true),
     program(
       'compactar',

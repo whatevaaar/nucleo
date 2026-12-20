@@ -1,3 +1,4 @@
+import { reactionPlan } from '../../ReactionHint';
 import { ActionArt, Cartridge } from '../../Cartridge';
 import { catalog } from '../../../duelo/programs';
 import { useLayoutEffect, useRef } from 'react';
@@ -221,6 +222,7 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
   const index = cards.findIndex(c => c.uid === card.uid);
   const step = (dir:number) => onBrowse(cards[(index+dir+cards.length)%cards.length]);
   const {d,off,check,free} = availability(duel,card);
+  const plan = d.reaction ? reactionPlan(duel,card) : null;
   return (
     <dialog ref={dialog} className="lens" aria-labelledby="reader-name"
       onCancel={e=>{e.preventDefault();onClose();}}
@@ -247,12 +249,13 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
           <small>{effectiveCost(duel.a,d.id)} ϟ · {card.sourceModelId === 'program' ? 'Programa' : origin(card.source)}</small>
           {d.text}
           {children}
+          {plan && <small>{typeof plan === 'string' ? plan : plan.text}</small>}
           {off && !d.reaction && <small>{check.reason}</small>}
           {free && <small>Overclock disponible</small>}
         </div>
         <footer>
           <button aria-label="Carta anterior" onClick={()=>step(-1)}>◀</button>
-          <button className="btn--primary" disabled={off && !d.reaction} onClick={onChoose}>Elegir</button>
+          <button className="btn--primary" disabled={plan ? typeof plan === 'string' : off} onClick={onChoose}>{plan ? 'Preparar' : 'Elegir'}</button>
           <button aria-label="Carta siguiente" onClick={()=>step(1)}>▶</button>
         </footer>
       </article>
