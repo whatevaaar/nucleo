@@ -253,7 +253,7 @@ export function ArenaScreen() {
           ))}
         </div>
         <IntentionBanner duel={forecast ?? duel} threat={threat} critical={critical} defense={defense?.name} />
-        <div className={alert ? 'ring danger' : 'ring'}>
+        <div data-venue={league ? duel.b.botId : undefined} className={alert ? 'ring danger' : 'ring'}>
           {guard && (
             <span className="guard-tip">
               Golpea {SLOT_LABEL[guard]} para abrir la guardia · Cabeza −{GUARD_REDUCTION} al primer

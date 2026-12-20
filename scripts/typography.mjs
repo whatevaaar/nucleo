@@ -13,6 +13,10 @@ export async function checkTypography(page) {
         .filter((n) => n.nodeType === Node.TEXT_NODE)
         .map((n) => n.textContent).join('').trim();
       if (!text && !el.matches('input, textarea, select, button')) continue;
+      if (el.matches(".league-board button, .league-board li, .league-board h2") &&
+          (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) {
+        errors.push([el.tagName, text, "texto recortado"]);
+      }
       const font = getComputedStyle(el).fontFamily.split(',')[0];
       if (font !== 'Nucleo') errors.push([el.tagName, el.className, text, font]);
       for (const c of text) if (!/\s/.test(c)) sample.add(c);

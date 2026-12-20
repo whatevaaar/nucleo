@@ -60,7 +60,7 @@
 }
 .league-roof .riko { width: 35%; max-width: 142px; height: auto }
 .league-roof .riko:last-child { transform: scaleX(-1) }
-.league-roof strong { align-self: center; font: 24px var(--display); text-shadow: 2px 2px var(--night) }
+.league-roof strong { align-self: center; font: 20px var(--display); background: var(--night); color: var(--gold); padding: 4px 6px; border: 2px solid var(--line) }
 .league-cup { width: 18%; margin-bottom: 4% }
 .league-copy { padding: 14px }
 .league-copy h2, .league-score { color: var(--gold) }
@@ -98,3 +98,25 @@
 .blueprints > div { display:flex; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #425369; }
 .blueprints .px-part { flex:none; width:36px; height:36px; }
 .blueprints b { color:#fff1c5; }
+
+.league-board li b { display:flex; align-items:center; gap:6px }
+.league-board li b::before, .league-board li b::after {
+  content:''; flex:1; height:3px; background:var(--line);
+}
+.league-board li:first-child b::before, .league-board li:last-child b::after { visibility:hidden }
+.league-board li[data-cleared=true] b::before, .league-board li[data-cleared=true] b::after,
+.league-board li[aria-current] b::before { background:var(--ice) }
+.league-board li[aria-current] b { color:var(--gold) }
+[data-venue="liga-remache"] { --place:url(/tianguis.svg) }
+[data-venue="liga-yunque"] { --place:url(/viaducto.svg) }
+[data-venue="liga-final"] { --place:url(/azoteas.svg) }
+.league-board .league-roof[data-venue], .console .match .ring[data-venue] {
+  background-image:var(--place),url(/techo.png);
+  background-size:100% 100%;
+}
+.league-roof .league-cup { align-self:center; margin:0; filter:drop-shadow(0 3px #392439) }
+.scene .cup-shelf {
+  position:absolute; right:5%; top:18%; width:12%; max-width:64px; pointer-events:none;
+  background:#26203c; border:3px solid #514068; box-shadow:0 4px #15142c;
+}
+.cup-shelf .league-cup { display:block; width:88%; margin:auto; border-bottom:3px solid #c67545 }

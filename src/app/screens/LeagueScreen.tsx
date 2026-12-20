@@ -1,3 +1,4 @@
+import { Cup } from './Cup';
 import { Goal } from '../Plans';
 import { opening, opponent, venues, type League } from '../../duelo/league';
 import { supportName } from '../../duelo/guard';
@@ -9,7 +10,7 @@ import './league.css';
 
 function message(run: League, name: string) {
   switch (run.wins) {
-    case 0: return '«¿Ves esa antena en la azotea? Ahí se pelea la final. Guárdanos un lugar».';
+    case 0: return '«La final se pelea en la azotea de la antena. Guárdanos un lugar».';
     case 1: return '«Lía me pidió las grabaciones de tu pelea. A ver qué hace ' + name + ' contra dos martillos».';
     case 2: return run.adaptation === 'arms'
       ? '«Me dejaste sin brazo en el tianguis. Ahora Remache también dispara con la cabeza».'
@@ -24,18 +25,6 @@ function rematchTip(run: League) {
   return run.adaptation === 'arms'
     ? 'Usa Ventilar antes de pasar o cambia a Fortaleza para jugar con menos calor.'
     : 'Daña el brazo izquierdo con Pulso básico. En rondas pares usa un arma para abrir la guardia.';
-}
-
-function Cup() {
-  return (
-    <svg viewBox="0 0 24 22" className="league-cup" shapeRendering="crispEdges" role="img" aria-label="Copa del barrio">
-      <path fill="#7e322c" d="M1 3h22v6h-2v2h-5v3h-2v3h4v4H6v-4h4v-3H8v-3H3V9H1z"/>
-      <path fill="#ffb642" d="M1 2h22v6h-2v2h-5v2h-2v2h-1v3h4v2H7v-2h4v-3H9v-2H7v-2H3V8H1z"/>
-      <path fill="#392439" d="M3 4h3v4H3zm15 0h3v4h-3z"/>
-      <path fill="#fff2a4" d="M5 1h14v2H5zm3 3h2v5H8zm1 13h5v1H9z"/>
-      <path fill="#c25536" d="M13 4h2v2h2v2h-2v2h-2V8h-2V6h2z"/>
-    </svg>
-  );
 }
 
 export function LeagueScreen() {
@@ -64,12 +53,12 @@ export function LeagueScreen() {
       <header><h1>Liga del Barrio</h1><b>★ {run.titles}</b></header>
       <ol>
         {venues.map((place, i) => (
-          <li key={place} aria-current={i === run.wins ? 'step' : undefined}>
+          <li key={place} data-cleared={i < run.wins} aria-current={i === run.wins ? 'step' : undefined}>
             <b>{i < run.wins ? '✓' : '0' + (i + 1)}</b>{place}
           </li>
         ))}
       </ol>
-      <div className="league-roof">
+      <div className="league-roof" data-venue={rival.id}>
         <Riko name={n.name} parts={save.loadout ?? DEFAULT_LOADOUT} seed={n.seed} happy={final} />
         {final ? <Cup /> : <strong>VS</strong>}
         <Riko name={rival.name} parts={parts} seed={0} enemy rivalId={rival.id} happy={final} />

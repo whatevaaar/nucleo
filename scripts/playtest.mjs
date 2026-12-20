@@ -263,6 +263,10 @@ async function tournament() {
     await p.screenshot({ path: directory + '/liga-' + index + '.png' });
     await click(/Pelear/);
     await p.locator('.match').waitFor();
+    const venue = ['tianguis', 'viaducto', 'azoteas'][index];
+    const backdrop = await p.locator('.ring').evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.ok(backdrop.includes(venue), backdrop);
+    await p.screenshot({path:directory+'/combate-'+index+'.png'});
     await playDuel(p, click, false);
     assert.equal(await p.locator('.reward-btn').count(), 3);
     await click('Omitir carta');
@@ -278,7 +282,8 @@ async function tournament() {
   }
   await p.getByText('¡Campeones invictos!').waitFor();
   await checkTypography(p);
-  await p.screenshot({ path: directory + '/copa.png' });
+  const cup = await p.screenshot({ path: directory + '/copa.png' });
+  await compareScene(p, 'copa360', cup, 80, 144);
   await click(/armar/i);
   await p.locator('.blueprints summary').click();
   const plans = await p.locator('.blueprints').innerText();
@@ -292,6 +297,8 @@ async function tournament() {
   await p.getByText(/Retirada/).waitFor();
   assert.equal(await p.locator('.league-record span').first().textContent(), '0/3 victorias · 1 derrota');
   await click('Volver al banco');
+  await p.locator('.cup-shelf .league-cup').waitFor();
+  await p.screenshot({path:directory+'/campeon.png'});
   await click('Recuerdos');
   assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
   assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');
