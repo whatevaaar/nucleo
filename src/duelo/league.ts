@@ -28,18 +28,18 @@ const reinforced = FANTASMA_GRIS.models.head;
 export function opponent(league: League): RivalDef {
   if (league.wins === 0) return {
     ...CHATARRA_NOVATA, id: ids[0], name: 'Remache',
-    teaches: 'El misil busca tus brazos. Rompe su lanzador derecho o guarda energía para reaccionar.',
+    teaches: 'El misil busca tus armas; al desarmarte apunta a la cabeza.',
   };
   if (league.wins === 1) return {
     ...PUNO_DE_HIERRO, id: ids[1], name: 'Yunque',
     models: { ...PUNO_DE_HIERRO.models, head: pieceModel('Escarabajo-head') },
     pattern: { ...PUNO_DE_HIERRO.pattern, focus: 'head' },
-    teaches: 'Doble martillo · En rondas pares roba una carta extra y gana 1 energía. Rompe un brazo para frenarlo.',
+    teaches: 'Yunque alterna guardia y martillazos. En rondas pares carga el doble martillo contra tu blindaje.',
   };
   if (league.adaptation === 'arms') return {
     ...FANTASMA_GRIS, id: ids[2], name: 'Remache',
     models: { ...FANTASMA_GRIS.models, legs: pieceModel('piernas-aracnidas') },
-    teaches: 'Rastro térmico · Si empiezas con 30 o más de calor tras enfriarte, gana 1 energía y una carta. Rompe sus piernas.',
+    teaches: 'Rastro térmico · Con 30 o más de calor, Remache carga una carta y energía extra y apunta al reactor.',
   };
   return {
     ...PUNO_DE_HIERRO, id: ids[2], name: 'Remache',

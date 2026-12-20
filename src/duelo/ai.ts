@@ -8,7 +8,7 @@
 import type { Slot } from '../shared';
 import type { AiPattern, CardInstance, Fighter, Intention, IntentionStep } from './types';
 import { cardDef } from './cards';
-import { computeDirectDamage } from './resolve';
+import { computeDirectDamage, dealDamage } from './resolve';
 
 export type { AiPattern };
 
@@ -36,6 +36,25 @@ function chooseTarget(defender: Fighter, focus: AiPattern['focus']): Slot {
   if (focus === 'mixed' && arms.length && defender.pieces[arms[0]].hp <= 24) return arms[0];
   // Por defecto, o si no hay brazos: apunta a la cabeza (condición de derrota).
   return 'head';
+}
+
+/** League policies read the current board, never the player's hidden hand. */
+function leagueTarget(attacker:Fighter, defender:Fighter, pattern:AiPattern, round:number):Slot {
+  const arms=vulnerableArms(defender), p=defender.pieces;
+  if(attacker.botId==='liga-remache') {
+    // Dismantle one weapon, then exploit the exposed pilot.
+    return arms.length===2 && p.head.hp>15 ? arms[0] : 'head';
+  }
+  if(attacker.botId==='liga-yunque') {
+    // Hammer goes through the torso while it is shielding a healthy head.
+    return round%2===0 && !p.torso.broken && p.head.hp>22 ? 'torso' : 'head';
+  }
+  if(attacker.botId==='liga-final' && pattern.id==='fantasma') {
+    if(defender.heat>=30 && !p.torso.broken && p.head.hp>18) return 'torso';
+    if(round%2===1 && arms.length && p.head.hp>28) return arms[0];
+  }
+  if(attacker.botId==='liga-final' && pattern.id==='puno' && arms.length && p.head.shield>=12) return arms[0];
+  return chooseTarget(defender,pattern.focus);
 }
 
 /** ¿La carta es un ataque (inflige daño)? */
@@ -71,7 +90,7 @@ function orderedAttacks(hand: CardInstance[], pattern: AiPattern): CardInstance[
  * ataques que quepa en su energía. Publica source/target/predictedDamage por paso.
  * NO muta estado (computeDirectDamage recibe clones ligeros para la predicción).
  */
-export function decideIntention(attacker: Fighter, defender: Fighter, pattern: AiPattern): Intention {
+export function decideIntention(attacker: Fighter, defender: Fighter, pattern: AiPattern, round=1): Intention {
   const steps: IntentionStep[] = [];
   let energy = attacker.energy;
 
@@ -84,7 +103,9 @@ export function decideIntention(attacker: Fighter, defender: Fighter, pattern: A
   });
 
   const attacks = orderedAttacks(usableHand, pattern);
-  const target = chooseTarget(defender, pattern.focus);
+  const league=attacker.botId.startsWith('liga-');
+  const shadow=league ? structuredClone(defender) : defender;
+  let target = league ? leagueTarget(attacker,shadow,pattern,round) : chooseTarget(defender, pattern.focus);
   const setup = usableHand.find((c) => c.cardId === (pattern.id === 'puno' ? 'sujetar' : 'marcar'));
   const combo =
     setup &&
@@ -101,11 +122,13 @@ export function decideIntention(attacker: Fighter, defender: Fighter, pattern: A
     const def = cardDef(card.cardId);
     if (def.cost > energy) continue;
 
-    const targetPiece = defender.pieces[target];
+    if(league && shadow.pieces[target].broken) target=leagueTarget(attacker,shadow,pattern,round);
+    if(shadow.pieces[target].broken) break;
+    const targetPiece = shadow.pieces[target];
     // Predicción informativa (no muta: computeDirectDamage solo lee salvo bladeBonus).
     const { damage, extraSelfHeat } = computeDirectDamage(
       forecast,
-      defender,
+      shadow,
       def,
       card.source,
       combo && setup.cardId === 'marcar' && forecast.attacksThisRound === 0
@@ -120,6 +143,7 @@ export function decideIntention(attacker: Fighter, defender: Fighter, pattern: A
       resolved: false,
     });
     energy -= def.cost;
+    if(league) dealDamage(shadow,target,damage,!!def.effect?.ignoreArmor,!!targetPiece.marked);
     forecast.attacksThisRound++;
     if (card.source === 'leftArm' || card.source === 'rightArm') forecast.armAttacks[card.source]++;
     forecast.heat += extraSelfHeat + (def.effect?.selfHeat ?? 0);

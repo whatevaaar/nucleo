@@ -157,7 +157,7 @@ async function test(seed, lose) {
   await click('Arena');
   if (!lose) {
     await click('Mazos ·');
-    await p.getByText(/Colección.*16/i).first().waitFor({ state: 'attached' });
+    await p.getByText(/Colección.*31/i).first().waitFor({ state: 'attached' });
     await p.locator('.binder .deck-tools button').first().click();
   }
   await click('Chatarra');
@@ -263,7 +263,7 @@ async function act(p, click, lose) {
   }).first();
   if (lose || !(await card.isVisible())) return click('Pasar turno');
   await card.click();
-  const coraza = await p.locator(".tactic").filter({hasText:"Coraza"}).isVisible();
+  const coraza = await p.locator(".tactic-chip").filter({hasText:"Coraza"}).isVisible();
   const arm = p.locator(".enemy .target-btn[data-slot=leftArm]");
   const target = coraza && await arm.isVisible() ? arm : p.locator(".target-btn").first();
   if (await target.isVisible()) await target.click();

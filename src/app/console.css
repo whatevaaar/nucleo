@@ -1948,3 +1948,9 @@
 .console .socket[data-kept=true]::after { content:'↻'; position:absolute; inset:1px 1px auto auto; background:#15342d; color:#8de9b9; padding:2px; }
 .console .decision .play-card { white-space:nowrap; }
 .console .prepared-tokens { top:-27px; left:5px; }
+.console .intent-tokens { max-width:100%; flex-wrap:wrap; justify-content:flex-end; }
+.console .intent-tokens > .tactic-chip { display:block; align-self:start; border-color:var(--ice); color:var(--ice); }
+@media(min-width:901px) and (min-height:740px) {
+  .barrio.arena .console .match { flex:0 0 auto; }
+  .console .match .ring { flex:0 0 clamp(220px,42dvh,400px); }
+}
