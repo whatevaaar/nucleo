@@ -17,7 +17,7 @@ export const DUEL_SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightAr
  */
 export function removeCardsOfSource(fighter: Fighter, slot: Slot): void {
   const keep = (c: CardInstance) => c.source !== slot;
-  const lost = [...fighter.hand, ...fighter.deck, ...fighter.discard, ...fighter.reserved].filter(
+  const lost = [...fighter.hand, ...fighter.deck, ...fighter.discard, ...fighter.reserved, ...(fighter.prepared ?? [])].filter(
     (c) => !keep(c),
   );
   (fighter.exile ??= []).push(...lost);
@@ -25,6 +25,7 @@ export function removeCardsOfSource(fighter: Fighter, slot: Slot): void {
   fighter.deck = fighter.deck.filter(keep);
   fighter.discard = fighter.discard.filter(keep);
   fighter.reserved = fighter.reserved.filter(keep);
+  fighter.prepared = fighter.prepared?.filter(keep);
 }
 
 /** Crea el estado vivo de una pieza a partir de su modelo y HP actual. */

@@ -21,7 +21,7 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
   const next = after.a;
   const hand = new Set(old.hand.map(c => c.uid));
   const reserved = new Set(kept);
-  const closing = before.phase === 'endRound';
+  const closing = before.phase === 'endRound' || before.round !== after.round;
   const drawn = next.hand.filter(c => closing ? !reserved.has(c.uid) : !hand.has(c.uid));
   const shuffle = events.some(e => e.side === 'a' && e.type === 'shuffle');
   const recovered = events.flatMap(e => e.type === 'recover' && e.recoveredUid ? [e.recoveredUid] : []);

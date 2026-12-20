@@ -1942,3 +1942,9 @@
 @media (max-height:559px) and (min-width:560px) {
   .barrio .cart.cart-expanded { --face:min(260px,76vw,38dvh); }
 }
+.console .prepared-tokens { position:absolute; z-index:3; left:4px; top:1px; display:flex; gap:3px; pointer-events:none; }
+.console .prepared-tokens .scene-art { display:block; width:28px; aspect-ratio:1; border:2px solid #cd9cff; }
+.console .socket[data-kept=true] .cart { outline:2px solid #8de9b9; }
+.console .socket[data-kept=true]::after { content:'↻'; position:absolute; inset:1px 1px auto auto; background:#15342d; color:#8de9b9; padding:2px; }
+.console .decision .play-card { white-space:nowrap; }
+.console .prepared-tokens { top:-27px; left:5px; }

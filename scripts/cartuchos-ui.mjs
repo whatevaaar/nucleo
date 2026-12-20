@@ -249,9 +249,6 @@ try {
     assert.ok(await pulse.isDisabled());
     assert.match(await pulse.getAttribute('aria-label'), /Falta energía/);
     await click('Pasar turno');
-    while (await p.locator('.reaction-bar').count()) await click('Dejar pasar');
-    await fits('.keep-bar .btn--primary');
-    await click('Cerrar ronda');
     await fits('.arena-controls button');
     assert.ok(await pulse.isEnabled());
     assert.match(await energy.textContent(), /ϟ\s*3$/);
