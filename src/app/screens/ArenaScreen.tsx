@@ -35,7 +35,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, incomingDamage, defensiveOption } from './arena/preview';
+import { previewTurn, damageByTarget, damageSummary, incomingDamage, defensiveOption } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -142,8 +142,10 @@ export function ArenaScreen() {
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
   const predictions = damageByTarget(duel, selectedCard, boost);
-  const damage: Partial<Record<Slot, number>> = magnified && !availability(duel,magnified).off
-    ? damageByTarget(duel, magnified, magnified.uid === selectedUid && boost) : {};
+  const damage = magnified && !availability(duel,magnified).off
+    ? damageSummary(duel, magnified, magnified.uid === selectedUid && boost) : '';
+  const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0)>0 &&
+    (incoming[k] ?? 0) >= (forecast ?? duel).a.pieces[k].hp);
   const alert =
     duel.a.overheatedThisRound ||
     (forecast?.a.heat ?? duel.a.heat) >= 90 ||
@@ -250,7 +252,7 @@ export function ArenaScreen() {
             />
           ))}
         </div>
-        <IntentionBanner duel={forecast ?? duel} threat={threat} incoming={incoming} />
+        <IntentionBanner duel={forecast ?? duel} threat={threat} critical={critical} defense={defense?.name} />
         <div className={alert ? 'ring danger' : 'ring'}>
           {guard && (
             <span className="guard-tip">
@@ -283,6 +285,7 @@ export function ArenaScreen() {
               )}
               <Riko
                 name={f.name}
+                risk={i ? [] : critical}
                 targets={!!i !== selfTarget ? legal : undefined}
                 focusSlot={!!i !== selfTarget ? selectedTarget : null}
                 seed={i ? 0 : nucleo.seed}
@@ -323,10 +326,7 @@ export function ArenaScreen() {
                 if (magnified.uid !== selectedUid) choose(magnified.uid);
                 enlarge(null);
               }}>
-              {Object.keys(damage).length > 0 && (
-                <b>Daño previsto · {DUEL_SLOTS.filter(k => damage[k] != null)
-                  .map(k => SLOT_LABEL[k] + ' ' + damage[k]).join(' · ')}</b>
-              )}
+              {damage && <b>Daño previsto<br/><span>{damage}</span></b>}
             </Reader>
           )}
           {selectedCard ? (
@@ -391,7 +391,6 @@ export function ArenaScreen() {
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
-                : defense ? 'Evita la rotura · '+defense
                 : !hasMove ? 'Sin jugadas · Pasa para resolver el turno'
                 : 'Toca para elegir · Mantén para ver' + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
@@ -504,6 +503,7 @@ export function ArenaScreen() {
       {myTurn && (
         <Hand
           duel={duel}
+          recommended={defense?.uid}
           selectedUid={magnified ? null : selectedUid}
           onSelect={choose}
           aim={(uid,node) => {

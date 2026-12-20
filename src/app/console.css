@@ -1434,9 +1434,7 @@
   }
 }
 @media (max-height: 700px) and (max-width: 559px) {
-  .console .brief .scene-art {
-    display: none;
-  }
+  .console .brief .scene-art { width: 38px; }
 }
 /* La mano y la ficha comparten la columna derecha sin superponerse. */
 @media (max-height: 559px) and (min-width: 560px) {
@@ -1475,7 +1473,7 @@
     overflow: auto;
     gap: 9px;
   }
-  .console .brief :is(.scene-art, svg) {
+  .console .brief svg {
     display: block;
     width: min(10vw, 20dvh);
     height: min(10vw, 20dvh);
@@ -1800,3 +1798,12 @@
 
 .barrio .console .decision .reserve-response { background: #cdaaff; color:#16132d; }
 .barrio .console .decision:has(.reserve-response) .pass-response { background:var(--panel); color:var(--paper); }
+.console .riko [data-accent=risk] { filter:drop-shadow(0 0 1px #ff6379) drop-shadow(0 0 2px #ff6379); }
+.console .break-warning strong { color:#fff9ac; }
+.console .drawn .socket[data-recommended=true] .cart { outline:2px solid var(--ice); box-shadow:0 0 10px #66ebd56b; }
+.console .brief .read-card { min-width:44px; min-height:44px; display:grid; place-items:center; }
+.console .lens footer { position:sticky; bottom:0; background:var(--night); padding-block:3px; }
+@media (max-width: 560px), (max-height: 559px) {
+  .console .lens article { gap:6px; padding:9px; }
+  .console .lens b { font-size:14px; }
+}

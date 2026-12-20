@@ -161,7 +161,7 @@ try {
     await fits('.arena-controls button');
     assert.ok(await p.locator('.pass-quiet').isVisible());
     if (await p.locator('.player [data-critical=true]').count())
-      assert.match(await p.locator('.break-warning').innerText(),/Sin respuesta/);
+      assert.match(await p.locator('.break-warning').innerText(),/En riesgo/);
     await checkExit(p, click, fits, width, height);
     await checkInspection(p, fits, width, height);
     if (width === 1366) {
@@ -186,16 +186,20 @@ try {
       await p.waitForTimeout(400);
       assert.equal(await p.locator('.lens,.brief').count(),0);
     }
+    if(width===390) await p.screenshot({path:"scripts/shots/prevencion.png"});
     assert.ok(await p.locator('.enemy .hp[data-quiet=true]').count());
     assert.equal(await p.locator('.part[data-threat=true] .hp[data-quiet=true]').count(),0);
     await click('Pulso básico');
     assert.equal(await p.locator('.enemy .hp[data-quiet=true]').count(),0);
+    if(width===390) await p.screenshot({path:"scripts/shots/riesgo.png"});
     await fits('.ring .fighter');
     assert.ok(await p.locator('.aim .riko [data-accent=legal]').count());
     await click('Apuntar a Cabeza');
     assert.equal(await p.locator('.aim .riko [data-accent=focus]').getAttribute('data-slot'), 'head');
     assert.match(await p.locator('.preview-list').innerText(), /52→/);
     await fits('.decision .confirm');
+    await fits('.read-card .scene-art');
+    assert.ok((await p.locator('.read-card').boundingBox()).width>=40);
     if (width === 390) {
       const other = p.locator('.backups button').last();
       const session = await p.context().newCDPSession(p);

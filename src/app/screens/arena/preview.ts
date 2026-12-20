@@ -18,17 +18,38 @@ export function previewTurn(duel: DuelState, input: DuelInput) {
   return { ...summarize(duel, after), after };
 }
 
-export function damageByTarget(duel: DuelState, card: CardInstance | null, boost: boolean) {
-  const predictions: Partial<Record<Slot, number>> = {};
+function projectDamage(duel: DuelState, card: CardInstance | null, boost: boolean) {
+  const predictions: Partial<Record<Slot, {direct:number; total:number; spread:string}>> = {};
   if (!card) return predictions;
   const def = cardDef(card.cardId);
   if (!def.needsTarget || def.selfTarget || !def.effect?.damage) return predictions;
   const kind = boost || !canPlayCard(duel, card.uid).ok ? 'overclock' : 'play';
   for (const target of legalTargets(duel, card.uid)) {
     const next = applyInput(duel, { kind, uid: card.uid, side: 'a', target });
-    predictions[target] = duel.b.pieces[target].hp - next.b.pieces[target].hp;
+    const loss = (k:Slot) => duel.b.pieces[k].hp - next.b.pieces[k].hp;
+    const extra = DUEL_SLOTS.filter(k=>k!==target && loss(k)>0);
+    predictions[target] = {
+      direct:loss(target),
+      total:extra.reduce((sum,k)=>sum+loss(k),loss(target)),
+      spread:extra.map(k=>SLOT_LABEL[k]+' '+loss(k)).join(' + '),
+    };
   }
   return predictions;
+}
+
+export function damageByTarget(...args:Parameters<typeof projectDamage>) {
+  const projected = projectDamage(...args);
+  return Object.fromEntries(Object.entries(projected).map(([k,v])=>[k,v.direct]));
+}
+
+export function damageSummary(...args:Parameters<typeof projectDamage>) {
+  const projected = projectDamage(...args);
+  return DUEL_SLOTS.flatMap(k=>{
+    const v = projected[k];
+    if (!v) return [];
+    const extra = v.spread ? ' + '+v.spread+' = '+v.total : '';
+    return [SLOT_LABEL[k]+' '+v.direct+extra];
+  }).join(' · ');
 }
 
 export function incomingDamage(duel: DuelState) {
@@ -105,6 +126,6 @@ export function defensiveOption(duel:DuelState, incoming:Partial<Record<Slot,num
     const next = applyInput(duel,{kind:'play',side:'a',uid:card.uid,target});
     const loss = incomingDamage(next);
     if (DUEL_SLOTS.every(k=>duel.a.pieces[k].broken || next.a.pieces[k].hp>(loss[k] ?? 0)))
-      return d.name + (target ? ' → '+SLOT_LABEL[target] : '');
+      return {uid:card.uid, name:d.name};
   }
 }

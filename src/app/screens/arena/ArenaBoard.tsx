@@ -179,9 +179,11 @@ export function FighterPanel({
 export function IntentionBanner({
   duel,
   threat,
-  incoming,
+  critical,
+  defense,
 }: {
-  incoming: Partial<Record<Slot,number>>;
+  critical:Slot[];
+  defense?:string;
   duel: DuelState;
   threat: ReturnType<typeof currentThreat>;
 }) {
@@ -205,7 +207,6 @@ export function IntentionBanner({
       </div>
     );
   }
-  const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0) > 0 && (incoming[k] ?? 0) >= duel.a.pieces[k].hp);
   const bonus = activeTactic(duel);
   if (!intention || intention.steps.length === 0) {
     return <div className="intention-banner intention-banner--calm">{bonus?.text ?? 'El rival no prepara nada.'}</div>;
@@ -213,7 +214,8 @@ export function IntentionBanner({
   return (
     <>
     {critical.length > 0 && <div className="break-warning" role="status">
-      Sin respuesta pierdes · {critical.map(k => SLOT_LABEL[k]).join(' + ')}
+      En riesgo · {critical.map(k => SLOT_LABEL[k]+' '+duel.a.pieces[k].hp+'→0 HP').join(' + ')}
+      {defense && <strong> · Usa {defense}</strong>}
     </div>}
     <div className="plans" role="group" aria-label={"Plan de " + duel.b.name}>
       {bonus && <span className="tactic">{bonus.text}</span>}

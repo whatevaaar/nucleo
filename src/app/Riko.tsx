@@ -5,6 +5,7 @@ interface Props {
   parts: Record<Slot, string>;
   damage?: readonly Slot[];
   detach?: readonly (Slot | undefined)[];
+  risk?: readonly Slot[];
   targets?: readonly Slot[];
   focusSlot?: Slot | null;
   seed: number;
@@ -44,8 +45,8 @@ function rivalColors(id?: string) {
   return { y: '#9fbaff', o: '#6579d4', r: '#443885', t: '#ff643b' };
 }
 
-export function Riko({ parts, damage = [], detach = [], targets, focusSlot, seed, enemy, rivalId, happy, name }: Props) {
-  const accent = (slot: Slot) => focusSlot === slot ? 'focus' : targets?.includes(slot) && 'legal';
+export function Riko({ parts, damage = [], risk = [], detach = [], targets, focusSlot, seed, enemy, rivalId, happy, name }: Props) {
+  const accent = (slot: Slot) => focusSlot === slot ? 'focus' : targets?.includes(slot) ? 'legal' : risk.includes(slot) && 'risk';
   const look = chassis(seed);
   const shoulder = enemy ? art.shoulder : look.shoulder;
   const boot = enemy ? art.boot : look.boot;
