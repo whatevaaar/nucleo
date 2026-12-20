@@ -50,3 +50,13 @@
   .console .arena-result .screen-note { margin: 4px 0; }
   .barrio .console .skip-reward { margin-top:6px; }
 }
+.console dialog.claim-reader {
+  box-sizing:border-box; margin:auto; padding:14px; width:min(94vw,350px); max-height:94dvh;
+  color:var(--paper); background:var(--night); border:3px solid var(--gold); text-align:center;
+  font:16px/1.35 var(--display); overflow:auto;
+}
+.claim-reader::backdrop {background:#070620db}
+.claim-reader .scene-art {width:min(100%,27dvh);aspect-ratio:1;margin:0 auto 10px}
+.claim-reader strong {color:var(--gold);font-size:19px}
+.claim-reader .fit {color:var(--ice)}
+.barrio .console .claim-reader .btn {display:block;width:100%;min-height:44px;margin-top:8px}
