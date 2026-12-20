@@ -32,7 +32,7 @@ function move(state: GameState, input: DuelInput, index: number) {
 
 // Referencias capturadas antes de retirar el motor anterior en aa79bd5.
 describe.each([
-  ['chatarra-novata', 5, 22, 10],
+  ['chatarra-novata', 6, 6, 1],
   ['puno-de-hierro', 5, 34, 72],
   ['fantasma-gris', 4, 38, 19],
 ] as const)('%s', (rival, round, head, torso) => {

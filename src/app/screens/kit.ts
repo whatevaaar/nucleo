@@ -4,8 +4,8 @@ import { mountedEquipment } from '../../duelo/setup';
 import { matchesSignal, signalFor } from '../../duelo/signal';
 
 type Kit = Record<Slot, PieceModel>;
-export function profile(kit: Kit, programs: string[], skill: ReturnType<typeof signalFor>) {
-  const pieces = mountedEquipment(kit,programs.length);
+export function profile(kit: Kit, programs: string[], skill: ReturnType<typeof signalFor>,omit?:Partial<Record<Slot,number>>) {
+  const pieces = mountedEquipment(kit,programs.length,omit);
   const hardware = pieces.flatMap(p => p.cards);
   const deck = [...hardware, ...programs].map(cardDef);
   const curve = [0, 1, 2, 3].map(cost => deck.filter(c => c.cost === cost).length);

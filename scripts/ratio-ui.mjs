@@ -17,9 +17,10 @@ try {
     await p.getByText('8 daño +3 por cada 20 calor.',{exact:false}).first().waitFor();
     await p.screenshot({path:'scripts/shots/ratio/overclock-'+viewport.width+'.png'});
     await p.keyboard.press('Escape');
-    for(let i=0;i<3;i++) await p.locator('.program-grid .add:enabled').first().click();
-    await p.getByText('12 de equipo + 8 programas',{exact:true}).waitFor();
-    assert.equal(await p.locator('.take-out').count(),8);
+    for(let i=0;i<2;i++) await p.locator('.program-grid .add:enabled').first().click();
+    await p.getByText('10 de equipo + 12 programas',{exact:true}).waitFor();
+    assert.equal(await p.locator('.take-out').count(),12);
+    await p.locator('.hardware-choice select').first().selectOption({index:0});
     await p.locator('.deck-trade').scrollIntoViewIfNeeded();
     await p.screenshot({path:'scripts/shots/ratio/deck-'+viewport.width+'.png'});
     await click('Actualizar y usar');
@@ -40,13 +41,17 @@ try {
       const {a}=save.arena;
       return [...a.deck,...a.hand,...a.discard,...a.reserved];
     });
-    assert.equal(deck.length,20);
-    assert.equal(deck.filter(c=>c.sourceModelId==='program').length,8);
+    assert.equal(deck.length,22);
+    assert.equal(deck.filter(c=>c.sourceModelId==='program').length,12);
     await p.screenshot({path:'scripts/shots/ratio/arena-'+viewport.width+'.png'});
+    const uid=await p.locator('.drawn [data-uid]').first().getAttribute('data-uid');
+    await p.locator('.drawn [data-uid]').first().click();
+    await click('Cambiar 2');
+    assert.equal(await p.locator('[data-uid="'+uid+'"]').count(),0);
     await click('Pulso básico');
     await click('Apuntar a Cabeza');
     await p.locator('.fighter[data-side=player][data-pose=shot]').waitFor();
-    console.log('12/8 saved, reloaded and played',viewport.width);
+    console.log('10/12 saved, reloaded and played',viewport.width);
     await p.close();
   }
 } finally {await browser.close();}

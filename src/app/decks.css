@@ -101,3 +101,5 @@
 }
 
 .binder .strategy .deck-trade { color:#ffd9a8; flex-basis:100%; }
+.binder .hardware-choice { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-items:center; padding:4px; border-bottom:1px solid var(--line); font:13px var(--display); }
+.binder .hardware-choice select { min-width:0; max-width:100%; }

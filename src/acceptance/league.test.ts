@@ -62,7 +62,7 @@ it.each([true, false])('Remache recuerda el desarme (%s) tras dos recargas', dis
   const again = gameReducer(reload(paid), enter);
   expect(again.save!.league).toMatchObject({ titles: 1, unbeaten: 1, wins: 0, changes: 0 });
   expect(again.save!.league!.adaptation).toBeUndefined();
-  expect(again.save!.library!.collection).toHaveLength(18);
+  expect(again.save!.library!.collection).toHaveLength(33);
   expect(again.save!.memories?.filter(m => m.includes('ganó la copa'))).toHaveLength(1);
 });
 

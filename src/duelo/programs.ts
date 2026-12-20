@@ -3,10 +3,10 @@ import type { CardDef, CardEffect } from './types';
 import { rngNext, shuffle } from './rng';
 export const families = ['Overclock', 'Fortaleza', 'Chatarrero'] as const;
 type Family = (typeof families)[number];
-export type Deck = { name: string; cards: string[]; loadout?: Record<Slot,string> };
+export type Deck = { name: string; cards: string[]; loadout?: Record<Slot,string>; hardwareOmit?: Partial<Record<Slot,number>> };
 export type Library = { collection: string[]; decks: Deck[]; active: string };
 export const MIN_PROGRAMS = 5;
-export const LIMIT = 8;
+export const LIMIT = 12;
 export const RETALES = {base:10, perBroken:7};
 function program(
   id: string,
@@ -151,7 +151,7 @@ export const programs = families.flatMap((f) =>
 export const catalog = Object.fromEntries(programs.map((c) => [c.id, c]));
 export const starters = families.map((name) => ({
   name,
-  cards: sets[name].slice(0, MIN_PROGRAMS).map((c) => c.id),
+  cards: [...sets[name].slice(0,8), ...sets[name].filter(c=>c.effect?.damage).slice(0,2)].map(c=>c.id),
 }));
 export function library(l?: Library): Library {
   return (
