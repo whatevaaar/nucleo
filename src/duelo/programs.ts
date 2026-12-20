@@ -175,15 +175,17 @@ export function validDeck(l: Library, d: Deck) {
     )
   );
 }
-export function loot(seed: number, models: string[], collection: string[]) {
+export function loot(seed: number, models: string[], collection: string[], battlePrograms?: string[]) {
   const roll = rngNext(seed ^ 0x58ce);
   const part = roll.value < 0.08 ? shuffle(models, roll.state).items[0] : undefined;
   let rng = roll.state;
   const cards: typeof programs = [];
+  const ordered = battlePrograms?.length ? [...families].sort((a,b) =>
+    battlePrograms.filter(id=>catalog[id]?.family===b).length - battlePrograms.filter(id=>catalog[id]?.family===a).length) : undefined;
   for (let i = 0; i < 3; i++) {
     const r = rngNext(rng);
     const pool = shuffle(
-      programs.filter((p) => p.rare === r.value < 0.05 && !cards.includes(p)),
+      programs.filter((p) => p.rare === (r.value < 0.05) && !cards.includes(p) && (!ordered || p.family === ordered[i])),
       r.state,
     );
     rng = pool.state;

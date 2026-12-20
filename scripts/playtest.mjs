@@ -135,6 +135,9 @@ async function test(seed, lose) {
   assert.equal(await p.locator('.reward-btn').count(), lose ? 0 : 3);
   if (!lose) {
     assert.equal(await p.locator('.reward-btn .scene-art').count(),3);
+    const families=await p.locator('.reward-btn').evaluateAll(nodes=>nodes.map(n=>n.dataset.family));
+    assert.equal(families[0],'Overclock');
+    assert.equal(new Set(families).size,3);
     const skip = await p.locator('.skip-reward').boundingBox();
     assert.ok(skip.height >= 44 && skip.width >= 44);
     if (!mobile) {

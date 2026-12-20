@@ -135,6 +135,7 @@ export function createDuel(config: DuelConfig): DuelState {
 
   const state: DuelState = {
     seed: config.seed,
+    rewardPrograms: config.sideA.programs?.slice(),
     rngState: rng,
     round: 0,
     phase: 'upkeep',
