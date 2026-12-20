@@ -196,6 +196,15 @@ async function claim(p, click) {
   await p.locator('.claim-reader').waitFor();
   assert.equal(await choices.count(),3);
   await p.screenshot({path:directory+'/eleccion.png'});
+  if (mobile) {
+    await p.setViewportSize({width:844,height:390});
+    for(const selector of ['.claim-reader .cart-expanded','.claim-reader .btn--primary','.claim-reader .btn:not(.btn--primary)']){
+      const box=await p.locator(selector).boundingBox();
+      assert.ok(box && box.x>=0 && box.y>=0 && box.x+box.width<=844 && box.y+box.height<=390,selector);
+    }
+    await p.screenshot({path:directory+'/eleccion-horizontal.png'});
+    await p.setViewportSize(viewport);
+  }
   await click('Volver a comparar');
   await choices.first().click();
   await click('Reclamar carta');

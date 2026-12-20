@@ -54,12 +54,6 @@ export function Decks() {
     origin.current = button;
     zoom(id);
   }
-  const gallery = catalog[detail] ? (mine ? [...new Set(draft.cards)] : available.map(c=>c.id)) :
-    [...new Set(equipment.flatMap((m,i) => !part || part===String(i) ? m.cards : []))];
-  const index = gallery.indexOf(detail);
-  function browse(delta:number) {
-    if (index >= 0) zoom(gallery[(index+delta+gallery.length)%gallery.length]);
-  }
   const existing = l.decks.some((d) => d.name === draft.name.trim());
   return (
     <>
@@ -79,11 +73,6 @@ export function Decks() {
         Mazos · {active.name} ▸
       </button>
       <dialog className="deck-book binder" aria-label="Mis mazos" ref={dialog}
-        onKeyDown={event=>{
-          if (!detail) return;
-          if (event.key === 'ArrowLeft') browse(-1);
-          if (event.key === 'ArrowRight') browse(1);
-        }}
         onCancel={event => {
           if (detail) {
             event.preventDefault();
@@ -286,22 +275,16 @@ export function Decks() {
           </section>
         </div>
         {detail && (
-          <section className="gallery" aria-label="Explorar cartas">
-          <div className="magnify" tabIndex={-1} ref={preview}>
-            <span>
-              <Cartridge
-                id={detail}
-                expanded
-                source={equipment.find((m) => m.cards.includes(detail))?.name}
-              />
-            </span>
-            <button className="close-gallery" onClick={()=>zoom('')}>Cerrar ×</button>
-          </div>
-          {index >= 0 && gallery.length > 1 && <nav aria-label="Cartas filtradas">
-            <button aria-label="Carta anterior" onClick={()=>browse(-1)}>◀</button>
-            <span aria-live="polite">{index+1} / {gallery.length}</span>
-            <button aria-label="Carta siguiente" onClick={()=>browse(1)}>▶</button>
-          </nav>}
+          <section className="gallery" aria-label={cardDef(detail).name}
+            onClick={e=>{if(e.target===e.currentTarget) zoom('');}}>
+            <div className="magnify" tabIndex={-1} ref={preview}
+              onClick={e=>{if(e.target===e.currentTarget) zoom('');}}>
+              <div className="reader-face">
+                <Cartridge id={detail} expanded
+                  source={equipment.find((m) => m.cards.includes(detail))?.name} />
+                <button className="close-gallery reader-close" aria-label="Cerrar carta" onClick={()=>zoom('')}>×</button>
+              </div>
+            </div>
           </section>
         )}
       </dialog>

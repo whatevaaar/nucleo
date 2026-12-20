@@ -31,7 +31,7 @@ const rules: Record<string,string> = {
   senuelo:'Cancela el próximo ataque guiado esta ronda.',
   piston:'+3 por cada 20 calor.',
   frecuencia:'+1 daño por cada 4 calor.',
-  liquida:'Baja a 50 calor si lo superas; suma mitad de lo eliminado al escudo de cabeza.',
+  liquida:'Cabeza. Baja a 50 calor si lo superas; suma la mitad eliminada.',
   arco:'Dos impactos con ≥70 calor.',
   ignicion:'Desde 90 calor ignora escudo y armadura.',
   fusible:'Evita la próxima fusión; vuelve a 40 calor.',

@@ -29,8 +29,9 @@ async function checkInspection(page, fits, width, height) {
   await page.locator('dialog.lens:modal').waitFor();
   await core.dispatchEvent('pointerup', {pointerType:'touch'});
   await fits('.lens');
-  await fits('.lens footer');
-  assert.match(await page.locator('.reader-details').innerText(), /Cabeza/);
+  await fits('.lens .reader-close');
+  assert.equal(await page.locator('.lens button').count(),1);
+  assert.match(await page.locator('.lens .metric-value').innerText(), /5/);
   if ([320,390,844,1366].includes(width)) {
     const png = await page.screenshot({path:'scripts/shots/lectura-'+width+'.png'});
     if (width === 320) await compareScene(page, 'lectura320', png);
@@ -121,10 +122,9 @@ try {
     await fits('.magnify .cart');
     if (width === 390) {
       await p.screenshot({path:'scripts/shots/galeria.png'});
-      await click('Carta siguiente');
-      assert.equal(await p.locator('.magnify [data-action=inyeccion]').count(),0);
-      await click('Carta anterior');
-      await p.locator('.magnify [data-action=inyeccion]').waitFor();
+      await click('Cerrar carta');
+      await click('Ver Pistón al rojo');
+      await p.locator('.magnify [data-action=piston]').waitFor();
       await p.keyboard.press('Escape');
       await p.locator('.magnify').waitFor({state:'hidden'});
       await fits('dialog.binder');
@@ -197,8 +197,7 @@ try {
     assert.ok((await p.locator('.read-card').boundingBox()).width>=40);
     await click('Ampliar carta');
     await p.locator('dialog.lens:modal').waitFor();
-    await click('Carta siguiente');
-    await click('Carta anterior');
+    assert.equal(await p.locator('.lens button').count(),1);
     await click('Cerrar carta');
     await click('Cancelar');
     const head = p.locator('.enemy .part[data-slot=head] .hp');

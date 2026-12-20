@@ -86,3 +86,8 @@
   .barrio .console .skip-reward { margin-top:4px; }
   .barrio .console .arena-actions { margin:0; padding:0; gap:4px; }
 }
+.console dialog.claim-reader { width:min(94vw,350px); padding:10px; }
+.claim-actions { margin-top:7px; }
+@media (max-height:559px) and (min-width:540px) {
+  .console dialog.claim-reader[open] {display:grid; grid-template-columns:auto minmax(160px,1fr); align-items:center; gap:14px; width:min(90vw,510px); padding:3px 12px;}
+}
