@@ -1,3 +1,4 @@
+import { RewardPick } from './arena/RewardPick';
 import { CardMotion, captureHand } from './arena/CardMotion';
 import { arenaLine, resultLine } from '../battleMemory';
 import { score } from './arena/sounds';
@@ -8,7 +9,7 @@ import { Effects, type Sequence } from './arena/Effects';
 import { inLeague, venues } from '../../duelo/league';
 import type { Slot } from '../../shared';
 import { reactionHint } from '../ReactionHint';
-import { ActionArt, Cartridge, expression } from '../Cartridge';
+import { ActionArt, expression } from '../Cartridge';
 import { catalog } from '../../duelo/programs';
 import { useRef, useMemo, useState } from 'react';
 import { Signal } from '../Signal';
@@ -424,29 +425,8 @@ export function ArenaScreen() {
             {rewardClaimed ? 'Disponible en el taller' : 'Plano ganado'} · {PIECE_MODELS.find(m => m.id === plan)?.name}
           </p>}
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
-            <div className="reward-pick">
-              <p className="reward-label">Elige 1 de 3 cartas para tu colección</p>
-              <div className="reward-cards">
-                {rewardChoices.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className="reward-btn"
-                    onClick={() => {
-                      actions.dispatch({ type: 'claim', model: m.id, now: Date.now() });
-                    }}
-                  >
-                    <Cartridge id={m.id} />
-                    <span>{m.text}</span>
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={() => actions.dispatch({ type: 'claim', model: 'skip', now: Date.now() })}
-              >
-                Omitir carta
-              </button>
-            </div>
+            <RewardPick choices={rewardChoices} onClaim={model =>
+              actions.dispatch({ type: 'claim', model, now: Date.now() })} />
           )}
           {rewardClaimed && (
             <p className="reward-done">
@@ -467,6 +447,8 @@ export function ArenaScreen() {
                 type="button"
                 className="btn btn--primary"
                 onClick={() => {
+                  animate({n:0});
+                  setKeepUids([]);
                   actions.dispatch({ type: 'mend', now: Date.now() });
                   actions.dispatch({ type: 'start', rival: duel.b.botId, now: Date.now() });
                 }}

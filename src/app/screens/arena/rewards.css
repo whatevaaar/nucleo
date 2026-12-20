@@ -1,0 +1,52 @@
+.console .arena-result:has(.reward-pick) { max-height: 68dvh; }
+.console .reward-label { color: var(--gold); font: 15px/1.3 var(--display); margin-block: 10px; }
+.console .reward-cards {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,240px));
+  gap: 10px;
+}
+.barrio .console .reward-btn {
+  --family: #ffab84;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  max-width: none;
+  width: 100%;
+  padding: 10px;
+  background: var(--night);
+  border: 2px solid var(--line);
+  border-top-color: var(--family);
+  color: var(--paper);
+  font: 14px/1.3 var(--display);
+}
+.console .reward-btn[data-family=Fortaleza] { --family: #9acbff; }
+.console .reward-btn[data-family=Chatarrero] { --family: #8cf1cd; }
+.barrio .console .reward-btn:is(:hover,:focus-visible) { border-color: var(--gold); background: #2d2945; }
+.console .reward-btn .scene-art { width: min(100%, 16dvh); aspect-ratio: 1; }
+.console .reward-meta { color: var(--family); font-size: 13px; }
+.barrio .console .skip-reward { min-height: 44px; margin-top: 10px; background: transparent; color: var(--muted); }
+@media (max-width: 700px), (max-height: 559px) {
+  .console .reward-cards { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .barrio .console .reward-btn {
+    grid-template-columns: clamp(62px,20vw,92px) minmax(0,1fr);
+    align-items: center;
+    justify-items: start;
+    border-color: var(--line);
+    border-left: 3px solid var(--family);
+    padding: 6px;
+    text-align: left;
+    gap: 3px 10px;
+    font-size: 13px;
+  }
+  .console .reward-btn .scene-art { grid-area: 1/1/4/2; width: 100%; }
+  .barrio .console .reward-btn strong { font-size: 15px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .console:has(.arena-result) .hud .part:not([data-slot=head]),
+  .console:has(.arena-result) .hud .thermo { display:none; }
+  .console .reward-label { margin: 5px 0; font-size: 14px; }
+  .console .reward-pick { margin: 6px 0; }
+  .console .arena-result .screen-note { margin: 4px 0; }
+  .barrio .console .skip-reward { margin-top:6px; }
+}

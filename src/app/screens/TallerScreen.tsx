@@ -203,20 +203,6 @@ export function TallerScreen() {
             <KitReport before={before} after={after} changes={changes}
             signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Jugar')} />
           ) : <>
-          <details className="kits" open={complete || undefined}>
-            <summary>Probar chasis completo · 5 piezas</summary>
-          <div className="frames" role="group" aria-label="Probar chasis">
-            {frames.map(frame => {
-              const kit = assemble(frame);
-              return <button key={frame} type="button"
-                aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
-                onClick={() => tryKit(kit)}>
-                <PixelArt kind="part" id={kit.head} />{frame}
-              </button>;
-            })}
-          </div>
-
-          </details>
           <div className="slot-block">
             <div className="slot-head">
               <span className="slot-name">{SLOT_LABEL[slot]}</span>
@@ -253,6 +239,20 @@ export function TallerScreen() {
                   ))}
                 </div>
           </div>
+          <details className="kits" open={complete || undefined}>
+            <summary>Probar chasis completo · 5 piezas</summary>
+          <div className="frames" role="group" aria-label="Probar chasis">
+            {frames.map(frame => {
+              const kit = assemble(frame);
+              return <button key={frame} type="button"
+                aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
+                onClick={() => tryKit(kit)}>
+                <PixelArt kind="part" id={kit.head} />{frame}
+              </button>;
+            })}
+          </div>
+
+          </details>
           </>}
         </div>
       </div>
