@@ -78,3 +78,24 @@
   cursor: pointer;
   color: #ffce77;
 }
+
+.binder .strategy {
+  background:#13132a; color:#d0d0ef; display:flex; align-items:center;
+  flex-wrap:wrap; gap:5px 12px; padding:7px; font:13px/1.25 var(--display);
+}
+.strategy b {color:var(--gold)}
+.strategy small {color:var(--ice);font-size:inherit}
+.binder .program-row {display:grid;grid-template-columns:1fr 58px;align-items:center;background:#15152d;margin-bottom:6px}
+.barrio .binder .program-row .remove {grid-template-columns:54px 1fr;min-width:0;margin:0;overflow-wrap:anywhere}
+.barrio .binder :is(.take-out,.close-gallery) {
+  background:#2a294b;color:var(--paper);font:12px var(--display);min-height:44px;
+  border:1px solid #8d88ae; padding:4px; margin-right:4px;
+}
+.barrio .binder .close-gallery { min-width:120px;font-size:16px; }
+.binder .selection summary {cursor:pointer;padding:9px 0;color:var(--ice)}
+.binder .gallery .magnify {cursor:default;text-align:center;box-sizing:border-box}
+.barrio .binder .program-grid .add { min-height:44px;text-align:center; }
+@media(max-height:559px) {
+  .binder .strategy {font-size:11px;padding:2px;}
+  .binder .strategy small {display:none}
+}

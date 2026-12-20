@@ -170,6 +170,12 @@ async function claim(p, click) {
     });
   }
   await choices.first().click();
+  await p.locator('.claim-reader').waitFor();
+  assert.equal(await choices.count(),3);
+  await p.screenshot({path:directory+'/eleccion.png'});
+  await click('Volver a comparar');
+  await choices.first().click();
+  await click('Reclamar carta');
   if (mobile) {
     await p.getByRole('alert').waitFor();
     assert.equal(await p.getByText(/Recompensa guardada/i).count(), 0);

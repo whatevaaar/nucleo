@@ -54,8 +54,11 @@ try {
     if (width === 360) await click('Mi mazo ·');
     await click('Ver Guardia');
     await p.locator('.magnify [data-action=guardia]').waitFor();
-    await p.locator('.magnify').click();
-    await click('Metralla ×');
+    await p.locator('.close-gallery').click();
+    await click('Ver Metralla');
+    await p.locator('.close-gallery').click();
+    assert.equal(await p.locator('.take-out').count(),5);
+    await click('Quitar Metralla');
     await p.locator('.program-grid .add:enabled').first().click();
     await shot('mazos');
     await click('Guardar y usar');

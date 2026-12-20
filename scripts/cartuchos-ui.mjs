@@ -152,7 +152,7 @@ try {
       });
       assert.equal(unique, 54, 'Ilustraciones repetidas');
     }
-    await p.locator('.magnify').click();
+    await p.locator('.close-gallery').click();
     await p.getByLabel('Coste', { exact: true }).selectOption('0');
     assert.ok(await p.locator('.inspect').count());
     assert.ok((await p.locator('.inspect .charge').allTextContents()).every((v) => v === '0'));

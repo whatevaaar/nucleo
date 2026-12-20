@@ -430,7 +430,7 @@ export function ArenaScreen() {
             {rewardClaimed ? 'Disponible en el taller' : 'Plano ganado'} · {PIECE_MODELS.find(m => m.id === plan)?.name}
           </p>}
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
-            <RewardPick choices={rewardChoices} onClaim={model =>
+            <RewardPick save={state.save!} choices={rewardChoices} onClaim={model =>
               actions.dispatch({ type: 'claim', model, now: Date.now() })} />
           )}
           {rewardClaimed && (

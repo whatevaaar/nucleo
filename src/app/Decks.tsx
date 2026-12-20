@@ -14,6 +14,7 @@ import { Cartridge, category } from './Cartridge';
 import { differentKit, lockedKit, playerLoadout } from './gameState';
 import { cardDef } from '../duelo';
 import './decks.css';
+import { CardButton, Strategy } from './ProgramInfo';
 export function Decks() {
   const { state } = useGameStore();
   const actions = useGameActions();
@@ -40,7 +41,7 @@ export function Decks() {
       (!kind || category(p.id) === kind),
   );
   const [detail, zoom] = useState('');
-  const preview = useRef<HTMLButtonElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
   const origin = useRef<HTMLElement | null>(null);
   const reading = !!detail;
   useLayoutEffect(() => {
@@ -51,7 +52,7 @@ export function Decks() {
     origin.current = button;
     zoom(id);
   }
-  const gallery = catalog[detail] ? available.map(c=>c.id) :
+  const gallery = catalog[detail] ? (mine ? [...new Set(draft.cards)] : available.map(c=>c.id)) :
     [...new Set(equipment.flatMap((m,i) => !part || part===String(i) ? m.cards : []))];
   const index = gallery.indexOf(detail);
   function browse(delta:number) {
@@ -141,6 +142,7 @@ export function Decks() {
             {total.length} cartas · {draft.cards.length}/{LIMIT} programas
           </b>
         </div>
+        <Strategy cards={draft.cards} pieces={equipment}/>
         <div inert={!!detail} className={'sheets ' + (mine ? 'mine' : '')}>
           <section className="collection">
             <div className="deck-tools">
@@ -183,13 +185,13 @@ export function Decks() {
                     >
                       {limit ? 'En mazo' : full ? 'Mazo lleno' : '+ Añadir'} · {used}/{owned}
                     </button>
-                    <button
+                    <CardButton
                       className="inspect"
                       aria-label={'Ver ' + p.name}
-                      onClick={e => inspect(p.id,e.currentTarget)}
+                      onRead={button=>inspect(p.id,button)}
                     >
                       <Cartridge id={p.id} />
-                    </button>
+                    </CardButton>
                     <span>{p.text}</span>
                   </article>
                 );
@@ -200,31 +202,27 @@ export function Decks() {
             <strong>
               Programas · {draft.cards.length}/{LIMIT}
             </strong>
-            <p>Este mazo equipa {equipment.map(m => m.name).join(' · ')}.</p>
+            <details open={!!switching}><summary>Equipo del mazo</summary>
+              <p>Este mazo equipa {equipment.map(m => m.name).join(' · ')}.</p>
+            </details>
             {blocked && <p>Termina el duelo y repara las piezas antes de cambiar el equipo.</p>}
             {switching && <button type="button" onClick={() => set({...draft,loadout:save?.loadout})}>
               Conservar equipo actual
             </button>}
-            <p>Hasta dos copias. Cambia el nombre para guardar una copia.</p>
+            <p>Máximo 2 copias por carta.</p>
             {draft.cards.map((id, i) => (
-              <button
-                className="remove"
-                key={i}
-                aria-label={catalog[id].name + ' ×'}
-                onClick={() => {
-                  set({ ...draft, cards: draft.cards.filter((_, j) => j !== i) });
-                  showMine(false);
-                }}
-              >
-                <span>
-                  <Cartridge id={id} />
-                </span>
-                <span>
-                  {catalog[id].name}
-                  <small>{catalog[id].text}</small>
-                </span>
-                ×
-              </button>
+              <div className="program-row" key={id+'-'+i}>
+                <CardButton className="remove" aria-label={'Ver '+catalog[id].name}
+                  onRead={button=>inspect(id,button)}>
+                  <span><Cartridge id={id}/></span>
+                  <span>{catalog[id].name}<small>{catalog[id].text}</small></span>
+                </CardButton>
+                <button type="button" className="take-out" aria-label={'Quitar '+catalog[id].name}
+                  onClick={()=>{
+                    set({...draft,cards:draft.cards.filter((_,j)=>j!==i)});
+                    showMine(false);
+                  }}>Quitar</button>
+              </div>
             ))}
             <h4>Coste de energía · {total.length} cartas</h4>
             {[0, 1, 2, 3].map((n) => {
@@ -274,7 +272,7 @@ export function Decks() {
         </div>
         {detail && (
           <section className="gallery" aria-label="Explorar cartas">
-          <button className="magnify" ref={preview} onClick={() => zoom('')}>
+          <div className="magnify" tabIndex={-1} ref={preview}>
             <span>
               <Cartridge
                 id={detail}
@@ -282,8 +280,8 @@ export function Decks() {
               />
             </span>
             {cardDef(detail).text}
-            <b>Cerrar ×</b>
-          </button>
+            <button className="close-gallery" onClick={()=>zoom('')}>Cerrar ×</button>
+          </div>
           {index >= 0 && gallery.length > 1 && <nav aria-label="Cartas filtradas">
             <button aria-label="Carta anterior" onClick={()=>browse(-1)}>◀</button>
             <span aria-live="polite">{index+1} / {gallery.length}</span>
