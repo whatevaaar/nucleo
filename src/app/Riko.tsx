@@ -114,7 +114,9 @@ export function Riko({ parts, damage = [], risk = [], detach = [], targets, focu
     'Mantis-head': 'wt.t.t.wt\ntt.....tt',
     'Escarabajo-head': 'twtt.ttw\n.tt..tt',
   };
-  const eye = happy
+  const eye = damage.includes('head')
+    ? 'ss..ss'
+    : happy
     ? ' .tt..tt\nt..tt..t'.trim()
     : damage.length
       ? 'ttt..tt'
@@ -174,21 +176,25 @@ export function Riko({ parts, damage = [], risk = [], detach = [], targets, focu
           </g>
         </g>
       )}
-      <g data-slot="torso" data-accent={accent('torso')}>
-      {draw(
-        damage.includes('torso')
-          ? '##ss##\n#sbbbs#\n#sbbbs#\n##ss##'
-          : hull ?? (parts.torso === 'torso-reactor'
-            ? art.reactor
-            : enemy ? art.chest : look.chest),
-        hull ? 33 - Math.floor(hull.trim().split('\n')[0].length / 2) - 1 : 24,
-        25,
-      )}
-      {hull ? draw('..##########\n.#cscccssssc#\n.#sbbbbbbbbc#\n.#cscscscscs#\n..##########',26,21) : draw(enemy ? art.scarf : look.scarf, 12, 20)}
+      <g data-slot="torso" data-accent={accent('torso')} data-damaged={damage.includes('torso')}>
+        {damage.includes('torso') ? (
+          <g data-exposed-frame="true">
+            {draw('..##################\n.#sscscccccsscsssss#\n.#ss#......#ss#...#\n..##........##...##',22,20)}
+            {draw('...######\n..#scsbb#\n..#cscbs#\n...#sbs#\n...#sbs#\n..#csbs#\n..#ssbs#\n...#sbs#\n...#sbs#\n..#csbs#\n..#ssbs#\n...#sbs#\n..#csbs#\n.#########\n#sscssscs#\n.#########',27,24)}
+          </g>
+        ) : <>
+          {draw(
+            hull ?? (parts.torso === 'torso-reactor' ? art.reactor : enemy ? art.chest : look.chest),
+            hull ? 33 - Math.floor(hull.trim().split('\n')[0].length / 2) - 1 : 24,
+            25,
+          )}
+          {hull ? draw('..##########\n.#cscccssssc#\n.#sbbbbbbbbc#\n.#cscscscs#\n..##########',26,21) : draw(enemy ? art.scarf : look.scarf, 12, 20)}
+        </>}
       </g>
-      <g className="helmet" data-slot="head" data-accent={accent('head')}>
+      <g className="helmet" data-slot="head" data-accent={accent('head')} data-damaged={damage.includes('head')}>
         {mask ? draw(mask,23,22-mask.trim().split('\n').length) : draw(helmet.sprite, 23, helmet.y)}
         <g className="eyes">{draw(eye, mask ? 31 : 33, war ? 16 : 15)}</g>
+        {damage.includes('head') && draw('cc...\n.c#..\n..c#.\n...c#',35,11)}
       </g>
       {(!damage.includes('rightArm') || detach.includes('rightArm')) && (
         <g data-detach={detach.includes('rightArm')} data-slot="rightArm" data-accent={accent('rightArm')}>

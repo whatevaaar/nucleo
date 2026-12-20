@@ -110,8 +110,24 @@ async function test(seed, lose) {
       return box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1;
     })));
   }
+  if (!mobile) {
+    await p.setViewportSize({width: 1363, height: 936});
+    await shot('arena1363');
+    const first = p.locator('.drawn .socket').first();
+    const edge = await first.boundingBox();
+    assert.ok(edge && edge.x >= 0 && edge.x + edge.width <= 1363, 'Primera carta visible en escritorio');
+    await first.focus();
+    const focused = await first.boundingBox();
+    assert.ok(focused && focused.x >= 0 && focused.x + focused.width <= 1363, 'Primera carta enfocada sin recorte');
+    await first.blur();
+  }
   await p.setViewportSize(viewport);
+  const stageHeight = (await p.locator('.ring').boundingBox()).height;
   await playDuel(p, click, lose);
+  if (!mobile) {
+    const endHeight = (await p.locator('.ring').boundingBox()).height;
+    assert.ok(Math.abs(stageHeight - endHeight) <= 2, 'El escenario no cambia de escala al terminar');
+  }
   assert.ok(await p.locator('.last-word').isVisible());
   assert.match(await p.locator('.last-word').innerText(), /Riko/i);
   await shot(lose ? 'derrota' : 'premios');
@@ -121,6 +137,10 @@ async function test(seed, lose) {
     assert.equal(await p.locator('.reward-btn .scene-art').count(),3);
     const skip = await p.locator('.skip-reward').boundingBox();
     assert.ok(skip.height >= 44 && skip.width >= 44);
+    if (!mobile) {
+      const workshop = await p.getByRole('button', {name:'Al taller'}).boundingBox();
+      assert.ok(workshop && workshop.y + workshop.height <= viewport.height, 'Acciones de recompensa visibles');
+    }
     assert.ok(await p.locator('.reward-btn').evaluateAll(nodes =>
       nodes.every(node => node.scrollWidth <= node.clientWidth + 1)));
     await claim(p, click);

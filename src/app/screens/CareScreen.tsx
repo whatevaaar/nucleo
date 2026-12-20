@@ -1,3 +1,4 @@
+import { energyPercent } from '../energyPercent';
 import { Cup } from './Cup';
 import './care.css';
 import { Goal } from '../Plans';
@@ -272,7 +273,7 @@ export function CareScreen() {
                   smile(true);
                 }}
               >
-                Recargar · {n.energy}%
+                Recargar · {energyPercent(n.energy)}%
               </button>
             </>
           )}
