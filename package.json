@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "NÚCLEO — deterministic Medabots x Tamagotchi vertical slice (Sprint 0 scaffold)",
+  "description": "N\u00daCLEO \u2014 deterministic Medabots x Tamagotchi vertical slice (Sprint 0 scaffold)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "test:ui": "node scripts/regression.mjs",
-    "check": "npm test && npm run build && npm run test:ui"
+    "check": "npm run test:coverage && npm run build && npm run test:ui",
+    "test:coverage": "node scripts/coverage.mjs"
   },
   "dependencies": {
     "idb": "^8.0.3",

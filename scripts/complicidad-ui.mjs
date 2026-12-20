@@ -1,3 +1,4 @@
+import { compareScene } from './visual.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,7 +24,8 @@ try {
     const shot = async (name) => {
       await p.evaluate(() => window.scrollTo(0, 0));
       assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth), name);
-      await p.screenshot({ path: 'scripts/shots/' + name + width + '.png' });
+      const png = await p.screenshot({ path: 'scripts/shots/' + name + width + '.png' });
+    if (width === 360 && name === 'armado') await compareScene(p, 'armado360', png);
     };
     await p.clock.setFixedTime(1800000000001);
     await p.goto(url);

@@ -1,3 +1,4 @@
+import { compareScene } from './visual.mjs';
 import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -19,7 +20,8 @@ async function test(seed, lose) {
   const shot = async (name) => {
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     await checkTypography(p);
-    await p.screenshot({ path: directory + '/' + name + '.png' });
+    const png = await p.screenshot({ path: directory + '/' + name + '.png' });
+    if (mobile && name === 'premios') await compareScene(p, 'premios360', png);
   };
   await p.clock.setFixedTime(seed);
   await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
