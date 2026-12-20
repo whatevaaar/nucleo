@@ -16,6 +16,7 @@ import { origin } from './labels';
 export function Hand({
   duel,
   selectedUid,
+  recommended,
   onSelect,
   onInspect,
   aim,
@@ -26,6 +27,7 @@ export function Hand({
   duel: DuelState;
   enlarge: (c: CardInstance | null) => void;
   selectedUid: string | null;
+  recommended?: string;
   onSelect: (uid: string) => void;
   onInspect: (id: string) => void;
   aim: (uid:string, target:Element|null) => void;
@@ -51,6 +53,7 @@ export function Hand({
                   key={c.uid}
                   data-uid={c.uid}
                   data-card={d.id}
+                  data-recommended={recommended===c.uid}
                   className={
                     'card-tile socket' +
                     (family && family === catalog[d.id]?.family ? ' linked' : '')
