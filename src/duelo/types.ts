@@ -329,6 +329,7 @@ export interface KeepInput {
   uids: string[];
 }
 export type DuelInput =
+  | { kind: 'mulligan'; side:'a'; uid:string }
   | { kind: 'prepare'; side:'a'; uid:string }
   | { kind: 'finishTurn'; side:'a'; uids:string[] }
   | { kind: 'reserve'; side:'a'; uid:string }
@@ -361,6 +362,7 @@ export interface DuelConfig {
 /** Datos para montar un combatiente (pieza-modelo por slot + identidad). */
 export interface FighterSetup {
   programs?: string[];
+  hardwareOmit?: Partial<Record<Slot,number>>;
   botId: string;
   nucleoId: string;
   name: string;
@@ -372,6 +374,7 @@ export interface FighterSetup {
 
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
+  mulligans?: number;
   guardRound?: number;
   signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string };
   seed: number;

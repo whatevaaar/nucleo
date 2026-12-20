@@ -36,7 +36,7 @@ export function RewardPick({choices,save,onClaim}:{
       <button type="button" className="btn skip-reward" onClick={() => onClaim('skip')}>Omitir carta</button>
       {selected && <dialog ref={dialog} className="claim-reader" aria-labelledby="reward-name" onClose={()=>select(undefined)}>
         <div id="reward-name" className="reader-face"><Cartridge id={selected.id} expanded /></div>
-        <p className="fit">{programFit(selected.id,activeDeck(book).cards,mountedEquipment(playerLoadout(save),activeDeck(book).cards.length))}</p>
+        <p className="fit">{programFit(selected.id,activeDeck(book).cards,mountedEquipment(playerLoadout(save),activeDeck(book).cards.length,activeDeck(book).hardwareOmit))}</p>
         <small>{selected.family} · Tienes {owned(selected.id)} · Máximo 2 en mazo</small>
         <button className="btn btn--primary" onClick={()=>{dialog.current?.close();onClaim(selected.id);}}>Reclamar carta</button>
         <button className="btn" onClick={()=>dialog.current?.close()}>Volver a comparar</button>

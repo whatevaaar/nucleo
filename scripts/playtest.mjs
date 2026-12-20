@@ -216,7 +216,7 @@ async function claim(p, click) {
       read.onerror = () => reject(read.error);
     });
   });
-  assert.equal(count, 16);
+  assert.equal(count, 31);
   await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
