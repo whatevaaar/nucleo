@@ -181,3 +181,18 @@
   .combat-fx:has(.signature-fx) { display:block; }
   .combat-fx:has(.signature-fx) > :not(.signature-fx) { display:none; }
 }
+/* Actual resolved damage, including redirected integrity, drives weight. */
+.strike[data-intensity=light] .hit-frames { width:min(13%,14cqh); }
+.strike[data-intensity=blocked] .hit-frames { width:min(10%,12cqh); filter:hue-rotate(140deg); }
+.strike[data-intensity=heavy] .hit-frames { width:min(34%,37cqh); filter:drop-shadow(0 0 5px #ffc15a); }
+.strike[data-intensity=heavy] .hit-label { color:#ffdda8; border:2px solid #ff875a; font-size:clamp(15px,4vw,24px); }
+.strike[data-intensity=blocked] .hit-label { color:var(--ice); }
+.console .fusion-risk { color:#ff9e87; display:block; font:700 11px var(--display); }
+@media(prefers-reduced-motion:no-preference) {
+  .console .fighter.recoil[data-intensity=light] .riko { animation-name:light-recoil; }
+  .console .fighter.recoil[data-intensity=heavy] .riko { animation-name:heavy-recoil; animation-duration:calc(.4s * var(--speed)); }
+  .console .fighter.recoil[data-intensity=blocked] .riko { animation-name:brace; }
+  .strike[data-intensity=heavy] .hit-frames path { animation-duration:calc(.105s * var(--speed)); }
+}
+@keyframes light-recoil { 25% {transform:translateX(-2%)} 65% {transform:none} }
+@keyframes heavy-recoil { 12%,32% {transform:translate(-10%,3%) rotate(-5deg);filter:brightness(1.5)} 48% {transform:translate(-5%,2%)} 80% {transform:none} }

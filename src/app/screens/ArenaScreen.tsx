@@ -146,6 +146,8 @@ export function ArenaScreen() {
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
   const predictions = damageByTarget(duel, selectedCard, boost);
+  const fusionRisk = selectedCard && !reaction && (preview?.fusion || (needsTarget &&
+    legal.some(target=>previewTurn(duel,{kind:boost||!canPlayCard(duel,selectedCard.uid).ok?'overclock':'play',side:'a',uid:selectedCard.uid,target}).fusion)));
   const damage = magnified && !availability(duel,magnified).off
     ? damageSummary(duel, magnified, magnified.uid === selectedUid && boost) : '';
   const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0)>0 &&
@@ -284,6 +286,7 @@ export function ArenaScreen() {
                 '--break-beat':Math.max(0,beat.broken),'--ending':resultBeat+'s'} as React.CSSProperties}
               data-drive={f.pieces.legs.modelId.split('-')[0]}
               data-arm={beat.arm}
+              data-intensity={beat.intensity}
               key={f.botId + ':' + motion.n}
             >
               {!i && !!duel.a.prepared?.length && <span className="prepared-tokens" aria-label="Preparaciones activas">
@@ -348,7 +351,7 @@ export function ArenaScreen() {
                 <button className="read-card" aria-label="Ampliar carta" onClick={()=>enlarge(selectedCard)}>
                   <ActionArt id={selectedCard.cardId} />
                 </button>
-                <strong>{cardDef(selectedCard.cardId).name}</strong>
+                <strong>{cardDef(selectedCard.cardId).name}{fusionRisk && <small className="fusion-risk"> ⚠ Fusión</small>}</strong>
 
               </div>
               <div className="decision">

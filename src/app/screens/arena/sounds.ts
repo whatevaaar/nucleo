@@ -1,6 +1,6 @@
 import { medals, type Medal } from '../../medals';
 import { type Tone } from '../../synth';
-import { actionKind, type feedback } from './feedback';
+import { actionKind, impactTier, type feedback } from './feedback';
 import type { DuelState } from '../../../duelo';
 
 const timbres:Record<ReturnType<typeof actionKind>,Tone[]> = {
@@ -24,7 +24,10 @@ export function score(cue:ReturnType<typeof feedback>, before:DuelState, after:D
   cue.hits.forEach((hit,i) => {
     const time = i * .23;
     for (const [t,...rest] of timbres[actionKind(hit.cardId)]) tones.push([time+t,...rest]);
-    tones.push([time+.23,1,1,.105,'noise',.09]);
+    const tier=impactTier(hit);
+    if(tier==='blocked') tones.push([time+.23,610,290,.09,'triangle',.07]);
+    else if(tier==='heavy') tones.push([time+.23,1,1,.17,'noise',.14],[time+.23,132,42,.18,'triangle',.13]);
+    else tones.push([time+.23,1,1,tier==='light'?.065:.105,'noise',tier==='light'?.045:.09]);
   });
   if (cue.breaks.length) {
     for (const beat of new Set(cue.breakBeats)) {
