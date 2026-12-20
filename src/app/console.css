@@ -1864,3 +1864,45 @@
 @media(max-width:560px), (max-height:559px) {
   .hardware-signature { font-size:10px; }
 }
+
+/* One play grammar. Keep a stable command row, separate from the core controls. */
+.barrio, .barrio * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.barrio input, .barrio textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+.console .dock.arena-controls {
+  flex:0 0 48px; width:100%; min-height:48px; max-height:48px;
+  box-sizing:border-box; padding:2px 6px; margin:0; gap:5px;
+  justify-content:center; align-self:stretch; flex-direction:row;
+}
+.console .dock .brief { min-width:0; min-height:0; flex:0 1 auto; gap:4px; padding:0; margin:0; }
+.console .dock .brief strong { font-size:13px; max-width:14ch; overflow:hidden; text-overflow:ellipsis; }
+.console .dock .brief .reaction-advice { display:none; }
+.console .dock .decision { min-width:0; width:auto; flex:0 1 auto; gap:4px; padding:0; }
+.console .dock .decision button { padding:3px 7px; min-height:38px; font-size:12px; }
+.console .dock .decision .play-card { background:var(--gold); color:var(--night); }
+.console .dock .btn { margin:0; width:min(260px,70%); }
+.console .intent-tokens {
+  position:absolute; right:5px; top:5px; z-index:2; display:flex; gap:4px;
+  pointer-events:none;
+}
+.console .intent-tokens > span {
+  display:grid; grid-template-columns:24px auto; grid-template-rows:auto auto; align-items:center;
+  background:#1d1731e6; border:1px solid #ea9167; padding:3px; gap:0 4px;
+  color:#fff2d4; font:12px/1.1 var(--display);
+}
+.console .intent-tokens .scene-art { grid-row:1/3; width:24px; aspect-ratio:1; }
+.console .intent-tokens small { font:10px/1.2 var(--display); color:#ffc69b; }
+.console .ring .guard-tip { top:auto; bottom:2px; max-width:50%; font-size:10px; padding:2px; }
+.console .rack .backups { padding-bottom: max(7px,env(safe-area-inset-bottom)); }
+@media(max-height:559px) and (min-width:560px) {
+  .console .dock.arena-controls { align-self:end; margin:0; }
+  .console .intent-tokens > span { font-size:10px; grid-template-columns:18px auto; }
+  .console .intent-tokens .scene-art { width:18px; }
+  .console .intent-tokens small { font-size:9px; }
+}
+@media(max-height:559px) and (min-width:560px) {
+  .console .dock.arena-controls { grid-row:2; }
+}
+@media(min-width:901px) and (min-height:740px) {
+  .barrio.arena .console .match { flex:1 1 auto; }
+  .console .match .ring { flex:1 1 auto; }
+}

@@ -45,7 +45,6 @@ try {
     await p.screenshot({path:'scripts/shots/ratio/arena-'+viewport.width+'.png'});
     await click('Pulso básico');
     await click('Apuntar a Cabeza');
-    await click('Confirmar');
     await p.locator('.fighter[data-side=player][data-pose=shot]').waitFor();
     console.log('12/8 saved, reloaded and played',viewport.width);
     await p.close();

@@ -27,7 +27,6 @@ try {
     // Play a real action with each assembled robot.
     await click('Pulso básico');
     await click('Apuntar a Cabeza');
-    await click('Confirmar');
     await p.locator('.fighter[data-side=player][data-pose=shot]').waitFor();
     assert.deepEqual(errors,[]);
     console.log('Chassis mounted, signature HUD and real shot',frame,viewport.width);

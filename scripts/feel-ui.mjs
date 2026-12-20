@@ -15,7 +15,6 @@ try {
     for (const label of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Chatarra']) await click(label);
     await click('Pulso básico');
     await click('Apuntar a Cabeza');
-    await click('Confirmar');
     const attacker = p.locator('.fighter[data-side=player][data-pose=shot]');
     await attacker.waitFor();
     assert.equal(await attacker.locator('.riko').evaluate(el=>getComputedStyle(el).animationName),'gun-recoil');
@@ -24,7 +23,7 @@ try {
     await p.screenshot({path:'scripts/shots/feel/shot-'+viewport.width+'.png'});
     await p.evaluate(()=>document.getAnimations().forEach(a=>a.play()));
     await click('Enfriar');
-    await click('Confirmar');
+    await click('Jugar');
     const cooling = p.locator('.fighter[data-side=player][data-pose=cool]');
     await cooling.waitFor();
     assert.equal(await cooling.locator('.riko').evaluate(el=>getComputedStyle(el).animationName),'cool-down');

@@ -1,5 +1,4 @@
 import { signatureStatus } from '../../../duelo/signatures';
-import { activeTactic } from '../../../duelo/tactics';
 import { ActionArt } from '../../Cartridge';
 import type { Slot } from '../../../shared';
 import { useRef, useLayoutEffect } from 'react';
@@ -7,14 +6,6 @@ import { PixelArt } from '../../PixelArt';
 import { cardDef, currentThreat, type DuelState, type Fighter, DUEL_SLOTS } from '../../../duelo';
 import { stepInvalid } from '../../../duelo/engine';
 import { SLOT_LABEL, origin } from './labels';
-
-const tags: Record<string, string> = {
-  reaction: 'Reacción',
-  guided: 'Guiado',
-  mobility: 'Movilidad',
-  dodgeable: 'Esquivable',
-  melee: 'Cuerpo a cuerpo',
-};
 
 export function AimLine() {
   const path = useRef<SVGPathElement>(null);
@@ -186,61 +177,21 @@ export function FighterPanel({
   );
 }
 
-export function IntentionBanner({
-  duel,
-  threat,
-  critical,
-  defense,
-}: {
-  critical:Slot[];
-  defense?:string;
-  duel: DuelState;
-  threat: ReturnType<typeof currentThreat>;
+export function IntentionBanner({duel, threat}: {
+  duel: DuelState; threat: ReturnType<typeof currentThreat>;
 }) {
-  const intention = duel.intention;
   if (duel.phase === 'finished' || duel.phase === 'endRound') return null;
-  if (duel.phase === 'reactionWindow' && threat) {
-    const def = cardDef(threat.cardId);
-    return (
-      <div className="intention-banner intention-banner--threat">
-        <span className="intention-icon">⚠</span>
-        <span className="intention-text">
-          <strong>
-            {origin(threat.source)} · {def.name}
-          </strong>{' '}
-          → {SLOT_LABEL[threat.target ?? 'head']}{' '}
-          {threat.predictedDamage != null && '· ' + threat.predictedDamage + ' daño'}
-          {def.tags.length > 0 && (
-            <em className="tags"> [{def.tags.map((t) => tags[t]).join(', ')}]</em>
-          )}
-        </span>
-      </div>
-    );
-  }
-  const bonus = activeTactic(duel);
-  if (!intention || intention.steps.length === 0) {
-    return <div className="intention-banner intention-banner--calm">{bonus?.text ?? 'El rival no prepara nada.'}</div>;
-  }
-  return (
-    <>
-    {critical.length > 0 && <div className="break-warning" role="status">
-      En riesgo · {critical.map(k => SLOT_LABEL[k]+' '+duel.a.pieces[k].hp+'→0 HP').join(' + ')}
-      {defense && <strong> · Usa {defense}</strong>}
-    </div>}
-    <div className="plans" role="group" aria-label={"Plan de " + duel.b.name}>
-      {bonus && <span className="tactic">{bonus.text}</span>}
-      {intention.steps.map((s, i) => (
-        <span key={i} data-cancelled={!!stepInvalid(duel, s)} title={origin(s.source)}>
-          <ActionArt id={s.cardId} />
-          {cardDef(s.cardId).name} →{' '}
-          {stepInvalid(duel, s)
-            ? 'Cancelado'
-            : SLOT_LABEL[s.target ?? 'head'] + ' ' + (s.predictedDamage ?? '')}
-        </span>
-      ))}
-    </div>
-    </>
-  );
+  const steps = threat ? [threat] : duel.intention?.steps ?? [];
+  const active = steps.filter(s=>!stepInvalid(duel,s));
+  if (!active.length) return null;
+  return <div className="intent-tokens" role="group" aria-label={'Plan de '+duel.b.name}>
+    {active.map((s,i) => <span key={i} title={origin(s.source)+' · '+cardDef(s.cardId).text}
+      aria-label={cardDef(s.cardId).name+' a '+SLOT_LABEL[s.target ?? 'head']}>
+      <ActionArt id={s.cardId}/>
+      <b>{cardDef(s.cardId).name}</b>
+      <small>→ {SLOT_LABEL[s.target ?? 'head']}</small>
+    </span>)}
+  </div>;
 }
 
 export function LogPanel({ duel }: { duel: DuelState }) {

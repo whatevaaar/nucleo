@@ -262,7 +262,7 @@ async function act(p, click, lose) {
   const arm = p.locator(".enemy .target-btn[data-slot=leftArm]");
   const target = coraza && await arm.isVisible() ? arm : p.locator(".target-btn").first();
   if (await target.isVisible()) await target.click();
-  await click('Confirmar');
+  else await click('Jugar');
 }
 async function tournament() {
   const p = await browser.newPage({ viewport, reducedMotion: 'reduce', hasTouch: mobile, isMobile: mobile });

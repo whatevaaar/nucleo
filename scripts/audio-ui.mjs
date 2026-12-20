@@ -18,10 +18,9 @@ try {
   await p.evaluate(() => window.synth.suspend());
   await tap('Pulso básico');
   await p.waitForFunction(() => window.synth.state === 'running');
-  await tap('Apuntar a Cabeza');
   const starts = () => p.evaluate(() => window.starts);
   const count = await starts();
-  await tap('Confirmar');
+  await tap('Apuntar a Cabeza');
   assert.ok(await starts() > count);
   await p.locator('.piles summary').tap();
   const volume = p.getByLabel('Volumen del juego');
