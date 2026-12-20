@@ -84,3 +84,11 @@ it('sequences mixed attacks by fighter and distinguishes burst, EM and cooling',
   expect(actionKind('enfriar')).toBe('cool');
   expect(pose(undefined,{type:'card_played',side:'a',round:1,cardId:'disipador'})).toBe('cool');
 });
+
+import { impactTier } from './feedback';
+it('weights impacts by resolved damage rather than printed damage',()=>{
+ expect(impactTier({damage:0})).toBe('blocked');
+ expect(impactTier({damage:2,redirected:3})).toBe('light');
+ expect(impactTier({damage:12})).toBe('medium');
+ expect(impactTier({damage:12,redirected:10})).toBe('heavy');
+});

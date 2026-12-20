@@ -12,6 +12,11 @@ export function actionKind(id = '') {
   return 'shot';
 }
 
+export function impactTier(hit?:Pick<DuelEvent,'damage'|'redirected'>) {
+  const amount=(hit?.damage ?? 0)+(hit?.redirected ?? 0);
+  return amount===0 ? 'blocked' : amount<8 ? 'light' : amount<20 ? 'medium' : 'heavy';
+}
+
 export function feedback(before: DuelState, after: DuelState, kept:string[] = []) {
   const events = after.log.slice(before.log.length);
   const hits = events.filter(e => e.type === 'hit');
@@ -58,6 +63,7 @@ export function fighterBeat(cue: ReturnType<typeof feedback> | undefined, side: 
     arm: hit?.source,
     attack: Math.max(0, attack),
     impact,
+    intensity: impact>=0 ? impactTier(cue?.hits[impact]) : undefined,
     broken: broken >= 0 ? cue?.breakBeats[broken] ?? 0 : -1,
     shutdown: cue?.shutdowns.some(e=>e.side===side) ?? false,
   };
