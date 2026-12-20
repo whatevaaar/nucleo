@@ -1,6 +1,6 @@
 import { signatureLabel } from './signatures';
 import { activeTactic, breachCoraza, prepareTactic, roundTactic } from './tactics';
-import { catalog, RETALES } from './programs';
+import { RETALES } from './programs';
 import { callSignal } from './signal';
 import { guardSource, GUARD_REDUCTION } from './guard';
 // duelo/engine.ts — Máquina de estados del duelo por CARTAS (NUCLEO_PLAN §4.2).
@@ -183,48 +183,11 @@ function expireAndRecharge(fighter: Fighter): void {
   fighter.reserved = [];
 }
 
-function ensureOpening(f:Fighter) {
-  const all=[...f.hand,...f.deck];
-  if(!all.some(c=>c.sourceModelId==='program')) return;
-  const attack=(c:CardInstance)=>!!cardDef(c.cardId).effect?.damage;
-  const counts=new Map<string,number>();
-  for(const c of all) if(c.sourceModelId==='program' && catalog[c.cardId]) {
-    const family=catalog[c.cardId].family;
-    counts.set(family,(counts.get(family)??0)+1);
-  }
-  const family=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
-  const signature=(c:CardInstance)=>c.sourceModelId==='program' && catalog[c.cardId]?.family===family;
-  function guarantee(wanted:(c:CardInstance)=>boolean,protect:(c:CardInstance)=>boolean) {
-    if(f.hand.some(wanted)) return;
-    const index=f.deck.findIndex(wanted);
-    if(index<0) return;
-    const replace=f.hand.findIndex(c=>!protect(c) || f.hand.filter(protect).length>1);
-    if(replace<0) return;
-    [f.deck[index],f.hand[replace]]=[f.hand[replace],f.deck[index]];
-  }
-  guarantee(signature,attack);
-  guarantee(attack,signature);
-}
-
-export function canMulligan(state:DuelState,uid:string) {
-  return state.phase==='playerAction' && state.round===1 && (state.mulligans??0)<2 &&
-    state.a.deck.length>0 && state.a.hand.some(c=>c.uid===uid) &&
-    !state.log.some(e=>e.side==='a' && ['card_played','signal','overclock'].includes(e.type));
-}
-function mulligan(state:DuelState,uid:string) {
-  const a=state.a,index=a.hand.findIndex(c=>c.uid===uid), card=a.hand[index];
-  a.hand[index]=a.deck.pop()!;
-  a.deck.unshift(card);
-  state.mulligans=(state.mulligans??0)+1;
-  log(state,{type:'draw',side:'a',text:'Cambias una carta inicial.'});
-}
-
 function beginRound(state: DuelState): void {
   state.round += 1;
 
   expireAndRecharge(state.a);
   drawTo(state, state.a, HAND_SIZE);
-  if(state.round===1) ensureOpening(state.a);
   expireAndRecharge(state.b);
   const tactic = prepareTactic(state);
   drawTo(state, state.b, HAND_SIZE + tactic.extraDraw);
@@ -573,10 +536,6 @@ export function applyInput(state: DuelState, input: DuelInput): DuelState {
   if ((input.kind === 'play' || input.kind === 'overclock') && !validPlay(state,input)) return state;
   const ns = clone(state);
   switch (input.kind) {
-    case 'mulligan':
-      if(!canMulligan(state,input.uid)) return state;
-      mulligan(ns,input.uid);
-      break;
     case 'prepare':
       if (!canPrepareReaction(state,input.uid).ok) return state;
       prepareReaction(ns,input.uid);

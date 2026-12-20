@@ -17,7 +17,6 @@ import {
   applyInput,
   canPlayCard,
   canPrepareReaction,
-  canMulligan,
   cardDef,
   currentThreat,
   effectiveCost,
@@ -356,7 +355,7 @@ export function ArenaScreen() {
               </div>
               <div className="decision">
                 <button aria-label="Cancelar" onClick={() => choose(selectedCard.uid)}>×</button>
-                {canMulligan(duel,selectedCard.uid) ? <button onClick={()=>dispatch({kind:'mulligan',side:'a',uid:selectedCard.uid})}>Cambiar {2-(duel.mulligans??0)}</button> : selectedCard.sourceModelId!=='core' && <button aria-pressed={keepUids.includes(selectedCard.uid)}
+                {selectedCard.sourceModelId!=='core' && <button aria-pressed={keepUids.includes(selectedCard.uid)}
                   onClick={()=>{
                     setKeepUids(cur=>cur.includes(selectedCard.uid) ? cur.filter(u=>u!==selectedCard.uid) :
                       [...cur.filter(u=>duel.a.hand.some(c=>c.uid===u)).slice(-1),selectedCard.uid]);
