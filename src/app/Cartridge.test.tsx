@@ -24,6 +24,9 @@ it('distingue reacción, defensa, respaldo, ataque y apoyo', () => {
     'Apoyo',
   ]);
   expect(stats('inyeccion')).toEqual(['Daño 12', '+30 calor']);
+  expect(stats('piston')).toEqual(['Daño 8+', '+3 / 20 calor']);
+  expect(stats('ignicion')).toEqual(['Daño 24','Penetra ≥90']);
+  expect(stats('disipador')).toEqual(['−25 calor','Roba 1']);
   expect(stats('arranque')).toEqual(['+35 calor', 'Roba 1']);
   expect(stats('latido')[0]).toBe('60% calor');
   expect(stats('analizar')).toEqual(['Roba 2', 'Descarta 1']);

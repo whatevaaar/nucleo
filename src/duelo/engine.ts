@@ -597,7 +597,7 @@ function playCard(state: DuelState, uid: string, target: Slot | undefined, free:
   const heat = a.heat;
   switch (def.id) {
     case 'piston':
-      effect.damage = 6 + 2 * Math.floor(heat / 20);
+      effect.damage = (def.effect?.damage ?? 0) + 3 * Math.floor(heat / 20);
       break;
     case 'frecuencia':
       effect.damage = 12 + Math.floor(heat / 4);
