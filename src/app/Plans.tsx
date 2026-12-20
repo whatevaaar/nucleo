@@ -7,7 +7,7 @@ import type { SaveState } from '../shared';
 export function Goal({save,rival}:{save:SaveState;rival:string}) {
   const plan = available(rival,ownedModels(save));
   if (!plan) return null;
-  return <small className="plan-tip">Plano de {pieceModel(plan.model).name} · {plan.instruction}</small>;
+  return <div className="plan-tip plan-preview"><PixelArt kind="part" id={plan.model}/><span><b>Plano de {pieceModel(plan.model).name}</b><br/>{plan.instruction}</span></div>;
 }
 
 export function Plans({save}:{save:SaveState}) {

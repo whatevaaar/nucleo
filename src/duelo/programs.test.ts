@@ -133,3 +133,21 @@ it.each([89,90])('Ignición respeta el umbral de penetración (%i)', heat => {
   const t = play(s,'ignicion');
   expect(t.b.pieces.head.hp).toBe(s.b.pieces.head.hp - (heat>=90?33:0));
 });
+
+it.each(starters)('recompensa $name según el mazo usado, sin eliminar descubrimientos', starter => {
+  for(let seed=0;seed<100;seed++){
+    const drop=loot(seed,['pieza'],library().collection,starter.cards);
+    expect(drop.cards[0].family).toBe(starter.name);
+    expect(new Set(drop.cards.map(c=>c.family)).size).toBe(3);
+    expect(drop).toEqual(loot(seed,['pieza'],library().collection,starter.cards));
+    expect(drop.part).toBe(loot(seed,['pieza'],library().collection).part);
+  }
+});
+it('congela los programas del duelo aunque se modifique el mazo en el taller',()=>{
+  const a=fighterSetup('p','n','Riko',STARTER_PLAYER);
+  const cards=[...starters[1].cards];
+  const s=createDuel({seed:1,sideA:{...a,programs:cards},sideB:a});
+  cards.splice(0,cards.length,...starters[0].cards);
+  expect(s.rewardPrograms).toEqual(starters[1].cards);
+  expect(loot(1,[],[],s.rewardPrograms).cards[0].family).toBe('Fortaleza');
+});

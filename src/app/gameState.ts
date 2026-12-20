@@ -684,6 +684,7 @@ export function prizes(save: SaveState) {
     save.arena?.seed ?? 0,
     PIECE_MODELS.filter(m => !owned.includes(m.id) && m.id !== plan && m.id !== 'lanzador-barrio').map((m) => m.id),
     library(save.library).collection,
+    save.arena?.rewardPrograms,
   );
   return {...drop,plan};
 }

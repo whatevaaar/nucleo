@@ -131,3 +131,6 @@
 @media(min-width:880px) and (min-height:650px) {
   .league-board:has(.rival-dialogue) {width:min(100%,620px)}
 }
+
+.league-copy .plan-preview {display:flex;align-items:center;gap:8px;text-align:left;font:12px/1.35 var(--display)}
+.plan-preview .px-part {width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}

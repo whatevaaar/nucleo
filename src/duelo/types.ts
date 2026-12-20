@@ -374,6 +374,7 @@ export interface FighterSetup {
 
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
+  rewardPrograms?: string[];
   mulligans?: number;
   guardRound?: number;
   signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string };
