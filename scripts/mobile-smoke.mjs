@@ -11,11 +11,10 @@ try {
   const tap = name => page.getByRole('button',{name}).first().tap();
   for (const name of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Chatarra','Pulso básico','Ampliar carta'])
     await tap(name);
-  await tap('Carta siguiente');
   await page.locator('.lens .cart-expanded').waitFor();
-  await tap('Carta anterior');
-  await tap('Elegir');
-  if(!await page.locator('.socket[aria-pressed=true]').count()) await tap('Pulso básico');
+  assert.equal(await page.locator('.lens button').count(),1);
+  await tap('Cerrar carta');
+  assert.equal(await page.locator('.socket[aria-pressed=true]').count(),1);
   await tap('Apuntar a Cabeza');
   assert.equal(await page.locator('.socket[aria-pressed=true]').count(),0);
   await tap('Pulso básico');

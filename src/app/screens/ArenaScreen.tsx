@@ -17,7 +17,6 @@ import {
   applyInput,
   canPlayCard,
   canPrepareReaction,
-  canMulligan,
   cardDef,
   currentThreat,
   effectiveCost,
@@ -35,7 +34,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, damageSummary, incomingDamage } from './arena/preview';
+import { previewTurn, damageByTarget, incomingDamage } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -148,8 +147,6 @@ export function ArenaScreen() {
   const predictions = damageByTarget(duel, selectedCard, boost);
   const fusionRisk = selectedCard && !reaction && (preview?.fusion || (needsTarget &&
     legal.some(target=>previewTurn(duel,{kind:boost||!canPlayCard(duel,selectedCard.uid).ok?'overclock':'play',side:'a',uid:selectedCard.uid,target}).fusion)));
-  const damage = magnified && !availability(duel,magnified).off
-    ? damageSummary(duel, magnified, magnified.uid === selectedUid && boost) : '';
   const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0)>0 &&
     (incoming[k] ?? 0) >= (forecast ?? duel).a.pieces[k].hp);
   const alert =
@@ -337,13 +334,7 @@ export function ArenaScreen() {
       {myTurn && (
         <div className="dock arena-controls" aria-live="polite">
           {magnified && (
-            <Reader card={magnified} duel={duel} onBrowse={enlarge}
-              onClose={() => enlarge(null)} onChoose={() => {
-                if (magnified.uid !== selectedUid) choose(magnified.uid);
-                enlarge(null);
-              }}>
-              {damage && <b>Daño previsto<br/><span>{damage}</span></b>}
-            </Reader>
+            <Reader card={magnified} duel={duel} onClose={() => enlarge(null)} />
           )}
           {selectedCard ? (
             <>
@@ -356,7 +347,7 @@ export function ArenaScreen() {
               </div>
               <div className="decision">
                 <button aria-label="Cancelar" onClick={() => choose(selectedCard.uid)}>×</button>
-                {canMulligan(duel,selectedCard.uid) ? <button onClick={()=>dispatch({kind:'mulligan',side:'a',uid:selectedCard.uid})}>Cambiar {2-(duel.mulligans??0)}</button> : selectedCard.sourceModelId!=='core' && <button aria-pressed={keepUids.includes(selectedCard.uid)}
+                {selectedCard.sourceModelId!=='core' && <button aria-pressed={keepUids.includes(selectedCard.uid)}
                   onClick={()=>{
                     setKeepUids(cur=>cur.includes(selectedCard.uid) ? cur.filter(u=>u!==selectedCard.uid) :
                       [...cur.filter(u=>duel.a.hand.some(c=>c.uid===u)).slice(-1),selectedCard.uid]);

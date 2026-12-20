@@ -329,7 +329,6 @@ export interface KeepInput {
   uids: string[];
 }
 export type DuelInput =
-  | { kind: 'mulligan'; side:'a'; uid:string }
   | { kind: 'prepare'; side:'a'; uid:string }
   | { kind: 'finishTurn'; side:'a'; uids:string[] }
   | { kind: 'reserve'; side:'a'; uid:string }
@@ -375,7 +374,6 @@ export interface FighterSetup {
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
   rewardPrograms?: string[];
-  mulligans?: number;
   guardRound?: number;
   signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string; favorite?: string };
   seed: number;

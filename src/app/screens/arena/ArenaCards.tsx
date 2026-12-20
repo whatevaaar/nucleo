@@ -209,58 +209,26 @@ export function availability(duel:DuelState, c:CardInstance) {
   return {d,check,free,off:!check.ok && !free};
 }
 
-export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
-  duel:DuelState; card:CardInstance; onClose:()=>void; onBrowse:(c:CardInstance)=>void;
-  onChoose:()=>void; children:React.ReactNode;
+export function Reader({duel,card,onClose}:{
+  duel:DuelState; card:CardInstance; onClose:()=>void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const start = useRef<number | null>(null);
   const backdrop = useRef(false);
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
     return () => node.close();
   },[]);
-  const cards = playableHand(duel.a);
-  const index = cards.findIndex(c => c.uid === card.uid);
-  const step = (dir:number) => onBrowse(cards[(index+dir+cards.length)%cards.length]);
-  const {d,off,check,free} = availability(duel,card);
-
+  const d = cardDef(card.cardId);
   return (
-    <dialog ref={dialog} className="lens" aria-labelledby="reader-name"
+    <dialog ref={dialog} className="lens" aria-label={d.name}
       onCancel={e=>{e.preventDefault();onClose();}}
       onPointerDown={e=>{backdrop.current = e.target === e.currentTarget;}}
-      onClick={e=>{if(backdrop.current && e.target === e.currentTarget) onClose();}}
-      onKeyDown={e=>{
-        if(e.key === 'ArrowLeft') step(-1);
-        if(e.key === 'ArrowRight') step(1);
-      }}>
-      <article onPointerDown={e=>{
-          start.current = (e.target as Element).closest('button') ? null : e.clientX;
-        }}
-        onPointerCancel={()=>{start.current=null;}}
-        onPointerUp={e=>{
-          if(start.current !== null && Math.abs(e.clientX-start.current)>44)
-            step(e.clientX < start.current ? 1 : -1);
-          start.current=null;
-        }}>
-        <header><span>MANO · {index+1} / {cards.length}</span>
-          <button aria-label="Cerrar carta" onClick={onClose}>×</button></header>
-        <div className="reader-face" id="reader-name" aria-live="polite">
-          <Cartridge id={d.id} source={origin(card.source)} cost={effectiveCost(duel.a,d.id)} expanded />
-        </div>
-        <div className="reader-details">
-          {children}
-          {d.reaction && <small>Se activa ante la próxima amenaza compatible. Expira al cerrar la ronda.</small>}
-          {off && !d.reaction && <small>{check.reason}</small>}
-          {free && <small>Overclock disponible</small>}
-        </div>
-        <footer>
-          <button aria-label="Carta anterior" onClick={()=>step(-1)}>◀</button>
-          <button className="btn--primary" disabled={off} onClick={onChoose}>Elegir</button>
-          <button aria-label="Carta siguiente" onClick={()=>step(1)}>▶</button>
-        </footer>
-      </article>
+      onClick={e=>{if(backdrop.current && e.target === e.currentTarget) onClose();}}>
+      <div className="reader-face">
+        <Cartridge id={d.id} source={origin(card.source)} cost={effectiveCost(duel.a,d.id)} expanded />
+        <button className="reader-close" aria-label="Cerrar carta" onClick={onClose}>×</button>
+      </div>
     </dialog>
   );
 }

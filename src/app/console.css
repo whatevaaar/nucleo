@@ -1218,27 +1218,8 @@
   fill: none;
   filter: drop-shadow(1px 1px 1px #171529);
 }
-.console dialog.lens {
-  margin:auto; padding:0; width:min(330px,92vw); max-height:92dvh;
-  font:16px/1.4 var(--display); background:var(--night); color:var(--paper);
-  border:3px solid var(--ice); box-shadow:0 6px #090819;
-}
-.lens::backdrop { background:#070620cf; }
-.lens article { display:grid; gap:10px; padding:12px; touch-action:pan-y; }
-.lens header,.lens footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.lens header { color:var(--muted); font-size:13px; }
-.console .lens button { min-width:46px; min-height:44px; font:18px var(--display); }
-.console .lens .btn--primary { flex:1; color:var(--night); background:var(--gold); }
-.console .lens .scene-art { width:min(100%,32dvh); justify-self:center; aspect-ratio:1; }
-.lens strong { color:var(--gold); font-size:21px; }
-.lens small,.lens b { display:block; color:var(--ice); margin:6px 0; font-size:15px; }
+.lens::backdrop { background:#070620e8; }
 .console .brief button.read-card { padding:0; background:none; border:1px solid var(--ice); flex:none; }
-@media (min-width:550px) and (max-height:570px) {
-  .console dialog.lens { width:min(590px,94vw); }
-  .lens article { grid-template-columns: 32% 1fr; gap:6px 14px; }
-  .lens header,.lens footer { grid-column:1/-1; }
-  .console .lens .scene-art { width:min(100%,42dvh); }
-}
 .console .drawn:not(:has(:nth-child(6))),
 .console .backups {
   touch-action: pan-y;
@@ -1647,7 +1628,6 @@
   border-color: var(--gold);
   color: var(--gold);
 }
-.barrio .binder .magnify .cart,
 .barrio .binder .inspect .cart {
   aspect-ratio: 5/8;
   grid-template-rows: 55% 17% 20% 8%;
@@ -1781,32 +1761,14 @@
   .console .arena-result .reward-pick { animation:settle .2s steps(5) calc((var(--ending) + .33s) * var(--speed)) backwards; }
 }
 @keyframes settle { from {visibility:hidden; opacity:0; translate:0 8px;} to {visibility:visible; opacity:1; translate:0 0;} }
-.binder .gallery { position:absolute; inset:0; background:#11112afc; z-index:2; }
-.binder .gallery .magnify { inset:0 0 50px; height:calc(100% - 50px); gap:7px; padding:6px 12px; }
-.binder .gallery .magnify > span { width:min(59vw,35dvh,290px); }
-.binder .gallery nav {
-  display:flex; align-items:center; justify-content:center; gap:16px;
-  position:absolute; inset:auto 0 3px; font:15px var(--display); color:var(--ice);
-}
-.binder .gallery nav button,.console .lens button:not(.btn--primary) {
-  min-width:48px; min-height:44px; background:#302e52; color:#fff3d4; border:2px solid #8883b0;
-}
-@media(max-height:559px) and (min-width:540px) {
-  .binder .gallery .magnify { flex-direction:row; font-size:14px; }
-  .binder .gallery .magnify > span { flex:none; width:40dvh; }
-}
-
+.binder .gallery { position:absolute; inset:0; z-index:2; }
 .barrio .console .decision .reserve-response { background: #cdaaff; color:#16132d; }
 .barrio .console .decision:has(.reserve-response) .pass-response { background:var(--panel); color:var(--paper); }
 .console .riko [data-accent=risk] { filter:drop-shadow(0 0 1px #ff6379) drop-shadow(0 0 2px #ff6379); }
 .console .break-warning strong { color:#fff9ac; }
 .console .drawn .socket[data-recommended=true] .cart { outline:2px solid var(--ice); box-shadow:0 0 10px #66ebd56b; }
 .console .brief .read-card { min-width:44px; min-height:44px; display:grid; place-items:center; }
-.console .lens footer { position:sticky; bottom:0; background:var(--night); padding-block:3px; }
-@media (max-width: 560px), (max-height: 559px) {
-  .console .lens article { gap:6px; padding:9px; }
-  .console .lens b { font-size:14px; }
-}
+
 
 /* Keep full-width cards inside the hand, including their rotated edges. */
 @media (min-width: 901px) and (min-height: 560px) {
@@ -1910,9 +1872,9 @@
 /* Identical physical card face in every inspection surface. The art is square,
    the frame and rules area never grow with content or image. */
 .barrio .cart.cart-expanded {
-  --face: min(260px, 76vw, 40dvh);
-  width: var(--face); height: calc(var(--face) * 1.6);
-  aspect-ratio:5/8; container-type:inline-size;
+  --face: var(--reader-face);
+  width: var(--face); height: calc(var(--face) * 1.8);
+  aspect-ratio:5/9; container-type:inline-size;
   grid-template-rows: auto 15% minmax(0,1fr) 9%;
   padding:9px; border-width:3px; margin:auto;
 }
@@ -1923,25 +1885,6 @@
 .barrio .cart.cart-expanded .rule-text { font:700 clamp(10px,6.4cqi,16px)/1.15 var(--display); }
 .barrio .cart.cart-expanded .charge { font-size: clamp(19px,16cqi,32px); margin:0; color:#1c1a33; }
 .barrio .cart.cart-expanded .origin { font-size:clamp(9px,5cqi,13px); margin:0; color:var(--edge); }
-.barrio .reader-face { width:max-content; margin:auto; }
-.barrio .console dialog.lens { width:min(96vw,340px); background:#17152ce8; border:0; }
-.barrio .lens article { grid-template-columns: 1fr; grid-template-rows:auto auto auto auto; }
-.barrio .lens .reader-details { min-height:3rem; max-height:4rem; overflow:auto; font:12px/1.15 var(--display); }
-.barrio .lens .reader-details b,.barrio .lens .reader-details small { font:12px/1.15 var(--display); margin:2px 0; }
-.barrio .binder .gallery .magnify > span { width:auto; }
-@media (max-height:559px) and (min-width:560px) {
-  .barrio .console dialog.lens { width:min(94vw,540px); }
-  .barrio .lens article { grid-template-columns:auto 1fr; grid-template-rows:auto minmax(0,1fr) auto; }
-  .barrio .lens .reader-details { max-height:45dvh; align-self:center; }
-  .barrio .lens header,.barrio .lens footer { grid-column:1/-1; }
-  .barrio .cart.cart-expanded { --face:min(260px,76vw,43dvh); }
-}
-.barrio .cart.cart-expanded { height:calc(var(--face) * 1.8); aspect-ratio:5/9; grid-template-rows:auto 12% minmax(0,1fr) 8%; }
-.barrio .cart.cart-expanded .readout { align-content:start; padding:5px; }
-.barrio .cart.cart-expanded .rule-text { font:700 clamp(10px,5.25cqi,14px)/1.18 var(--display); }
-@media (max-height:559px) and (min-width:560px) {
-  .barrio .cart.cart-expanded { --face:min(260px,76vw,38dvh); }
-}
 .console .prepared-tokens { position:absolute; z-index:3; left:4px; top:1px; display:flex; gap:3px; pointer-events:none; }
 .console .prepared-tokens .scene-art { display:block; width:28px; aspect-ratio:1; border:2px solid #cd9cff; }
 .console .socket[data-kept=true] .cart { outline:2px solid #8de9b9; }
@@ -1955,15 +1898,6 @@
   .console .match .ring { flex:0 0 clamp(220px,42dvh,400px); }
 }
 
-/* Reserve a distinct control row, including compact portrait and landscape. */
-.barrio { --reader-face:min(260px,76vw,40dvh,calc((93dvh - 160px) / 1.8)); }
-.barrio .cart.cart-expanded { --face:var(--reader-face); }
-.barrio .binder .gallery .magnify > span { flex:none; width:var(--reader-face); }
-.barrio .binder .gallery .close-gallery { flex:none; position:relative; z-index:1; }
-@media (max-height:559px) and (min-width:540px) {
-  .barrio { --reader-face:min(260px,76vw,38dvh); }
-}
-
 /* The action strip must never wrap its play action behind the arena. */
 .console .dock .decision {flex-wrap:nowrap; align-items:center; flex:none;}
 .console .dock .decision button {flex:none; min-width:0; white-space:nowrap;}
@@ -1972,4 +1906,79 @@
   .console .dock .decision button {padding-inline:5px;font-size:11px;}
   .console .dock .brief {flex:none;}
   .console .dock:not(:has(.boost)) .brief strong {max-width:11ch;}
+}
+
+/* An expanded cartridge reads like a playing card, not a paragraph. */
+.barrio .cart.cart-expanded {
+  padding:6px;
+  grid-template-rows:auto 12% minmax(0,1fr) 7%;
+}
+.barrio .cart.cart-expanded .title {
+  font-size:clamp(12px,7.8cqi,22px);
+  overflow-wrap:normal;
+}
+.barrio .cart.cart-expanded .readout {
+  display:flex; flex-direction:column; justify-content:center; gap:4px;
+  padding:4px; overflow:auto;
+}
+.barrio .cart.cart-expanded .face-metrics {
+  display:flex; align-items:start; justify-content:center; gap:4px; width:100%;
+}
+.barrio .cart.cart-expanded .face-metric {
+  display:grid; flex:1 1 0; min-width:0;
+  color:#302841; padding:2px 0;
+}
+.barrio .cart.cart-expanded .face-metric[data-tone=damage] { color:#952d29; }
+.barrio .cart.cart-expanded .face-metric[data-tone=shield] { color:#244d92; }
+.barrio .cart.cart-expanded .face-metric[data-tone=heat] { color:#8a431b; }
+.barrio .cart.cart-expanded .face-metric[data-tone=energy] { color:#65500d; }
+.barrio .cart.cart-expanded .metric-value {
+  font:900 clamp(16px,11.5cqi,32px)/1 var(--display);
+  color:inherit; margin:0; letter-spacing:-.035em;
+}
+.barrio .cart.cart-expanded .metric-label {
+  font:700 clamp(9px,5.2cqi,13px)/1.1 var(--display);
+  text-transform:uppercase;
+}
+.barrio .cart.cart-expanded .rule-text {
+  font:700 clamp(11px,6.4cqi,17px)/1.14 var(--display);
+  overflow-wrap:normal;
+}
+.barrio .cart.cart-expanded .exile {
+  width:auto; aspect-ratio:auto; padding:5px; border-radius:0 0 0 5px;
+  font-size:clamp(10px,5.8cqi,15px); text-transform:uppercase; margin:0;
+}
+
+/* Inspect a single physical card. The only control closes the reader;
+   play/target selection remains in the underlying arena. */
+.barrio { --reader-face:min(310px,82vw,calc((94dvh - 128px)/1.8)); }
+.barrio .cart.cart-expanded {
+  grid-template-rows:calc(var(--face) - 18px) 10% minmax(0,1fr) 7%;
+}
+.barrio .cart.cart-expanded .metric-value {
+  font-size:clamp(18px,12cqi,36px);
+}
+.barrio .cart.cart-expanded .rule-text {
+  font-size:clamp(11px,6.4cqi,19px);
+}
+.barrio .reader-face { position:relative; width:var(--reader-face); margin:auto; }
+.barrio .console dialog.lens {
+  width:100vw; max-width:none; height:100dvh; max-height:none;
+  margin:0; padding:0; background:transparent; overflow:visible; border:0; box-shadow:none;
+}
+.barrio .console dialog.lens[open] { display:grid; place-items:center; }
+.barrio .binder:has(.gallery) { border-color:transparent; box-shadow:none; }
+.barrio .binder .gallery { background:#0b0922f2; }
+.barrio .binder .gallery .magnify {
+  inset:0; height:100%; padding:0; display:grid; place-items:center;
+}
+.barrio :is(.lens,.gallery) .reader-close {
+  position:absolute; z-index:2; right:0; top:-48px; margin:0;
+  width:44px; height:44px; min-width:44px; min-height:44px;
+  padding:0; border:1px solid #726586; border-radius:6px;
+  background:#302947; color:#fff6db; font:24px/1 var(--display);
+}
+@media (max-height:559px) and (min-width:540px) {
+  .barrio { --reader-face:min(310px,82vw,calc((94dvh - 14px)/1.8)); }
+  .barrio :is(.lens,.gallery) .reader-close { top:0; right:-50px; }
 }
