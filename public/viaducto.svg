@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="cars" width="40" height="12" patternUnits="userSpaceOnUse">
+      <path fill="#371f40" d="M0 0h38v2h2v10H0z"/>
+      <path fill="#f37839" d="M1 1h36v2h2v7H1z"/>
+      <path fill="#303652" d="M2 2h35v6H2z"/>
+      <path fill="#ffdb89" d="M3 3h6v4H3zm10 0h3v4h-3zm5 0h3v4h-3zm7 0h5v4h-5zm7 0h4v4h-4z"/>
+      <path fill="#ffd68c" d="M1 1h35v1H1z"/>
+    </pattern>
+    <pattern id="bridge" width="52" height="64" patternUnits="userSpaceOnUse">
+      <path fill="#26243c" d="M0 24h52v11H37v3h-4v5h-3v18h-9V43h-3v-5h-4v-3H0z"/>
+      <path fill="#615073" d="M0 25h52v5H0zm21 14h3v21h-2V42h-1z"/>
+      <path fill="#ab6972" d="M0 25h52v2H0zm0 6h52v1H0z"/>
+    </pattern>
+  </defs>
+  <path fill="#162557" opacity=".27" d="M0 0h160v61H0z"/>
+  <path fill="url(#cars)" d="M0 12h120v12H0z"/>
+  <path fill="url(#bridge)" d="M0 24h160v37H0z"/>
+</svg>

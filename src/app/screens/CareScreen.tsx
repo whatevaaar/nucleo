@@ -1,3 +1,4 @@
+import { Cup } from './Cup';
 import './care.css';
 import { Goal } from '../Plans';
 import { Prop } from '../Props';
@@ -93,6 +94,7 @@ export function CareScreen() {
   return (
     <section className="home" data-activity={panel} data-priority={priority}>
       <div className={'scene ' + n.temperament} inert={!!panel}>
+        {!!save.league?.titles && !panel && <div className="cup-shelf"><Cup /></div>}
         <div className="badge">
           <strong>{n.name}</strong>{' '}
           <span>

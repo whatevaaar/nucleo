@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 80" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <g id="stall">
+      <path fill="#31203c" d="M0 29h38v2h3v3h3v4h3v6h-5v16H0z"/>
+      <path fill="#932e50" d="M0 30h37v2h3v3h3v3h2v5H0z"/>
+      <path fill="#ea5054" d="M0 30h37v2h3v3h3v3H0z"/>
+      <path fill="#ffe09c" d="M4 30h6v8H4zm12 0h6v4h2v4h-7v-4h-1zm12 0h6v2h2v3h2v3h-7v-3h-2v-3h-1z"/>
+      <path fill="#cb785f" d="M4 38h6v4H4zm13 0h7v4h-7zm14 0h7v4h-7zM2 46h2v10H2zm37 0h1v10h-1z"/>
+      <path fill="#ffb850" d="M6 46h3v3H6zm7 0h3v3h-3zm7 0h3v3h-3zM0 54h38v2H0z"/>
+    </g>
+    <pattern id="flags" width="24" height="9" patternUnits="userSpaceOnUse">
+      <path fill="#28203d" d="M0 0h24v1H0z"/>
+      <path fill="#d13b6c" d="M1 1h9v5H8v2H3V6H1z"/>
+      <path fill="#218397" d="M13 1h9v5h-2v2h-5V6h-2z"/>
+      <path fill="#ffcf74" d="M4 3h3v2H4zm12 0h3v2h-3z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#flags)" d="M0 9h160v9H0z"/>
+  <use href="#stall"/><use href="#stall" transform="translate(160) scale(-1 1)"/>
+</svg>
