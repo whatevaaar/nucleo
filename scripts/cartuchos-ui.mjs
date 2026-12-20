@@ -1,3 +1,4 @@
+import { compareScene } from './visual.mjs';
 import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -30,8 +31,10 @@ async function checkInspection(page, fits, width, height) {
   await fits('.lens');
   await fits('.lens footer');
   assert.match(await page.locator('.lens b').innerText(), /Cabeza/);
-  if ([320,390,844,1366].includes(width))
-    await page.screenshot({path:'scripts/shots/lectura-'+width+'.png'});
+  if ([320,390,844,1366].includes(width)) {
+    const png = await page.screenshot({path:'scripts/shots/lectura-'+width+'.png'});
+    if (width === 320) await compareScene(page, 'lectura320', png);
+  }
   await page.getByRole('button',{name:'Cerrar carta'}).click();
   assert.equal(await page.locator('.lens,.brief').count(), 0);
 }

@@ -12,6 +12,7 @@ try {
     });
     console.log(result.stdout);
   }
+  if (process.env.TEST_WEBKIT === '1') await run('mobile-smoke');
   await run('playtest');
   await run('playtest', '1');
   for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad', 'audio']) await run(name + '-ui');
