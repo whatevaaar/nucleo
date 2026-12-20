@@ -36,6 +36,6 @@ export function tradeoffs(before:ReturnType<typeof profile>, after:ReturnType<ty
   const heavy = after.curve.slice(2).reduce((a,b)=>a+b,0) - before.curve.slice(2).reduce((a,b)=>a+b,0);
   if (heavy) lines.push((heavy>0?'+':'−')+Math.abs(heavy)+(Math.abs(heavy)===1?' carta':' cartas')+' de coste ≥2');
   const heat = after.heat - before.heat;
-  if (heat) lines.push((heat>0?'+':'−')+Math.abs(heat)+' calor en el mazo');
+  if (heat) lines.push(heat>0 ? 'Más calor al jugar (+'+heat+' en el mazo)' : 'Menos calor al jugar (−'+Math.abs(heat)+' en el mazo)');
   return lines;
 }

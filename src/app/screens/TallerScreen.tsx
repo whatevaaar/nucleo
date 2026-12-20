@@ -19,6 +19,13 @@ import { Riko } from '../Riko';
 import { useGameActions, useGameStore } from '../GameStore';
 import { ownedModels, playerLoadout, primaryNucleo } from '../gameState';
 
+const STYLE = {
+  Felino:'Esquiva y encadena cortes',
+  Tanque:'Protege la cabeza y dispara',
+  Mantis:'Marca y roba al atacar',
+  Escarabajo:'Convierte roturas en escudo',
+};
+
 const SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
 const SLOT_LABEL: Record<Slot, string> = {
   head: 'Cabeza',
@@ -73,6 +80,7 @@ export function TallerScreen() {
   // Selección por slot (ids de modelo); arranca del armado guardado.
   const [selected, setSelected] = useState<Record<Slot, string> | null>(null);
   const [removed, remove] = useState<PieceModel>();
+  const [chassis, setChassis] = useState(false);
   const [report, showReport] = useState(false);
   const [slot, setSlot] = useState<Slot>('rightArm');
   const [savedPulse, setSavedPulse] = useState(false);
@@ -145,10 +153,11 @@ export function TallerScreen() {
     }))
     .filter((d) => d.delta);
   const summary = tradeoffs(before,after);
-  const complete = frames.some(frame=>{
-    const kit = assemble(frame);
-    return SLOTS.every(k=>kit[k]===selected[k]);
-  });
+  function switchView(value:boolean) {
+    setChassis(value);
+    showReport(false);
+    window.scrollTo(0,0);
+  }
   function tryKit(kit:Record<Slot,string>) {
     playTones([[0,1,1,.048,'noise',.045],[.075,190,90,.085,'triangle',.08],[.13,720,860,.045]]);
     remove(cur.id !== kit[slot] ? cur : undefined);
@@ -159,7 +168,7 @@ export function TallerScreen() {
   function openSlot(key:Slot) {
     remove(undefined);
     setSlot(key);
-    showReport(false);
+    switchView(false);
   }
   const equip = () => {
     showReport(false);
@@ -188,13 +197,17 @@ export function TallerScreen() {
               ))}
             </div>
           </div>
-          <div className="part-tabs" role="group" aria-label="Inventario por pieza">
+          <div className="bench-switch" role="group" aria-label="Modo de armado">
+            <button aria-pressed={!chassis} onClick={()=>switchView(false)}>Piezas</button>
+            <button aria-pressed={chassis} onClick={()=>switchView(true)}>Chasis</button>
+          </div>
+          {!chassis && <div className="part-tabs" role="group" aria-label="Inventario por pieza">
             {SLOTS.map(k => (
               <button key={k} aria-pressed={k === slot} onClick={() => openSlot(k)}>
                 {SLOT_LABEL[k]}{savedLoadout?.[k].id !== selected[k] && ' *'}
               </button>
             ))}
-          </div>
+          </div>}
           {affection && <div className="deck-signal" role="status">{affection}</div>}
         </div>
 
@@ -202,6 +215,23 @@ export function TallerScreen() {
           {report ? (
             <KitReport before={before} after={after} changes={changes}
             signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Jugar')} />
+          ) : chassis ? (
+            <section className="chassis-shelf">
+              <h3>Probar chasis completo</h3>
+              <p>Cambia las cinco piezas. Conservas tus programas.</p>
+              <div className="frames" role="group" aria-label="Probar chasis">
+                {frames.map(frame => {
+                  const kit = assemble(frame);
+                  return <button key={frame} type="button"
+                    aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
+                    onClick={() => tryKit(kit)}>
+                    <Riko parts={kit} seed={nucleo.seed} name={frame}/>
+                    <strong>{frame}</strong><span>{STYLE[frame]}</span>
+                  </button>;
+                })}
+              </div>
+              {summary.length > 0 && <div className="trade" role="status">{summary.join(' · ')}</div>}
+            </section>
           ) : <>
           <div className="slot-block">
             <div className="slot-head">
@@ -239,20 +269,6 @@ export function TallerScreen() {
                   ))}
                 </div>
           </div>
-          <details className="kits" open={complete || undefined}>
-            <summary>Probar chasis completo · 5 piezas</summary>
-          <div className="frames" role="group" aria-label="Probar chasis">
-            {frames.map(frame => {
-              const kit = assemble(frame);
-              return <button key={frame} type="button"
-                aria-pressed={SLOTS.every(k => selected[k] === kit[k])}
-                onClick={() => tryKit(kit)}>
-                <PixelArt kind="part" id={kit.head} />{frame}
-              </button>;
-            })}
-          </div>
-
-          </details>
           </>}
         </div>
       </div>
@@ -285,7 +301,7 @@ export function TallerScreen() {
         <button className="undo-piece" aria-pressed={report} onClick={() => {
           showReport(!report);
           window.scrollTo(0,0);
-        }}>{report ? 'Ver piezas' : isSaved ? 'Ver mazo' : 'Ver impacto'}</button>
+        }}>{report ? (chassis?'Ver chasis':'Ver piezas') : isSaved ? 'Ver mazo' : 'Ver impacto'}</button>
         <button type="button" className="btn btn--primary"
           aria-label={isSaved ? undefined : 'Equipar · ' + active.name} disabled={isSaved} onClick={equip}>
           {isSaved ? '✓ Armado guardado' : <>Equipar<span> · {active.name}</span></>}
