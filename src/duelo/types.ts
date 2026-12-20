@@ -272,6 +272,8 @@ export type DuelEventType =
   | 'overclock'
   | 'piece_broken'
   | 'draw'
+  | 'shuffle'
+  | 'recover'
   | 'keep'
   | 'round_end'
   | 'defeat'
@@ -281,6 +283,7 @@ export type DuelEventType =
 export interface DuelEvent {
   round: number;
   type: DuelEventType;
+  recoveredUid?: string;
   side: Side;
   cardId?: string;
   source?: Slot | 'core';

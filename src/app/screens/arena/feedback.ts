@@ -17,17 +17,16 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
   const old = before.a;
   const next = after.a;
   const hand = new Set(old.hand.map(c => c.uid));
-  const discard = new Set(old.discard.map(c => c.uid));
   const reserved = new Set(kept);
   const closing = before.phase === 'endRound';
   const drawn = next.hand.filter(c => closing ? !reserved.has(c.uid) : !hand.has(c.uid));
-  const shuffle = [...next.deck,...drawn].some(c => discard.has(c.uid)) ||
-    (closing && [...next.deck,...drawn].some(c => hand.has(c.uid)));
+  const shuffle = events.some(e => e.side === 'a' && e.type === 'shuffle');
+  const recovered = events.flatMap(e => e.type === 'recover' && e.recoveredUid ? [e.recoveredUid] : []);
   const buried = closing ? old.hand.filter(c => !reserved.has(c.uid)) : next.discard.filter(c => hand.has(c.uid));
   const mixDelay = buried.length ? .18 : 0;
   const dealDelay = mixDelay + (shuffle ? .38 : 0);
   return {
-    hits, breaks, played, shuffle,
+    hits, breaks, played, shuffle, recovered,
     breakBeats: breaks.map(e=>Math.max(0,events.slice(0,events.indexOf(e)).filter(x=>x.type==='hit').length-1)),
     draw: drawn.length,
     discarded: buried.length,

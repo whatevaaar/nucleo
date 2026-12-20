@@ -18,6 +18,7 @@ export {
   legalReactions,
   legalTargets,
   canPlayCard,
+  overclockReady,
   currentThreat,
   finalHp,
   effectiveCost,
