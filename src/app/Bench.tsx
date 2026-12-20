@@ -1,3 +1,4 @@
+import { energyPercent } from './energyPercent';
 import { historyOf } from './battleMemory';
 import { Volume } from './Volume';
 import { useState } from 'react';
@@ -58,7 +59,7 @@ export function Radio({ n, close }: { n: Nucleo; close: () => void }) {
           close();
         }}
       >
-        Recargar · {n.energy}%
+        Recargar · {energyPercent(n.energy)}%
       </button>
     </>
   );

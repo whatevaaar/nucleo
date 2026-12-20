@@ -60,3 +60,18 @@
 .claim-reader strong {color:var(--gold);font-size:19px}
 .claim-reader .fit {color:var(--ice)}
 .barrio .console .claim-reader .btn {display:block;width:100%;min-height:44px;margin-top:8px}
+
+/* Keep the reward actions visible below the fixed-height desktop arena. */
+@media (min-width: 901px) and (min-height: 740px) {
+  .console .reward-cards { grid-template-columns: repeat(3, minmax(0, 300px)); }
+  .barrio .console .reward-btn {
+    grid-template-columns: minmax(72px, 35%) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    padding: 8px;
+    gap: 4px 10px;
+    text-align: left;
+  }
+  .console .reward-btn .scene-art { grid-area: 1/1/4/2; width: 100%; }
+  .console .reward-label { margin-block: 6px; }
+}

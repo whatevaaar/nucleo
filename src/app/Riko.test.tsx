@@ -63,3 +63,15 @@ it('cada chasis tiene píxeles propios, dentro de la paleta y con armas desmonta
   });
   expect(new Set(shapes).size).toBe(4);
 });
+
+it('keeps a visible mechanical frame connecting a broken torso and dims the destroyed head', () => {
+  for (const frame of frames) {
+    const parts = assemble(frame);
+    const intact = renderToStaticMarkup(<Riko parts={parts} seed={7} name="Sol" />);
+    const broken = renderToStaticMarkup(<Riko parts={parts} seed={7} name="Sol" damage={['torso', 'head']} />);
+    expect(intact).not.toContain('data-exposed-frame');
+    expect(broken).toContain('data-exposed-frame="true"');
+    expect(broken).toMatch(/data-slot="head"[^>]* data-damaged="true"/);
+    expect(broken).toMatch(/data-slot="torso"[^>]* data-damaged="true"/);
+  }
+});

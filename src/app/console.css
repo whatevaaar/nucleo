@@ -1807,3 +1807,32 @@
   .console .lens article { gap:6px; padding:9px; }
   .console .lens b { font-size:14px; }
 }
+
+/* Keep full-width cards inside the hand, including their rotated edges. */
+@media (min-width: 901px) and (min-height: 560px) {
+  .barrio.arena .console {
+    --size: min(12vw, 18dvh, 183px, calc((min(100vw, 1360px) - 116px) / 7));
+  }
+  .console .rack {
+    padding-inline: 12px;
+    min-width: 0;
+  }
+  .console .drawn,
+  .console .drawn:has(:nth-child(6)) {
+    padding-inline: 14px;
+    scroll-padding-inline: 14px;
+  }
+}
+/* Don't stretch the robots to fill space left by a reaction or reward. */
+@media (min-width: 901px) and (min-height: 740px) {
+  .barrio.arena .console .match {
+    flex: 0 0 auto;
+  }
+  .console .match .ring {
+    flex: 0 0 clamp(180px, 28dvh, 310px);
+  }
+  .console .arena-result {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
