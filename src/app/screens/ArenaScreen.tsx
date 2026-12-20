@@ -4,7 +4,7 @@ import { arenaLine, resultLine } from '../battleMemory';
 import { score } from './arena/sounds';
 import { Volume } from '../Volume';
 import { playTones } from '../synth';
-import { feedback, pose } from './arena/feedback';
+import { feedback, fighterBeat } from './arena/feedback';
 import { Effects, type Sequence } from './arena/Effects';
 import { inLeague, venues } from '../../duelo/league';
 import type { Slot } from '../../shared';
@@ -126,7 +126,6 @@ export function ArenaScreen() {
   };
 
   const cue = motion.cue;
-  const impact = cue?.hits.at(-1);
   const confirmPlay = () => {
     if (previewInput) dispatch(previewInput);
   };
@@ -261,19 +260,25 @@ export function ArenaScreen() {
             </span>
           )}
           {cue && <Effects key={motion.n} cue={cue}/>}
-          {[duel.a, duel.b].map((f, i) => (
+          {[duel.a, duel.b].map((f, i) => {
+            const beat = fighterBeat(cue, f.side);
+            return (
             <div
               className={
                 'fighter ' +
                 (legal.length && !!i !== selfTarget ? 'aim ' : '') +
-                (impact?.side === f.side ? 'swing' : impact ? 'recoil' : '')
+                (beat.pose ? 'swing' : beat.impact >= 0 ? 'recoil' : '')
               }
               data-side={i ? 'enemy' : 'player'}
               data-vent={f.heat >= 90}
-              data-broken={cue?.breaks.some(e=>e.side === f.side)}
-              data-pose={pose(cue?.hits.find(h => h.side === f.side), i ? undefined : cue?.played)}
+              data-broken={beat.broken >= 0}
+              data-shutdown={beat.shutdown}
+              data-pose={beat.pose}
+              data-outcome={finished && cue ? (duel.draw ? 'draw' : duel.winner === f.side ? 'win' : 'loss') : undefined}
+              style={{'--attack-beat':beat.attack,'--impact-beat':Math.max(0,beat.impact),
+                '--break-beat':Math.max(0,beat.broken),'--ending':resultBeat+'s'} as React.CSSProperties}
               data-drive={f.pieces.legs.modelId.split('-')[0]}
-              data-arm={cue?.hits.find(h => h.side === f.side)?.source}
+              data-arm={beat.arm}
               key={f.botId + ':' + motion.n}
             >
               {f.heat >= 90 && <span className="steam" aria-hidden="true"><i/><i/><i/></span>}
@@ -315,7 +320,7 @@ export function ArenaScreen() {
                   />
                 ))}
             </div>
-          ))}
+          );})}
         </div>
       </div>
       {myTurn && (

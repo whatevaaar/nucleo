@@ -16,6 +16,7 @@ export function Effects({cue}: {cue:Sequence}) {
       <div key={i} className={'strike '+actionKind(hit.cardId)} data-from={hit.side}
         data-target={hit.target} style={offset(i)}>
         <i className="trail" />
+        {actionKind(hit.cardId) === 'burst' && <><i className="trail second" /><i className="trail third" /></>}
         <svg className="hit-frames" viewBox="0 0 32 32" shapeRendering="crispEdges">
           <path fill="#fff9dc" d="M14 5h4v7h3v2h8v4h-8v2h-3v8h-4v-8h-3v-2H3v-4h8v-2h3z"/>
           <path fill="#ffe082" d="M9 6h14v3H9zM6 9h3v14H6zM23 9h3v14h-3zM9 23h14v3H9zM3 3h4v4H3zM25 25h4v4h-4zM25 3h4v4h-4zM3 25h4v4H3z"/>
@@ -26,6 +27,10 @@ export function Effects({cue}: {cue:Sequence}) {
     {cue.breaks.map((e,i) => <div className="debris" key={i} data-side={e.side} data-target={e.target} style={offset(cue.breakBeats[i])}>
       <i/><i/><i/><i/>{e.target && <b>{SLOT_LABEL[e.target]} · ROTA</b>}
     </div>)}
+    {cue.played && actionKind(cue.played.cardId) === 'cool' &&
+      <div className="cool-fx" data-side="a"><i/><i/><i/><i/></div>}
+    {cue.shutdowns.map(e => <div className="shutdown-fx" data-side={e.side} key={e.side}
+      style={offset(Math.max(0,cue.hits.length-1))}><i/><i/><i/><b>FUSIÓN</b></div>)}
     {cue.played?.cardId && <span className="motion launch"><ActionArt id={cue.played.cardId}/></span>}
     <Stack count={cue.exiled} direction="burn"/>
 

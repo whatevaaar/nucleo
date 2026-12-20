@@ -67,3 +67,20 @@ it('sincroniza las roturas con el golpe que las provocó',()=>{
   );
   expect(feedback(s,next).breakBeats).toEqual([1]);
 });
+
+import { fighterBeat } from './feedback';
+it('sequences mixed attacks by fighter and distinguishes burst, EM and cooling', () => {
+  const before = duel();
+  const after = structuredClone(before);
+  after.log.push(
+    {type:'hit', round:1, side:'a', cardId:'rafaga'},
+    {type:'hit', round:1, side:'b', cardId:'pulso-em'},
+    {type:'piece_broken', round:1, side:'a', target:'torso'},
+    {type:'overheat_shutdown', round:1, side:'b'},
+  );
+  const cue = feedback(before, after);
+  expect(fighterBeat(cue,'a')).toMatchObject({pose:'burst', attack:0, impact:1, broken:1, shutdown:false});
+  expect(fighterBeat(cue,'b')).toMatchObject({pose:'em', attack:1, impact:0, broken:-1, shutdown:true});
+  expect(actionKind('enfriar')).toBe('cool');
+  expect(pose(undefined,{type:'card_played',side:'a',round:1,cardId:'disipador'})).toBe('cool');
+});

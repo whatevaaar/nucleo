@@ -5,6 +5,9 @@ import type { DuelState } from '../../../duelo';
 
 const timbres:Record<ReturnType<typeof actionKind>,Tone[]> = {
   shot:[[0,1100,135,.18]],
+  burst:[[0,1024,200,.09,'square'],[.055,900,140,.09,'square'],[.11,780,100,.11,'square']],
+  em:[[0,1550,220,.16,'triangle'],[.035,770,330,.13,'sawtooth',.055],[.12,1,1,.12,'noise']],
+  cool:[[0,260,490,.2,'triangle'],[.09,1,1,.19,'noise',.035],[.18,580,830,.17,'triangle']],
   fire:[[0,290,70,.23,'sawtooth'],[.04,1,1,.24,'noise']],
   slash:[[0,350,1850,.13,'triangle',.11],[.07,1,1,.12,'noise']],
   hammer:[[0,175,65,.14,'triangle',.14],[.18,97,32,.31,'square',.08]],
@@ -16,12 +19,11 @@ export function score(cue:ReturnType<typeof feedback>, before:DuelState, after:D
   const notes = medals[animal].notes;
   const id = cue.played?.cardId;
   const kind = actionKind(id);
-  if (kind === 'block' || kind === 'evade') tones.push(...timbres[kind]);
+  if (!cue.hits.length && ['block','evade','em','cool'].includes(kind)) tones.push(...timbres[kind]);
   else if (id && !cue.hits.length) tones.push([0,330,660,.11]);
   cue.hits.forEach((hit,i) => {
     const time = i * .23;
     for (const [t,...rest] of timbres[actionKind(hit.cardId)]) tones.push([time+t,...rest]);
-    if (hit.cardId === 'rafaga') tones.push([time+.06,920,170,.12],[time+.12,830,120,.1]);
     tones.push([time+.23,1,1,.105,'noise',.09]);
   });
   if (cue.breaks.length) {
@@ -36,6 +38,11 @@ export function score(cue:ReturnType<typeof feedback>, before:DuelState, after:D
   if (cue.exiled) tones.push([.06,860,55,.2,'triangle']);
   for (let i=0;i<cue.draw;i++) tones.push([cue.dealDelay+.205+i*.055,535+i*80,700+i*80,.05,'square',.026]);
   if (before.a.heat < 90 && after.a.heat >= 90) tones.push([.3,880,880,.11],[.47,880,880,.11]);
+  if (cue.shutdowns.length) {
+    const time = .26 + Math.max(0, cue.hits.length-1)*.23;
+    tones.push([time,180,39,.36,'sawtooth',.12],[time+.08,1,1,.3,'noise',.08],
+      [time+.37,170,90,.21,'triangle',.05]);
+  }
   if (after.phase === 'finished') notes.forEach((hz,i) => {
     const pitch = after.winner === 'a' ? hz * 2 : hz / 2;
     tones.push([.68+Math.max(0,cue.hits.length-1)*.23+i*.12,pitch,pitch,.21]);
