@@ -377,7 +377,7 @@ export interface DuelState {
   rewardPrograms?: string[];
   mulligans?: number;
   guardRound?: number;
-  signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string };
+  signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string; favorite?: string };
   seed: number;
   /** Estado RNG resumible (mulberry32 state). El único consumidor: barajar. */
   rngState: number;

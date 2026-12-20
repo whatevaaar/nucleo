@@ -6,7 +6,7 @@ import type { Nucleo, Slot } from '../shared';
 import { chirp } from './medals';
 import { useGameStore } from './GameStore';
 import { Riko } from './Riko';
-import { PIECE_BY_ID } from '../duelo';
+import { cardDef, PIECE_BY_ID } from '../duelo';
 import { echo } from './ritual';
 
 export function Radio({ n, close }: { n: Nucleo; close: () => void }) {
@@ -107,6 +107,7 @@ export function Scrapbook({ n }: { n: Nucleo }) {
       </div>}
       {n.medal && k?.tune && <blockquote>{echo[n.medal]}</blockquote>}
       {favorite && history && <p>★ {PIECE_BY_ID[favorite]?.name} · Su favorita en el taller. La usó en {history.uses[favorite]} duelos.</p>}
+      {history?.favoriteCard && <p>★ {cardDef(history.favoriteCard).name} · Su técnica favorita, practicada en {history.cardUses?.[history.favoriteCard]} duelos.</p>}
       {close && <p>{close.hp === 1 ? 'Quedaba un punto' : 'Quedaban ' + close.hp + ' puntos'} de cabeza cuando vencimos a {close.rival}. {n.name} todavía guarda el tornillo que se soltó aquella tarde.</p>}
       {arm && <p>Despiece voluntario × {arm.count} · Contra {arm.rival}, {n.name} te entregó {arm.name} antes de soltar el brazo.</p>}
       {history?.comeback && <p>La revancha contra {history.comeback} · Esta vez ganamos. {n.name} pidió repetir el saludo del final.</p>}
