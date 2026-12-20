@@ -260,11 +260,13 @@ function commitAiIntention(state: DuelState): void {
   const guard = b.hand.find(
     (c) => c.cardId === 'guardia' && c.source !== 'core' && !b.pieces[c.source].disabledTtl,
   );
+  const brace = b.botId==='liga-yunque' && state.round%2===1 &&
+    (state.round===1 || state.log.some(e=>e.round===state.round-1 && e.side==='a' && e.type==='hit' && e.target==='head'));
   if (
-    state.aiPattern.id === 'puno' &&
+    state.aiPattern.id === 'puno'  &&
     roundTactic(state) !== 'Doble martillo' &&
     guard &&
-    b.pieces.head.hp <= 40 &&
+    (b.pieces.head.hp <= 40 || brace) &&
     b.energy >= 1 &&
     state.log.filter((e) => e.side === 'b' && e.cardId === 'guardia').length < 2
   ) {
@@ -279,7 +281,7 @@ function commitAiIntention(state: DuelState): void {
       text: b.name + ' protege la cabeza con Guardia.',
     });
   }
-  const intention = decideIntention(b, state.a, state.aiPattern);
+  const intention = decideIntention(b, state.a, state.aiPattern,state.round);
   state.intention = intention;
   state.resolvingStep = 0;
 

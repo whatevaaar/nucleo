@@ -1,3 +1,4 @@
+import { activeTactic } from '../../../duelo/tactics';
 import { signatureStatus } from '../../../duelo/signatures';
 import { ActionArt } from '../../Cartridge';
 import type { Slot } from '../../../shared';
@@ -183,13 +184,15 @@ export function IntentionBanner({duel, threat}: {
   if (duel.phase === 'finished' || duel.phase === 'endRound') return null;
   const steps = threat ? [threat] : duel.intention?.steps ?? [];
   const active = steps.filter(s=>!stepInvalid(duel,s));
-  if (!active.length) return null;
+  const tactic=activeTactic(duel);
+  if (!active.length && !tactic) return null;
   return <div className="intent-tokens" role="group" aria-label={'Plan de '+duel.b.name}>
+    {tactic && <span className="tactic-chip" title={tactic.text}>{tactic.text?.split(' · ')[0]}</span>}
     {active.map((s,i) => <span key={i} title={origin(s.source)+' · '+cardDef(s.cardId).text}
       aria-label={cardDef(s.cardId).name+' a '+SLOT_LABEL[s.target ?? 'head']}>
       <ActionArt id={s.cardId}/>
       <b>{cardDef(s.cardId).name}</b>
-      <small>→ {SLOT_LABEL[s.target ?? 'head']}</small>
+      <small>{s.source==='core'?'Núcleo':SLOT_LABEL[s.source]} → {SLOT_LABEL[s.target ?? 'head']}</small>
     </span>)}
   </div>;
 }
