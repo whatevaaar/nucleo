@@ -106,3 +106,30 @@ it.each([0,1,2])('Retales cumple el escudo anunciado con %i roturas', count=>{
     Object.assign(s.a.pieces[k],{hp:0,broken:true});
   expect(play(s,'retales').a.pieces.head.shield).toBe(10+7*count);
 });
+
+it('Pistón al rojo recompensa conservar calor sin aumentar el riesgo por sí mismo', () => {
+  const cool = duel('piston');
+  cool.b.pieces.torso.broken = true;
+  const hot = structuredClone(cool);
+  hot.a.heat = 80;
+  const low = play(cool,'piston');
+  const high = play(hot,'piston');
+  expect(low.b.pieces.head.hp - high.b.pieces.head.hp).toBe(17); // 20 base × 1.25 menos 8 base
+  expect(high.a.heat).toBe(80);
+});
+it.each([69,70])('Disipador enfría y roba una carta antes de exiliarse (%i)', heat => {
+  const s = duel('disipador');
+  s.a.heat = heat;
+  const t = play(s,'disipador');
+  expect(t.a.heat).toBe(heat-25);
+  expect(t.a.hand).toHaveLength(1);
+  expect(t.a.exile?.at(-1)?.cardId).toBe('disipador');
+});
+it.each([89,90])('Ignición respeta el umbral de penetración (%i)', heat => {
+  const s = duel('ignicion');
+  s.a.heat = heat;
+  s.b.pieces.torso.broken = true;
+  s.b.pieces.head.shield = 30;
+  const t = play(s,'ignicion');
+  expect(t.b.pieces.head.hp).toBe(s.b.pieces.head.hp - (heat>=90?33:0));
+});

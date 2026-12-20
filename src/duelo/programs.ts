@@ -39,7 +39,7 @@ const sets: Record<Family, CardDef[]> = {
       true,
     ),
     program('inyeccion', 'Inyección', 1, '12 daño. +30 calor.', { damage: 12, selfHeat: 30 }),
-    program('piston', 'Pistón al rojo', 1, '6 daño +2 por cada 20 calor.', { damage: 6 }),
+    program('piston', 'Pistón al rojo', 1, '8 daño +3 por cada 20 calor.', { damage: 8 }),
     program('frecuencia', 'Frecuencia prohibida', 2, '12 daño +1 por cada 4 calor. +20 calor.', {
       damage: 12,
       selfHeat: 20,
@@ -58,12 +58,12 @@ const sets: Record<Family, CardDef[]> = {
       'disipador',
       'Disipador',
       0,
-      '−25 calor. Descarta 1.',
-      { selfCool: 25, discard: 1 },
+      '−25 calor. Roba 1.',
+      { selfCool: 25, draw: 1 },
       true,
     ),
-    program('ignicion', 'Ignición', 2, '21 daño. Desde 90 calor ignora escudo y armadura.', {
-      damage: 21,
+    program('ignicion', 'Ignición', 2, '24 daño. Desde 90 calor ignora escudo y armadura.', {
+      damage: 24,
     }),
     program('fusible', 'Fusible', 1, 'Evita la próxima fusión y vuelve a 40 calor.', {}, true),
     program(

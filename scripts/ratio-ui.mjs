@@ -11,6 +11,12 @@ try {
     await p.goto(process.env.URL);
     const click=name=>p.getByRole('button',{name}).first().click();
     for(const label of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Armar','Mazos ·']) await click(label);
+    const piston=p.locator('.program-grid .inspect').filter({hasText:'Pistón al rojo'});
+    assert.match(await piston.innerText(),/Daño 8/i);
+    await piston.click();
+    await p.getByText('8 daño +3 por cada 20 calor.',{exact:false}).first().waitFor();
+    await p.screenshot({path:'scripts/shots/ratio/overclock-'+viewport.width+'.png'});
+    await p.keyboard.press('Escape');
     for(let i=0;i<3;i++) await p.locator('.program-grid .add:enabled').first().click();
     await p.getByText('12 de equipo + 8 programas',{exact:true}).waitFor();
     assert.equal(await p.locator('.take-out').count(),8);
