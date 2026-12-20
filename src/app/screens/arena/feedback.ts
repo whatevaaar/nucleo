@@ -30,6 +30,7 @@ export function feedback(before: DuelState, after: DuelState, kept:string[] = []
   const dealDelay = mixDelay + (shuffle ? .38 : 0);
   return {
     hits, breaks, played, shuffle, recovered,
+    passives: events.filter(e=>e.type==='passive'),
     shutdowns: events.filter(e => e.type === 'overheat_shutdown'),
     breakBeats: breaks.map(e=>Math.max(0,events.slice(0,events.indexOf(e)).filter(x=>x.type==='hit').length-1)),
     draw: drawn.length,

@@ -71,3 +71,22 @@ it('Reactor devuelve energía al cruzar 70 una vez por ronda y nunca en fusión'
   s.a.heat = 69;
   expect(play(s,'arranque').a.energy).toBe(3);
 });
+
+import { signatureStatus } from './signatures';
+it('previews an honest chassis signature and emits an event only when the passive triggers',()=>{
+  const s=arena({head:'Felino-head'},'replegarse','rafaga');
+  expect(signatureStatus(s.a,s.b)[0].status).toBe('prepare');
+  const ready=play(s,'replegarse');
+  expect(signatureStatus(ready.a,ready.b)[0].status).toBe('ready');
+  const attack=play(ready,'rafaga');
+  expect(attack.log.filter(e=>e.type==='passive').map(e=>e.text)).toContain('Acecho felino · +4 daño');
+  ready.a.pieces.head.disabledTtl=1;
+  expect(signatureStatus(ready.a,ready.b)[0].status).toBe('offline');
+  expect(play(ready,'rafaga').log.filter(e=>e.type==='passive')).toHaveLength(0);
+});
+it('mantis and beetle make their existing resource bonuses observable',()=>{
+  const s=arena({head:'Mantis-head'},'marcar','rafaga');
+  expect(play(play(s,'marcar'),'rafaga').log.some(e=>e.type==='passive' && e.text?.includes('Roba 1'))).toBe(true);
+  const b=arena({torso:'Escarabajo-torso'},'despiece');
+  expect(play(b,'despiece').log.some(e=>e.type==='passive' && e.text?.includes('+12 escudo'))).toBe(true);
+});

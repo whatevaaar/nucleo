@@ -1853,3 +1853,14 @@
   .console .dock:has(.direct-mode) { flex-direction:row; gap:5px; padding-inline:4px; }
   .console .dock:has(.direct-mode) .hint { flex:1; }
 }
+
+.hardware-signature {
+  grid-column:1/-1; font:12px/1.3 var(--display); color:var(--ice);
+  background:#171831; border-block:1px solid #4e7778; padding:2px 4px;
+}
+.hardware-signature summary { cursor:pointer; min-height:18px; }
+.hardware-signature div { color:var(--paper); padding:3px 0; }
+.hardware-signature div[data-ready=true] { color:var(--ice); }
+@media(max-width:560px), (max-height:559px) {
+  .hardware-signature { font-size:10px; }
+}

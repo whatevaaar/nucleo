@@ -1,3 +1,4 @@
+import { signatureDamage } from './signatures';
 // duelo/resolve.ts — RESOLUTOR de daño y efectos (NUCLEO_PLAN §4.2).
 //
 // Orden de daño: base → modificadores ofensivos → reacción → reparto por cobertura
@@ -37,10 +38,10 @@ export function computeDirectDamage(
   card: CardDef,
   sourceSlot: Slot | 'core',
   targetPiece: DuelPiece | undefined,
-): { damage: number; extraSelfHeat: number; extraRivalHeat: number } {
+): { damage: number; extraSelfHeat: number; extraRivalHeat: number; hardware: ReturnType<typeof signatureDamage> } {
   const eff = card.effect;
   if (!eff || eff.damage == null) {
-    return { damage: 0, extraSelfHeat: 0, extraRivalHeat: 0 };
+    return { damage: 0, extraSelfHeat: 0, extraRivalHeat: 0, hardware: [] };
   }
 
   let dmg = eff.damage;
@@ -63,8 +64,8 @@ export function computeDirectDamage(
   const source = sourceSlot !== 'core' ? attacker.pieces[sourceSlot] : undefined;
   const headPassive = attacker.pieces.head?.passive;
 
-  if (hasPassive(attacker, 'cat-pounce') && attacker.mobilityUsedThisRound) dmg += 4;
-  if (source?.passive === 'siege' && !source.disabledTtl && !source.broken && attacker.pieces.head.shield) dmg += 5;
+  const hardware = signatureDamage(attacker,source?.passive,!!source && !source.disabledTtl && !source.broken);
+  dmg += hardware.reduce((sum,b)=>sum+b.damage,0);
   // Óptica Scout: primer ataque contra marca suma 4 (la cabeza debe estar viva).
   if (headPassive === 'scout-mark-bonus' && !attacker.pieces.head.broken && targetPiece?.marked) {
     dmg += 4;
@@ -108,7 +109,7 @@ export function computeDirectDamage(
     dmg = Math.floor((dmg * (attacker.heat >= 90 ? 140 : attacker.heat >= 70 ? 125 : 110)) / 100);
   }
 
-  return { damage: Math.max(0, dmg), extraSelfHeat, extraRivalHeat };
+  return { damage: Math.max(0, dmg), extraSelfHeat, extraRivalHeat, hardware };
 }
 
 /** Resultado de aplicar un monto a una pieza (tras armadura+escudo). */

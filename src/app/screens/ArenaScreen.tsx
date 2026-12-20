@@ -251,6 +251,7 @@ export function ArenaScreen() {
             <FighterPanel
               key={side}
               fighter={duel[side]}
+              rival={duel[side==='a'?'b':'a']}
               side={side === 'a' ? 'player' : 'enemy'}
               after={forecast?.[side]}
               incoming={side === 'a' ? incoming : {}}

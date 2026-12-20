@@ -1,3 +1,4 @@
+import { signatureLabel } from './signatures';
 import { activeTactic, breachCoraza, prepareTactic, roundTactic } from './tactics';
 import { RETALES } from './programs';
 import { callSignal } from './signal';
@@ -308,7 +309,7 @@ function resolveDamageCard(
   const targetPiece = defender.pieces[target];
   if (!targetPiece) return;
 
-  const { damage, extraSelfHeat, extraRivalHeat } = computeDirectDamage(
+  const { damage, extraSelfHeat, extraRivalHeat, hardware } = computeDirectDamage(
     attacker,
     defender,
     def,
@@ -338,11 +339,14 @@ function resolveDamageCard(
     dmg = Math.max(0, dmg - mod.reduceBy - mod.absorb);
   }
 
+  for (const bonus of hardware) log(state,{type:'passive',side:attacker.side,source:sourceSlot,
+    cardId:def.id,text:signatureLabel(bonus.id)+' · +'+bonus.damage+' daño'});
+
   // Marca: el próximo impacto directo reduce cobertura y consume la marca.
   const bypassCoverage = targetPiece.marked;
   if (bypassCoverage && hasPassive(attacker,'mantis-hunt')) {
     drawTo(state, attacker, attacker.hand.length + 1);
-    log(state,{type:'draw',side:attacker.side,text:'Ojos compuestos · Robo por marca'});
+    log(state,{type:'passive',side:attacker.side,text:signatureLabel('mantis-hunt')+' · Roba 1 por marca'});
   }
   if (targetPiece.marked) {
     targetPiece.marked = false;
@@ -462,7 +466,7 @@ function onPieceBroken(state: DuelState, fighter: Fighter, slot: Slot): void {
   removeCardsOfSource(fighter, slot);
   if ((slot === 'leftArm' || slot === 'rightArm') && hasPassive(fighter,'shell-salvage')) {
     fighter.pieces.head.shield += 12;
-    log(state,{type:'guard',side:fighter.side,text:'Caparazón · +12 escudo de cabeza'});
+    log(state,{type:'passive',side:fighter.side,text:signatureLabel('shell-salvage')+' · +12 escudo de cabeza'});
   }
   // Las amenazas pendientes de esa fuente se cancelan al revalidar en la resolución.
 }
