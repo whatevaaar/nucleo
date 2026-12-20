@@ -1836,3 +1836,20 @@
     min-height: 0;
   }
 }
+
+/* Optional fast play, separate from animation speed and never automatic for risk. */
+.console .dock .direct-mode {
+  flex:none; min-height:44px; padding-inline:8px; cursor:pointer;
+  background:#252344; color:var(--paper); border:1px solid #79769d;
+  font:13px var(--display); white-space:nowrap;
+}
+.console .dock .direct-mode[aria-pressed=true] {
+  color:#16132c; background:var(--ice); border-color:var(--ice);
+}
+@media(max-height:559px) and (min-width:560px) {
+  .console .dock .direct-mode { min-height:34px; }
+}
+@media(max-width:900px) and (min-height:560px) {
+  .console .dock:has(.direct-mode) { flex-direction:row; gap:5px; padding-inline:4px; }
+  .console .dock:has(.direct-mode) .hint { flex:1; }
+}
