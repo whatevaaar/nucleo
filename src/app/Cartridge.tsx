@@ -1,3 +1,4 @@
+import { expandedFace } from './cardFace';
 import { cardDef } from '../duelo';
 import { catalog, RETALES } from '../duelo/programs';
 import { medals, type Medal } from './medals';
@@ -113,6 +114,7 @@ export function Cartridge({
   const d = cardDef(id),
     p = catalog[id],
     [main, sub] = stats(id);
+  const face = expanded ? expandedFace(id) : undefined;
   return (
     <span className={expanded ? "cart cart-expanded" : "cart"} data-kind={category(id)} data-rare={!!p?.rare}>
       <span className="art">
@@ -122,7 +124,7 @@ export function Cartridge({
         </b>
         {d.exhaust && (
           <b className="exile" title="Se exilia">
-            ×
+            {expanded ? 'Exilia' : '×'}
           </b>
         )}
         {signal && <b className="from-signal">Señal</b>}
@@ -136,7 +138,14 @@ export function Cartridge({
         ) : d.name}
       </strong>
       <span className="readout">
-        {expanded ? <span className="rule-text">{d.text}</span> : <><b>{main}</b><small>{sub || (d.exhaust ? 'Exiliar' : category(id))}</small></>}
+        {face ? <>
+          {face.metrics.length > 0 && <span className="face-metrics">{face.metrics.map(m =>
+            <span className="face-metric" data-tone={m.tone} key={m.label}>
+              <b className="metric-value">{m.value}</b>
+              <span className="metric-label">{m.label}</span>
+            </span>)}</span>}
+          {face.rule && <span className="rule-text">{face.rule}</span>}
+        </> : <><b>{main}</b><small>{sub || (d.exhaust ? 'Exiliar' : category(id))}</small></>}
       </span>
       <small className="origin">
         {p?.rare ? '★ ' : ''}

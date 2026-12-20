@@ -53,3 +53,19 @@ it('cada carta ocupa una celda propia dentro del atlas de 9 × 6', () => {
   });
   expect(new Set(cells).size).toBe(cells.length);
 });
+
+it('every expanded card exposes structured effects or a meaningful rule', async () => {
+  const { expandedFace } = await import('./cardFace');
+  for(const d of Object.values(CARDS)) {
+    const {metrics,rule}=expandedFace(d.id);
+    expect(metrics.length > 0 || !!rule,d.id).toBe(true);
+    if(d.effect?.damage) expect(metrics.some(m=>m.tone==='damage'),d.id).toBe(true);
+    if(d.effect?.shield) expect(metrics.some(m=>m.tone==='shield'),d.id).toBe(true);
+    expect(renderToStaticMarkup(<Cartridge id={d.id} expanded />).includes('>Exilia<')).toBe(!!d.exhaust);
+  }
+  expect(expandedFace('inyeccion').metrics.map(m=>m.value)).toEqual(['12','+30']);
+  expect(expandedFace('guardia').metrics[0]).toMatchObject({value:'16',label:'Escudo'});
+  expect(expandedFace('combustion').metrics.map(m=>m.value)).toEqual(['16/28','−20']);
+  expect(expandedFace('piston').rule).toBe('+3 por cada 20 calor.');
+  expect(expandedFace('esquivar').rule).toContain('esta ronda');
+});

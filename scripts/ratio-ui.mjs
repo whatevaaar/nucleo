@@ -14,7 +14,7 @@ try {
     const piston=p.locator('.program-grid .inspect').filter({hasText:'Pistón al rojo'});
     assert.match(await piston.innerText(),/Daño 8/i);
     await piston.click();
-    await p.getByText('8 daño +3 por cada 20 calor.',{exact:false}).first().waitFor();
+    await p.locator('.cart-expanded .metric-value').filter({hasText:'8+'}).waitFor();
     await p.screenshot({path:'scripts/shots/ratio/overclock-'+viewport.width+'.png'});
     await p.keyboard.press('Escape');
     for(let i=0;i<2;i++) await p.locator('.program-grid .add:enabled').first().click();

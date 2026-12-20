@@ -1973,3 +1973,44 @@
   .console .dock .brief {flex:none;}
   .console .dock:not(:has(.boost)) .brief strong {max-width:11ch;}
 }
+
+/* An expanded cartridge reads like a playing card, not a paragraph. */
+.barrio .cart.cart-expanded {
+  padding:6px;
+  grid-template-rows:auto 12% minmax(0,1fr) 7%;
+}
+.barrio .cart.cart-expanded .title {
+  font-size:clamp(12px,7.8cqi,22px);
+  overflow-wrap:normal;
+}
+.barrio .cart.cart-expanded .readout {
+  display:flex; flex-direction:column; justify-content:center; gap:4px;
+  padding:4px; overflow:auto;
+}
+.barrio .cart.cart-expanded .face-metrics {
+  display:flex; align-items:start; justify-content:center; gap:4px; width:100%;
+}
+.barrio .cart.cart-expanded .face-metric {
+  display:grid; flex:1 1 0; min-width:0;
+  color:#302841; padding:2px 0;
+}
+.barrio .cart.cart-expanded .face-metric[data-tone=damage] { color:#952d29; }
+.barrio .cart.cart-expanded .face-metric[data-tone=shield] { color:#244d92; }
+.barrio .cart.cart-expanded .face-metric[data-tone=heat] { color:#8a431b; }
+.barrio .cart.cart-expanded .face-metric[data-tone=energy] { color:#65500d; }
+.barrio .cart.cart-expanded .metric-value {
+  font:900 clamp(16px,11.5cqi,32px)/1 var(--display);
+  color:inherit; margin:0; letter-spacing:-.035em;
+}
+.barrio .cart.cart-expanded .metric-label {
+  font:700 clamp(9px,5.2cqi,13px)/1.1 var(--display);
+  text-transform:uppercase;
+}
+.barrio .cart.cart-expanded .rule-text {
+  font:700 clamp(11px,6.4cqi,17px)/1.14 var(--display);
+  overflow-wrap:normal;
+}
+.barrio .cart.cart-expanded .exile {
+  width:auto; aspect-ratio:auto; padding:5px; border-radius:0 0 0 5px;
+  font-size:clamp(10px,5.8cqi,15px); text-transform:uppercase; margin:0;
+}
