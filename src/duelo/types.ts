@@ -202,6 +202,7 @@ export interface Fighter {
   fuse?: boolean;
   /** Cartas conservadas para la próxima mano (≤2). */
   reserved: CardInstance[];
+  prepared?: CardInstance[];
   // --- Banderas de duelo / ronda ---
   thermalUsed?: boolean;
   overclockUsed: boolean;
@@ -328,6 +329,8 @@ export interface KeepInput {
   uids: string[];
 }
 export type DuelInput =
+  | { kind: 'prepare'; side:'a'; uid:string }
+  | { kind: 'finishTurn'; side:'a'; uids:string[] }
   | { kind: 'reserve'; side:'a'; uid:string }
   | { kind: 'signal'; side: 'a'; uid: string }
   | PlayCardInput

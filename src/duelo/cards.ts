@@ -144,7 +144,7 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     name: 'Blindaje reactivo',
     cost: 1,
     tags: ['reaction'],
-    text: 'Reacción: absorbe hasta 20 del impacto y devuelve 8 a la fuente si absorbió daño.',
+    text: 'Preparación: absorbe hasta 20 del próximo impacto y devuelve 8 a la fuente si absorbió daño.',
     reaction: { absorb: 20, reflect: 8 },
   },
   desviar: {
@@ -152,7 +152,7 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     name: 'Desviar',
     cost: 1,
     tags: ['reaction'],
-    text: 'Reacción: reduce en 15 un golpe cuerpo a cuerpo y causa 5 a la fuente.',
+    text: 'Preparación: reduce en 15 el próximo golpe cuerpo a cuerpo y causa 5 a la fuente.',
     reaction: { reduce: 15, damageToSource: 5, meleeOnly: true },
   },
   interferencia: {
@@ -160,7 +160,7 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     name: 'Interferencia',
     cost: 1,
     tags: ['reaction'],
-    text: 'Reacción: cancela un ataque guiado.',
+    text: 'Preparación: cancela el próximo ataque guiado.',
     reaction: { cancels: 'guided' },
   },
   'pulso-em': {
@@ -198,7 +198,7 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 1,
     tags: ['reaction', 'mobility'],
     mobility: true,
-    text: 'Reacción: cancela un ataque esquivable.',
+    text: 'Preparación: cancela el próximo ataque esquivable.',
     reaction: { cancels: 'dodgeable' },
   },
   replegarse: {
@@ -248,8 +248,8 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     name: 'Señuelo',
     cost: 1,
     tags: ['reaction'],
-    text: 'Reacción: redirige un misil a otra pieza propia intacta con 12 de escudo temporal para ese impacto.',
-    reaction: { cancels: 'guided' }, // redirección se maneja aparte en el resolutor
+    text: 'Preparación: cancela el próximo ataque guiado.',
+    reaction: { cancels: 'guided' }, // señuelo hace fallar el ataque guiado
   },
 };
 

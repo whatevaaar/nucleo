@@ -229,7 +229,7 @@ async function playDuel(p, click, lose) {
   let restored = false;
   for (let step = 0; step < 90; step++) {
     if (await p.locator('.arena-result').isVisible()) {
-      if (lose) assert.ok(restored, 'Faltó recargar durante una reacción');
+      if (lose) assert.ok(restored, 'Faltó recargar durante el duelo');
       return;
     }
     if (await p.locator('.keep-bar').isVisible()) {
@@ -246,6 +246,11 @@ async function playDuel(p, click, lose) {
       }
       await p.locator('.btn--react').first().click();
     } else {
+      if (lose && !restored) {
+        const round=await p.locator('.rail').innerText();
+        await p.locator('main[data-saving="false"]').waitFor(); await p.reload();
+        assert.equal(await p.locator('.rail').innerText(),round); restored=true;
+      }
       await act(p, click, lose);
     }
   }

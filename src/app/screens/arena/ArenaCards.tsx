@@ -1,10 +1,10 @@
-import { reactionPlan } from '../../ReactionHint';
 import { ActionArt, Cartridge } from '../../Cartridge';
 import { catalog } from '../../../duelo/programs';
 import { useLayoutEffect, useRef } from 'react';
 import { useInspection } from './useInspection';
 import {
   canPlayCard,
+  canPrepareReaction,
   cardDef,
   effectiveCost,
   playableHand,
@@ -16,7 +16,7 @@ import { origin } from './labels';
 export function Hand({
   duel,
   selectedUid,
-  recommended,
+  kept,
   onSelect,
   onInspect,
   aim,
@@ -27,7 +27,7 @@ export function Hand({
   duel: DuelState;
   enlarge: (c: CardInstance | null) => void;
   selectedUid: string | null;
-  recommended?: string;
+  kept: string[];
   onSelect: (uid: string) => void;
   onInspect: (id: string) => void;
   aim: (uid:string, target:Element|null) => void;
@@ -53,7 +53,7 @@ export function Hand({
                   key={c.uid}
                   data-uid={c.uid}
                   data-card={d.id}
-                  data-recommended={recommended===c.uid}
+                  data-kept={kept.includes(c.uid)}
                   className={
                     'card-tile socket' +
                     (family && family === catalog[d.id]?.family ? ' linked' : '')
@@ -80,7 +80,7 @@ export function Hand({
                   }}
                   onDragEnd={() => onDrag('')}
                   aria-pressed={selectedUid === c.uid}
-                  disabled={off && !d.reaction}
+                  disabled={off}
 
                   onPointerEnter={e => { if(e.pointerType === 'mouse') onInspect(d.id); }}
                   onPointerLeave={e => { if(e.pointerType === 'mouse') inspect.reset(); onInspect(''); }}
@@ -204,8 +204,8 @@ export function KeepBar({
 
 export function availability(duel:DuelState, c:CardInstance) {
   const d = cardDef(c.cardId);
-  const check = canPlayCard(duel,c.uid);
-  const free = !check.ok && canPlayCard(duel,c.uid,true).ok;
+  const check = d.reaction ? canPrepareReaction(duel,c.uid) : canPlayCard(duel,c.uid);
+  const free = !d.reaction && !check.ok && canPlayCard(duel,c.uid,true).ok;
   return {d,check,free,off:!check.ok && !free};
 }
 
@@ -225,7 +225,7 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
   const index = cards.findIndex(c => c.uid === card.uid);
   const step = (dir:number) => onBrowse(cards[(index+dir+cards.length)%cards.length]);
   const {d,off,check,free} = availability(duel,card);
-  const plan = d.reaction ? reactionPlan(duel,card) : null;
+
   return (
     <dialog ref={dialog} className="lens" aria-labelledby="reader-name"
       onCancel={e=>{e.preventDefault();onClose();}}
@@ -251,13 +251,13 @@ export function Reader({duel,card,onClose,onBrowse,onChoose,children}:{
         </div>
         <div className="reader-details">
           {children}
-          {plan && <small>{typeof plan === 'string' ? plan : plan.text}</small>}
+          {d.reaction && <small>Se activa ante la próxima amenaza compatible. Expira al cerrar la ronda.</small>}
           {off && !d.reaction && <small>{check.reason}</small>}
           {free && <small>Overclock disponible</small>}
         </div>
         <footer>
           <button aria-label="Carta anterior" onClick={()=>step(-1)}>◀</button>
-          <button className="btn--primary" disabled={plan ? typeof plan === 'string' : off} onClick={onChoose}>{plan ? 'Preparar' : 'Elegir'}</button>
+          <button className="btn--primary" disabled={off} onClick={onChoose}>Elegir</button>
           <button aria-label="Carta siguiente" onClick={()=>step(1)}>▶</button>
         </footer>
       </article>
