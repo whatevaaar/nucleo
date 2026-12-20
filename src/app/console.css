@@ -1797,3 +1797,6 @@
   .binder .gallery .magnify { flex-direction:row; font-size:14px; }
   .binder .gallery .magnify > span { flex:none; width:40dvh; }
 }
+
+.barrio .console .decision .reserve-response { background: #cdaaff; color:#16132d; }
+.barrio .console .decision:has(.reserve-response) .pass-response { background:var(--panel); color:var(--paper); }

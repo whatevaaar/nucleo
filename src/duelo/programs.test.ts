@@ -97,3 +97,10 @@ it.each(programs)('consume una instancia de $name', ({ id, exhaust }) => {
   expect(t.a.hand.some((c) => c.uid === id)).toBe(false);
   expect(s.a.hand[0].uid).toBe(id);
 });
+
+it.each([0,1,2])('Retales cumple el escudo anunciado con %i roturas', count=>{
+  const s=duel('retales');
+  for (const k of (['leftArm','rightArm'] as const).slice(0,count))
+    Object.assign(s.a.pieces[k],{hp:0,broken:true});
+  expect(play(s,'retales').a.pieces.head.shield).toBe(10+7*count);
+});

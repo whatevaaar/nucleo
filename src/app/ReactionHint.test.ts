@@ -51,3 +51,16 @@ it('distingue misil guiado, falta de energía, inmovilización y apagado', () =>
   state.a.overheatedThisRound = true;
   expect(reactionHint(state, card)).toContain('Apagado');
 });
+
+it('una reserva inválida no termina el turno y una válida paga solo una vez',()=>{
+  const {state,card}=scenario('esquivar','misil');
+  const order={kind:'reserve',uid:card.uid,side:'a'} as const;
+  expect(applyInput(state,order)).toBe(state);
+  state.intention!.steps.push({...state.intention!.steps[0],cardId:'rafaga'});
+  expect(reactionHint(state,card)).toContain('Dejas pasar');
+  const next=applyInput(state,order);
+  expect(next.phase).toBe('endRound');
+  expect(next.log.filter(e=>e.type==='reaction')).toHaveLength(1);
+  expect(next.a.energy).toBe(state.a.energy-1);
+  expect(state.a.hand).toContainEqual(card);
+});

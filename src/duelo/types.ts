@@ -327,6 +327,7 @@ export interface KeepInput {
   uids: string[];
 }
 export type DuelInput =
+  | { kind: 'reserve'; side:'a'; uid:string }
   | { kind: 'signal'; side: 'a'; uid: string }
   | PlayCardInput
   | ReactInput

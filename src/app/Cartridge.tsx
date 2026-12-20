@@ -1,12 +1,12 @@
 import { cardDef } from '../duelo';
-import { catalog } from '../duelo/programs';
+import { catalog, RETALES } from '../duelo/programs';
 import { medals, type Medal } from './medals';
 
 const special: Record<string, string[]> = {
   latido: ['60% calor', 'Fusión'],
   fusible: ['Antifusión', '→ 40 calor'],
   fortin: ['Escudo 8', 'Cada pieza'],
-  retales: ['Escudo 10', '+7 / rota'],
+  retales: ['Escudo '+RETALES.base, '+'+RETALES.perBroken+' / rota'],
   grua: ['Recupera 1', 'Cementerio'],
   despiece: ['Roba 2', 'Rompe brazo'],
   liquida: ['Escudo 9+', 'Enfría a 50'],
