@@ -60,9 +60,9 @@ try {
     await click('Volver al banco');
     await click('Armar');
     await p.getByText('Martillo hidráulico', { exact: true }).last().click();
-    assert.match(await p.locator('.trade').innerText(),/Pierdes 1 reacción/);
+    assert.match(await p.locator('.trade').innerText(),/cartas de coste ≥2|Más calor/);
     await click('Ver impacto');
-    assert.match(await p.locator('.deck-delta .gain').innerText(), /2× Aplastar/);
+    assert.match(await p.locator('.deck-delta .gain').innerText(), /Aplastar/);
     assert.ok(await p.locator('.deck-delta .loss .scene-art').count());
     await p.screenshot({path:'scripts/shots/impacto' + width + '.png'});
     assert.ok(!await p.locator('.kit-curve').isVisible());

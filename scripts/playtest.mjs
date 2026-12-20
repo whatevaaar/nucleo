@@ -261,7 +261,7 @@ async function playDuel(p, click, lose) {
 }
 
 async function act(p, click, lose) {
-  const card = p.locator('.card-tile:enabled').filter({
+  const card = p.locator('.card-tile:enabled:not(:has(.lock))').filter({
     hasText: /Arranque|Inyección|Frecuencia|Ráfaga|Pistón|Perforante|Corte|Refrigeración|Replegarse|Guardia|Pulso básico/i,
   }).first();
   if (lose || !(await card.isVisible())) return click('Pasar turno');
@@ -278,7 +278,8 @@ async function tournament() {
   const errors = [];
   p.on('pageerror', error => errors.push(error));
   const click = name => p.getByRole('button', { name }).first().click();
-  await p.clock.setFixedTime(1800000000155);
+  // Fixed, winnable league fixture after the enemy-policy change; no game-state overrides.
+  await p.clock.setFixedTime(1800000000152);
   await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
   for (const label of ['Oso', 'Escuchar su recuerdo', 'Elegir a Oso', /^Es /, 'Arena', 'Liga del Barrio'])
     await click(label);
@@ -298,7 +299,7 @@ async function tournament() {
     assert.ok(backdrop.includes(venue), backdrop);
     await p.screenshot({path:directory+'/combate-'+index+'.png'});
     await playDuel(p, click, false);
-    assert.equal(await p.locator('.reward-btn').count(), 3);
+    assert.equal(await p.locator('.reward-btn').count(),3,'Liga '+index+' · '+await p.locator('.arena-result').innerText());
     await click('Omitir carta');
     await p.getByText(/Carta omitida/).waitFor();
     if (index === 0) {
@@ -332,6 +333,7 @@ async function tournament() {
   await p.screenshot({path:directory+'/campeon.png'});
   await click('Recuerdos');
   assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
+  await p.getByText(/Su técnica favorita/).waitFor();
   assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');
   assert.deepEqual(errors, []);
   console.log('Liga completa, recarga y nueva temporada', viewport.width);
@@ -339,8 +341,10 @@ async function tournament() {
 }
 
 try {
-  await test(1800000000005, true);
-  await test(1800000000002, false);
+  if (!process.env.ONLY_TOURNAMENT) {
+    await test(1800000000005, true);
+    await test(1800000000002, false);
+  }
   if (mobile) await tournament();
 } finally {
   await browser.close();

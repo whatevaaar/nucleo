@@ -1954,3 +1954,22 @@
   .barrio.arena .console .match { flex:0 0 auto; }
   .console .match .ring { flex:0 0 clamp(220px,42dvh,400px); }
 }
+
+/* Reserve a distinct control row, including compact portrait and landscape. */
+.barrio { --reader-face:min(260px,76vw,40dvh,calc((93dvh - 160px) / 1.8)); }
+.barrio .cart.cart-expanded { --face:var(--reader-face); }
+.barrio .binder .gallery .magnify > span { flex:none; width:var(--reader-face); }
+.barrio .binder .gallery .close-gallery { flex:none; position:relative; z-index:1; }
+@media (max-height:559px) and (min-width:540px) {
+  .barrio { --reader-face:min(260px,76vw,38dvh); }
+}
+
+/* The action strip must never wrap its play action behind the arena. */
+.console .dock .decision {flex-wrap:nowrap; align-items:center; flex:none;}
+.console .dock .decision button {flex:none; min-width:0; white-space:nowrap;}
+@media (max-width:560px), (max-height:559px) {
+  .console .dock:has(.boost) .brief strong {display:none;}
+  .console .dock .decision button {padding-inline:5px;font-size:11px;}
+  .console .dock .brief {flex:none;}
+  .console .dock:not(:has(.boost)) .brief strong {max-width:11ch;}
+}
