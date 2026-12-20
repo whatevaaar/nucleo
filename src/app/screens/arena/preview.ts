@@ -3,7 +3,7 @@ import {
   applyInput,
   canPlayCard,
   cardDef,
-  legalTargets,
+  legalTargets, playableHand,
   type CardInstance,
   type DuelInput,
   type DuelPiece,
@@ -128,4 +128,24 @@ export function defensiveOption(duel:DuelState, incoming:Partial<Record<Slot,num
     if (DUEL_SLOTS.every(k=>duel.a.pieces[k].broken || next.a.pieces[k].hp>(loss[k] ?? 0)))
       return {uid:card.uid, name:d.name};
   }
+}
+
+// Direct mode never spends an Overclock, targets oneself, or executes a
+// newly dangerous forecast without the normal preview and confirmation.
+export function directPlay(duel: DuelState, uid: string, target?: Slot): DuelInput | undefined {
+  const card = playableHand(duel.a).find(c=>c.uid===uid);
+  if (!card || !canPlayCard(duel,uid).ok) return;
+  const def = cardDef(card.cardId);
+  if (def.reaction || def.selfTarget || (def.needsTarget && (!target || !legalTargets(duel,uid).includes(target)))) return;
+  const input = {kind:'play',side:'a',uid,target} as const;
+  const forecast = previewTurn(duel,input);
+  const after = forecast.after;
+  if (forecast.fusion || (after.a.heat > duel.a.heat && after.a.heat >= 80) ||
+    after.a.defeated || DUEL_SLOTS.some(k=>after.a.pieces[k].hp < duel.a.pieces[k].hp)) return;
+  const beforeThreat = incomingDamage(duel);
+  const afterThreat = incomingDamage(after);
+  if (DUEL_SLOTS.some(k=>after.a.pieces[k].hp > 0 &&
+    (afterThreat[k] ?? 0)>=after.a.pieces[k].hp &&
+    ((beforeThreat[k] ?? 0)<duel.a.pieces[k].hp || after.a.energy === 0))) return;
+  return input;
 }

@@ -35,7 +35,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { AimLine, FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, damageSummary, incomingDamage, defensiveOption } from './arena/preview';
+import { previewTurn, damageByTarget, damageSummary, incomingDamage, defensiveOption, directPlay } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -46,6 +46,7 @@ export function ArenaScreen() {
   const league = inLeague(duel) ? state.save?.league : undefined;
   const rewardClaimed = state.save?.reward;
   const [fast, speed] = useState(false);
+  const [direct, setDirect] = useState(false);
   const [boost, setBoost] = useState(false);
   const [inspect, look] = useState('');
   const [magnified, enlarge] = useState<CardInstance | null>(null);
@@ -134,8 +135,19 @@ export function ArenaScreen() {
 
   const choose = (uid: string, target: Slot | null = null) => {
     setBoost(false);
+    if (direct && (uid !== selectedUid || target)) {
+      const input = directPlay(duel,uid,target ?? undefined);
+      if (input) { dispatch(input); return; }
+    }
     if (uid !== selectedUid) playTones([[0,640,900,.065,'square',.026]]);
     setSelectedUid(uid === selectedUid && !target ? null : uid);
+    setSelectedTarget(target);
+  };
+  const aimTarget = (target: Slot) => {
+    if (direct && !boost && selectedUid) {
+      const input = directPlay(duel, selectedUid, target);
+      if (input) { dispatch(input); return; }
+    }
     setSelectedTarget(target);
   };
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
@@ -246,7 +258,7 @@ export function ArenaScreen() {
               guard={side === 'b' ? guard : undefined}
               drop={drop}
               targetable={(side === 'a') === selfTarget ? legal : []}
-              onTarget={setSelectedTarget}
+              onTarget={aimTarget}
               selectedTarget={(side === 'a') === selfTarget ? selectedTarget : null}
             />
           ))}
@@ -316,7 +328,7 @@ export function ArenaScreen() {
                     className={'spot ' + k}
                     aria-label={'Apuntar a ' + SLOT_LABEL[k]}
                     aria-pressed={k === selectedTarget}
-                    onClick={() => setSelectedTarget(k)}
+                    onClick={() => aimTarget(k)}
                   />
                 ))}
             </div>
@@ -344,7 +356,7 @@ export function ArenaScreen() {
                   <strong>{cardDef(selectedCard.cardId).name}</strong>
                   {(!preview || !cardDef(selectedCard.cardId).effect?.damage) && ' · ' + cardDef(selectedCard.cardId).text}
                   {needsTarget && !selectedTarget && (
-                    <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.</b>
+                    <b> Elige pieza {selfTarget ? 'propia' : 'rival'}.{direct && !selfTarget && ' Las jugadas seguras se ejecutan al tocar.'}</b>
                   )}
                   {advice && <div className="reaction-advice">{typeof advice === 'string' ? advice : advice.text}</div>}
                   {preview && (
@@ -393,12 +405,17 @@ export function ArenaScreen() {
               </div>
             </>
           ) : (
+            <>
             <span className="hint">
               {inspect
                 ? cardDef(inspect).text
                 : !hasMove ? 'Sin jugadas · Pasa para resolver el turno'
-                : 'Toca para elegir · Mantén para ver' + (overclockReady ? ' · Overclock disponible' : '')}
+                : (direct ? 'Toca para jugar o apuntar · Mantén para ver' : 'Toca para elegir · Mantén para ver') + (overclockReady ? ' · Overclock disponible' : '')}
             </span>
+            <button className="direct-mode" aria-pressed={direct}
+              title="Ejecutar jugadas seguras sin confirmación; las de riesgo conservan la vista previa."
+              onClick={()=>setDirect(!direct)}>Directo {direct ? 'sí' : 'no'}</button>
+            </>
           )}
         </div>
       )}

@@ -49,3 +49,21 @@ it('explica cuánto daño recibe el torso por cobertura',()=>{
   const card={uid:'core-pulso-basico',source:'core' as const,sourceModelId:'core',cardId:'pulso-basico'};
   expect(damageSummary(duel,card,false)).toContain('Cabeza 2 + Torso 3 = 5');
 });
+
+import { directPlay } from './preview';
+it('skips a safe confirmation but never fusion, self destruction, or reactions', () => {
+  const side = fighterSetup('p','n','Riel',STARTER_PLAYER);
+  const duel = createDuel({seed:45,sideA:side,sideB:side});
+  duel.intention = null;
+  expect(directPlay(duel,'core-enfriar')).toMatchObject({kind:'play',uid:'core-enfriar'});
+  expect(directPlay(duel,'core-pulso-basico')).toBeUndefined();
+  expect(directPlay(duel,'core-pulso-basico','head')).toMatchObject({target:'head'});
+  const card = duel.a.hand[0];
+  card.cardId = 'inyeccion';
+  duel.a.heat = 70;
+  expect(directPlay(duel,card.uid,'head')).toBeUndefined();
+  card.cardId = 'despiece';
+  expect(directPlay(duel,card.uid,'leftArm')).toBeUndefined();
+  card.cardId = 'esquivar';
+  expect(directPlay(duel,card.uid)).toBeUndefined();
+});
