@@ -8,6 +8,7 @@ export interface League {
   losses: number;
   titles: number;
   unbeaten: number;
+  ritual?: {title:number; kind:'echo'|'hold'};
   adaptation?: 'arms' | 'head';
   lastSet?: string;
   changes: number;
@@ -52,7 +53,7 @@ export function opponent(league: League): RivalDef {
 
 export function enterLeague(previous: League, duel: DuelState): League {
   const run = previous.wins === 3
-    ? { ...opening, titles: previous.titles, unbeaten: previous.unbeaten }
+    ? { ...opening, titles: previous.titles, unbeaten: previous.unbeaten, ritual: previous.ritual }
     : previous;
   const lastSet = DUEL_SLOTS.map(slot => duel.a.pieces[slot].modelId).join('|');
   const changed = run.lastSet !== undefined && run.lastSet !== lastSet;

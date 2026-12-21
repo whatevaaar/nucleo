@@ -341,7 +341,17 @@ async function tournament() {
   await click('Volver al banco');
   await p.locator('.cup-shelf .league-cup').waitFor();
   await p.screenshot({path:directory+'/campeon.png'});
+  await click(/te espera/i);
+  await p.locator('.cup-ritual').waitFor();
+  await p.screenshot({path:directory+'/ritual.png'});
+  await click('Proponer un ritmo');
+  await click('Volver juntos');
+  await p.locator('main[data-saving="false"]').waitFor();
+  await p.reload();
+  await p.locator('.cup-shelf').waitFor();
+  assert.equal(await p.getByRole('button',{name:/te espera/i}).count(),0);
   await click('Recuerdos');
+  assert.match(await p.locator('.tray').innerText(), /Dos toques suyos/);
   assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
   await p.getByText(/Su técnica favorita/).waitFor();
   assert.equal(await p.locator('.league-honours b').textContent(), '★ Invicto × 1');

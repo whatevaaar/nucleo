@@ -111,6 +111,7 @@ export const INITIAL_STATE: GameState = {
  * `now` entra como dato en las acciones que dependen del reloj real.
  */
 export type GameAction =
+  | { type: 'celebrate'; title:number; kind:'echo'|'hold'; now:number }
   | { type: 'leagueStart'; now: number }
   | { type: 'start'; rival: string; now: number }
   | { type: 'move'; input: DuelInput; now: number }
@@ -242,6 +243,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   switch (action.type) {
+    case 'celebrate': {
+      const run = save.league;
+      if (!run?.titles || action.title !== run.titles || run.ritual?.title === run.titles) return state;
+      const ritual = {title: run.titles, kind: action.kind};
+      return {...state, save:{...save, savedAt:action.now, league:{...run,ritual}}};
+    }
     case 'leagueStart':
     case 'start': {
       if (save.arena?.winner === 'a' && !save.reward) return state;
