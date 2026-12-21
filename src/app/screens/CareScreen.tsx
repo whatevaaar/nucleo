@@ -16,7 +16,7 @@ import { PixelArt } from '../PixelArt';
 import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
 import { DEFAULT_LOADOUT, primaryNucleo } from '../gameState';
-import { Companion, Court } from '../Companion';
+import { Companion, Court } from '../CompanionView';
 import { decide, proposal, type Answer, type Activity } from '../agency';
 import { captions } from '../companion';
 import { PIECE_BY_ID, LEAGUE_RIVALS } from '../../duelo';
