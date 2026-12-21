@@ -1,3 +1,4 @@
+import { CupRitual, rituals } from '../CupRitual';
 import { energyPercent } from '../energyPercent';
 import { Cup } from './Cup';
 import './care.css';
@@ -26,7 +27,7 @@ export function CareScreen() {
     state: { save },
   } = useGameStore();
   const a = useGameActions();
-  const [panel, open] = useState<'radio' | 'ball' | 'play' | 'album' | 'league' | 'repair' | 'agency'>();
+  const [panel, open] = useState<'radio' | 'ball' | 'play' | 'album' | 'league' | 'repair' | 'agency' | 'cup'>();
   const [alias, setAlias] = useState('');
   const [progress, setProgress] = useState(0);
   const [message, say] = useState('');
@@ -51,6 +52,8 @@ export function CareScreen() {
     }
     open('ball');
   };
+  const run = save.league;
+  const celebrate = !!run?.titles && run.ritual?.title !== run.titles;
   const request = proposal(n);
   const skill = signalFor(n);
   const trainedCards = [
@@ -119,7 +122,10 @@ export function CareScreen() {
         {panel==='play' && <div className="talk" aria-live="polite">
           {asking ? friend.call : message || invitation || n.name}
         </div>}
-        {!panel && request && <button className="agency-invite" onClick={() => { say(''); setNextActivity(undefined); open('agency'); }}>
+        {!panel && celebrate && <button className="agency-invite" onClick={() => open('cup')}>
+          <span>★ {n.name} te espera</span><small>{run.ritual ? '¿Como la última vez?' : 'Te acerca la copa.'}</small>
+        </button>}
+        {!panel && !celebrate && request && <button className="agency-invite" onClick={() => { say(''); setNextActivity(undefined); open('agency'); }}>
           <span>{n.name} · quiere hablar</span><small>{request.line}</small>
         </button>}
         <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
@@ -170,6 +176,10 @@ export function CareScreen() {
           >
             ×
           </button>
+          {panel === 'cup' && run && <CupRitual n={n} run={run} choose={kind=>{
+            a.dispatch({type:'celebrate',title:run.titles,kind,now:Date.now()});
+            chirp(n.medal ?? 'Oso',kind==='echo'?2:0);
+          }} close={()=>{ open(undefined); smile(true); }}/>}
           {panel === 'agency' && <div className="agency-dialogue">
             <h2>{n.name}</h2>
             <blockquote>{request?.line ?? (message || n.life?.agency?.last?.line)}</blockquote>
@@ -314,6 +324,7 @@ export function CareScreen() {
                   {save.league.unbeaten > 0 && <b>★ Invicto × {save.league.unbeaten}</b>}
                 </p>
               )}
+              {run?.ritual && <p>★ Copa {run.ritual.title} · {rituals[run.ritual.kind]}</p>}
               <Scrapbook n={n} />
               {n.life?.memories.map((m) => (
                 <p key={m.kind}>

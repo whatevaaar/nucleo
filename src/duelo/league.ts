@@ -4,10 +4,12 @@ import { DUEL_SLOTS } from './setup';
 import type { DuelState } from './types';
 
 export interface League {
+  route?: import('./routes').Route;
   wins: 0 | 1 | 2 | 3;
   losses: number;
   titles: number;
   unbeaten: number;
+  ritual?: {title:number; kind:'echo'|'hold'};
   adaptation?: 'arms' | 'head';
   lastSet?: string;
   changes: number;
@@ -52,7 +54,7 @@ export function opponent(league: League): RivalDef {
 
 export function enterLeague(previous: League, duel: DuelState): League {
   const run = previous.wins === 3
-    ? { ...opening, titles: previous.titles, unbeaten: previous.unbeaten }
+    ? { ...opening, titles: previous.titles, unbeaten: previous.unbeaten, ritual: previous.ritual }
     : previous;
   const lastSet = DUEL_SLOTS.map(slot => duel.a.pieces[slot].modelId).join('|');
   const changed = run.lastSet !== undefined && run.lastSet !== lastSet;

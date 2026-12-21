@@ -341,6 +341,7 @@ export type DuelInput =
 
 /** Patrón de comportamiento de un rival (contrajuego anunciado, §7). */
 export interface AiPattern {
+  route?: import('./routes').Route;
   id: string;
   /** A qué apunta: romper un brazo, presionar la cabeza, o mixto. */
   focus: 'arm' | 'head' | 'mixed';

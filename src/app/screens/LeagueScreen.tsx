@@ -1,3 +1,5 @@
+import { RouteChoice } from './RouteChoice';
+import { counter } from '../../duelo/counters';
 import { Cup } from './Cup';
 import { Goal } from '../Plans';
 import { opening, opponent, venues } from '../../duelo/league';
@@ -16,6 +18,8 @@ export function LeagueScreen() {
   if (!save || !n) return null;
   const run = save.league ?? opening;
   const rival = opponent(run);
+  const plan = counter(rival.id, rival.pattern.id);
+  const mounted = plan && (save.loadout ?? DEFAULT_LOADOUT)[plan.slot] === plan.model;
   const final = run.wins === 3;
   const prize = save.arena?.winner === 'a' && !save.reward;
   const broken = !!save.damage?.length;
@@ -53,6 +57,7 @@ export function LeagueScreen() {
         </div>}
         {!final && story.clue && <div className="rival-clue">
           <strong>{story.clue.title}</strong><p>{story.clue.detail}</p>
+          {plan && <p className="counter-kit">{mounted ? "✓ En uso" : "Prueba"} · {plan.hint}</p>}
         </div>}
         {run.setback && <p className="league-note">
           {run.setback === 'draw' ? 'Empate. Repite el duelo sin penalización.' : last + '. Conservas tu lugar en la liga.'}
@@ -63,6 +68,7 @@ export function LeagueScreen() {
           <p className="league-note">Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
         )}
         {!final && <Goal save={save} rival={rival.id}/>}
+        <RouteChoice run={run} select={route=>dispatch({type:'route',route,now:Date.now()})} />
         <div className="league-record">
           <span>{run.wins}/3 victorias · {run.losses} {run.losses === 1 ? 'derrota' : 'derrotas'}</span>
           <span>{final ? record : 'En curso'}</span>
