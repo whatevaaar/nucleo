@@ -298,6 +298,7 @@ async function tournament() {
     await p.locator('.league-board h2').filter({ hasText: name }).waitFor();
     assert.equal(await p.locator('.rival-voice span').innerText(),index===1?'Bruno':'Lía');
     assert.match(await p.locator('.rival-clue strong').innerText(),[/Lanzador/,/Doble martillo/,/Respuesta a tu/][index]);
+    assert.match(await p.locator(".counter-kit").innerText(), [/Ojos compuestos/, /Cadena doble/, /Corvejones|Periscopio/][index]);
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
     await checkTypography(p);
     await p.screenshot({ path: directory + '/liga-' + index + '.png' });

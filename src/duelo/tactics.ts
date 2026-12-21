@@ -1,3 +1,4 @@
+import { respond } from './counters';
 import type { DuelState, DuelPiece } from './types';
 
 function online(piece: DuelPiece) {
@@ -16,6 +17,7 @@ export function roundTactic({ b, a, round, aiPattern }: DuelState) {
 }
 
 export function prepareTactic(state: DuelState) {
+  respond(state, roundTactic(state));
   const tactic = roundTactic(state);
   if (!tactic) return { extraDraw: 0 };
   const shield = tactic === 'Coraza frontal';
