@@ -5,6 +5,7 @@
 // mano oculta del jugador. Determinista: no consume RNG; los desempates son por
 // orden estable. Cada rival tiene un `AiPattern` que modula prioridad y objetivo.
 
+import { tracksHeat } from './thermal';
 import type { Slot } from '../shared';
 import type { AiPattern, CardInstance, Fighter, Intention, IntentionStep } from './types';
 import { cardDef } from './cards';
@@ -49,12 +50,26 @@ function leagueTarget(attacker:Fighter, defender:Fighter, pattern:AiPattern, rou
     // Hammer goes through the torso while it is shielding a healthy head.
     return round%2===0 && !p.torso.broken && p.head.hp>22 ? 'torso' : 'head';
   }
-  if(attacker.botId==='liga-final' && pattern.id==='fantasma') {
-    if(defender.heat>=30 && !p.torso.broken && p.head.hp>18) return 'torso';
-    if(round%2===1 && arms.length && p.head.hp>28) return arms[0];
+  if (thermalFinal(attacker, pattern)) {
+    return tracksHeat(attacker, defender) && !p.torso.broken && p.head.hp > 18 ? 'torso' : 'head';
   }
   if(attacker.botId==='liga-final' && pattern.id==='puno' && arms.length && p.head.shield>=12) return arms[0];
   return chooseTarget(defender,pattern.focus);
+}
+
+function thermalFinal(attacker: Fighter, pattern: AiPattern) {
+  return attacker.botId === 'liga-final' && pattern.id === 'fantasma';
+}
+
+// La marca solo reduce cobertura en la cabeza. Nunca desplazar un ataque por ella.
+function spareMark(attacks: CardInstance[], energy: number, target: Slot, defender: Fighter) {
+  if (target !== 'head' || defender.pieces.head.marked || defender.pieces.torso.broken) return false;
+  let remaining = energy;
+  for (const attack of attacks) {
+    const cost = cardDef(attack.cardId).cost;
+    if (cost <= remaining) remaining -= cost;
+  }
+  return remaining >= cardDef('marcar').cost;
 }
 
 /** ¿La carta es un ataque (inflige daño)? */
@@ -106,7 +121,9 @@ export function decideIntention(attacker: Fighter, defender: Fighter, pattern: A
   const league=attacker.botId.startsWith('liga-');
   const shadow=league ? structuredClone(defender) : defender;
   let target = league ? leagueTarget(attacker,shadow,pattern,round) : chooseTarget(defender, pattern.focus);
-  const setup = usableHand.find((c) => c.cardId === (pattern.id === 'puno' ? 'sujetar' : 'marcar'));
+  const allowSetup = !thermalFinal(attacker, pattern) || spareMark(attacks, energy, target, shadow);
+  const setupId = pattern.id === 'puno' ? 'sujetar' : 'marcar';
+  const setup = allowSetup && usableHand.find(c => c.cardId === setupId);
   const combo =
     setup &&
     !(attacker.botId === 'liga-yunque' && energy >= 4 && attacks.length >= 2) &&

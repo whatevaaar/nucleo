@@ -25,3 +25,35 @@ it('thermal rival attacks the reactor of a hot bot, ignoring hidden hand',()=>{
  d.hand=[...a.hand];
  expect(decideIntention(a,d,r.pattern,2)).toEqual(expected);
 });
+
+it('la final térmica concentra el daño y pierde el rastreo al inutilizar las piernas',()=>{
+  const {a,d,r}=board(2,'arms');
+  const target=()=>decideIntention(a,d,r.pattern,1).steps[0].target;
+  d.heat=29;
+  expect(target()).toBe('head');
+  d.heat=30;
+  expect(target()).toBe('torso');
+  a.pieces.legs.disabledTtl=1;
+  expect(target()).toBe('head');
+  a.pieces.legs.disabledTtl=0;
+  a.pieces.legs.broken=true;
+  expect(target()).toBe('head');
+});
+
+it('Remache no sacrifica un impacto por marcar ni marca el torso',()=>{
+  const {a,d,r}=board(2,'arms');
+  a.hand=['marcar','perforante','corte'].map((cardId,i)=>({
+    uid:String(i),cardId,source:i===2?'rightArm':'head',sourceModelId:i===2?'hoja':'visor-guerra'
+  }));
+  const cards=()=>decideIntention(a,d,r.pattern).steps.map(step=>step.cardId);
+  expect(cards()).toEqual(['perforante','corte']);
+  a.hand[2].cardId='perforante';
+  expect(cards()).toEqual(['marcar','perforante']);
+  a.hand[2].cardId='corte';
+  a.energy=4;
+  expect(cards()).toEqual(['marcar','perforante','corte']);
+  d.heat=40;
+  expect(cards()).toEqual(['perforante','corte']);
+  d.pieces.torso.broken=true;
+  expect(cards()).toEqual(['perforante','corte']);
+});

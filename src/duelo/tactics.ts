@@ -1,3 +1,4 @@
+import { tracksHeat } from './thermal';
 import { startRoute } from './routes';
 import { respond } from './counters';
 import type { DuelState, DuelPiece } from './types';
@@ -7,11 +8,11 @@ function online(piece: DuelPiece) {
 }
 
 export function roundTactic({ b, a, round, aiPattern }: DuelState) {
-  const { leftArm, rightArm, torso, legs } = b.pieces;
+  const { leftArm, rightArm, torso } = b.pieces;
   if (b.botId === 'liga-yunque' && round % 2 === 0 && online(leftArm) && online(rightArm))
     return 'Doble martillo';
   if (b.botId !== 'liga-final') return;
-  if (aiPattern.id === 'fantasma' && online(legs) && a.heat >= 30) return 'Rastro térmico';
+  if (aiPattern.id === 'fantasma' && tracksHeat(b, a)) return 'Rastro térmico';
   const intact = online(leftArm) && leftArm.hp === leftArm.maxHp;
   if (aiPattern.id === 'puno' && online(torso) && intact && round % 2 === 1)
     return 'Coraza frontal';

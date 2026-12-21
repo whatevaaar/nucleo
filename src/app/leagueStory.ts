@@ -28,7 +28,7 @@ export function leagueStory(run: League, name: string) {
     : run.wins === 1
       ? { title:'Doble martillo', detail:'Bruno montó dos martillos y una cabeza Escarabajo.' }
       : run.adaptation === 'arms'
-        ? { title:'Respuesta a tu desarme', detail:'Lía sustituyó el lanzador por una hoja y montó piernas arácnidas.' }
+        ? { title:'Respuesta a tu desarme', detail:'Lía montó una hoja y piernas arácnidas. Apunta a la cabeza. Con 30+ de calor rastrea el torso y gana 1 energía y 1 carta. Rompe las piernas para cortar el rastreo.' }
         : { title:'Respuesta a tu ataque frontal', detail:'Remache conserva el misil y lleva un visor reforzado.' };
   const stakes = run.wins === 2 ? 'Una victoria para la copa.' : run.wins === 1
     ? 'Si ganas, vuelves a encontrarte con Remache.' : 'Si ganas, avanzas al viaducto.';
