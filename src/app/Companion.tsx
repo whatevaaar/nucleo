@@ -1,4 +1,5 @@
 import { Invitation } from './Invitation';
+import { proposal } from './agency';
 import { Prop } from './Props';
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from 'react';
 import type { Nucleo } from '../shared';
@@ -35,6 +36,7 @@ export function Companion({
   }, []);
   const suspended = paused || hidden;
   const [now, time] = useState(Date.now);
+  const [arrived] = useState(Date.now);
   const [look, turn] = useState(0);
   const l = n.life ?? initialLife;
   useEffect(() => {
@@ -59,7 +61,8 @@ export function Companion({
   const count = l.history?.count ?? 0;
   const decision =
     held === count && !suspended ? { ...picked, pose: 'invite' as const, duration: 9200 } : picked;
-  const cue = immediate(n, now, broken);
+  const returningDamaged = broken.length > 0 && now - arrived < 6500 && proposal(n)?.activity === 'repair';
+  const cue = returningDamaged ? 'repair' : immediate(n, now, broken);
   const mood = cue ?? decision.pose;
   useEffect(() => {
     if (suspended && held === count) {

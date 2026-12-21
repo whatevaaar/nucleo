@@ -32,6 +32,12 @@ try {
               if(b[zone]) b[zone]=b[zone].filter(c=>c.source!==slot);
           }
           b.pieces.legs.hp=1;
+          // Riko lost a weapon earlier in this match. This is a real damage
+          // state so the post-fight reducer must persist it and the invitation.
+          const a=save.arena.a;
+          a.pieces.rightArm.hp=0;a.pieces.rightArm.broken=true;
+          for(const zone of ['deck','hand','discard','reserved','prepared'])
+            if(a[zone]) a[zone]=a[zone].filter(c=>c.source!=='rightArm');
           store.put(save,'active');
         };
         tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
@@ -47,7 +53,25 @@ try {
     assert.ok(await p.getByRole('button',{name:'Al taller'}).isVisible());
     assert.deepEqual(errors,[]);
     await p.screenshot({path:'scripts/shots/surrender/'+viewport.width+'.png'});
-    console.log('Rendición y recompensa:',viewport.width,'OK');
+    await click('Omitir carta');
+    await p.getByText(/Carta omitida/).waitFor();
+    await click('Al taller');
+    const invite=p.locator('.agency-invite');
+    await invite.waitFor();
+    assert.match(await invite.innerText(),/herramienta/);
+    await p.screenshot({path:'scripts/shots/surrender/return-'+viewport.width+'.png'});
+    await invite.click();
+    await click('Reparar juntos');
+    await click('Vamos');
+    await p.getByRole('heading',{name:'Banco de reparación'}).waitFor();
+    await p.screenshot({path:'scripts/shots/surrender/repair-'+viewport.width+'.png'});
+    await click(/Ajustar/);
+    assert.equal(await p.locator('.warning').count(),0);
+    await p.locator('main[data-saving="false"]').waitFor();
+    await p.reload();
+    assert.equal(await invite.count(),0);
+    assert.deepEqual(errors,[]);
+    console.log('Rendición, recompensa y reparación compartida:',viewport.width,'OK');
     await p.close();
   }
 } finally {await browser.close();}

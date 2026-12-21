@@ -340,6 +340,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             card: last?.cardId ? cardDef(last.cardId).name : undefined,
             piece: piece ? PIECE_BY_ID[piece].name : undefined,
             assist: assisted ? cardDef(assisted).name : undefined,
+            damage: next.damage.map(slot => arena.a.pieces[slot].name),
+            headHp: arena.a.pieces.head.hp,
+            fused: arena.log.some(e => e.side === 'a' && e.type === 'overheat_shutdown'),
+            surrendered: arena.finishReason === 'surrender',
           };
           next.nucleos = [
             experience(after, { kind: 'battle', battle }, action.now),
