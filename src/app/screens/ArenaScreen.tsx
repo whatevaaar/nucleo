@@ -392,6 +392,7 @@ export function ArenaScreen() {
                 ? `¡${nucleo.name} gana!`
                 : `${duel.b.name} gana`}
           </h3>
+          {duel.finishReason === 'surrender' && <p className="league-score">{duel.b.name} se rinde · Sin armamento operativo</p>}
           {league && <p className="league-score">
             Liga del Barrio · {league.wins === 3 ? '¡Copa ganada!' : league.wins + '/3 victorias'}
             {' · '}{league.losses} {league.losses === 1 ? 'derrota' : 'derrotas'}

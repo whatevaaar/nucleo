@@ -217,7 +217,7 @@ export interface Fighter {
   attacksThisRound: number; // para pasivas "primer/segundo ataque"
   armAttacks: Record<'leftArm' | 'rightArm', number>; // Blaster: 2º del brazo
   bladeBonusReady: boolean; // Hoja: próximo Corte +5
-  defeated: boolean; // cabeza destruida
+  defeated: boolean; // cabeza destruida o rendición militar
 }
 
 /** Un paso de la intención del rival (amenaza anunciada). */
@@ -391,6 +391,8 @@ export interface DuelState {
   resolvingStep: number;
   /** Ganador cuando phase='finished' (o null por tope/empate). */
   winner: Side | null;
+  /** Presente cuando el rival termina por rendición, no por KO. */
+  finishReason?: 'surrender';
   /** true si terminó en empate (doble KO). */
   draw: boolean;
   log: DuelEvent[];

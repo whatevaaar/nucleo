@@ -35,7 +35,7 @@ import {
   hasPassive,
   reflectToSource,
 } from './resolve';
-import { decideIntention, DEFAULT_PATTERN } from './ai';
+import { decideIntention, DEFAULT_PATTERN, isAttackCard } from './ai';
 
 // --- Constantes de diseño (§4.2 / §4.3) ---
 export const BASE_ENERGY = 3;
@@ -494,6 +494,26 @@ function checkDefeat(state: DuelState): boolean {
     });
   }
   state.phase = 'finished';
+  return true;
+}
+
+/** Un rival desarmado se rinde al cerrar la ronda, no por una mala mano.
+ * El jugador conserva su Pulso básico; la IA únicamente usa su mazo físico.
+ * Las fuentes desactivadas temporalmente aún cuentan como recuperables.
+ */
+function checkRivalSurrender(state: DuelState): boolean {
+  const b = state.b;
+  if (!Object.values(b.pieces).some(piece => piece.broken)) return false;
+  const remaining = [...b.hand, ...b.deck, ...b.discard, ...b.reserved, ...(b.prepared ?? [])];
+  const canFight = remaining.some(card =>
+    isAttackCard(card.cardId) && (card.source === 'core' || !b.pieces[card.source].broken),
+  );
+  if (canFight) return false;
+  b.defeated = true;
+  state.winner = 'a';
+  state.finishReason = 'surrender';
+  state.phase = 'finished';
+  log(state, { type: 'defeat', side: 'b', text: b.name + ' se rinde: sin armamento operativo.' });
   return true;
 }
 
@@ -1066,7 +1086,7 @@ function closeRound(state: DuelState): void {
   }
 
   log(state, { type: 'round_end', side: 'a' });
-  if (checkDefeat(state)) return;
+  if (checkDefeat(state) || checkRivalSurrender(state)) return;
   if (state.round >= MAX_ROUNDS) {
     state.phase = 'finished';
     state.winner = null;
