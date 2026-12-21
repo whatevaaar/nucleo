@@ -177,7 +177,7 @@ export function CareScreen() {
               <button onClick={() => answer('accept')}>{request.accept}</button>
               <button onClick={() => answer('suggest')}>{request.suggest}</button>
               <button onClick={() => answer('later')}>Ahora no</button>
-            </> : <button onClick={() => { if (nextActivity === 'play' || nextActivity === 'radio') open(nextActivity); else open(undefined); }}>
+            </> : <button onClick={() => { if (nextActivity === 'play' || nextActivity === 'radio' || (nextActivity === 'repair' && broken.length)) open(nextActivity); else open(undefined); }}>
               {nextActivity ? 'Vamos' : 'Volver al taller'}
             </button>}
           </div>}

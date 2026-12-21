@@ -51,6 +51,13 @@ describe('memoria del compañero',()=>{
     const history=historyOf(loaded.nucleos[0]);
     expect(history?.sacrifice).toEqual({name:'Hoja',rival:'Remache',count:1});
     expect(history?.rivals.Remache.wins).toBe(1);
+    expect(loaded.nucleos[0].life?.keepsakes?.battle).toMatchObject({
+      damage:['Hoja'],won:true,rival:'Remache',
+    });
+    const repaired=gameReducer({...finished,save:loaded},{type:'mend',now:60005});
+    expect(repaired.save?.nucleos[0].life?.keepsakes?.battle).toMatchObject({
+      damage:['Hoja'],repaired:true,
+    });
     expect(historyOf(state.save!.nucleos[0])).toBeUndefined();
   });
 });

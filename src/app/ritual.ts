@@ -9,6 +9,11 @@ export type BattleStory = {
   card?: string;
   piece?: string;
   assist?: string;
+  damage?: string[];
+  headHp?: number;
+  fused?: boolean;
+  repaired?: boolean;
+  surrendered?: boolean;
 };
 export type Ritual =
   | { kind: 'nap' | 'mended' | 'charge' | 'greeting' }

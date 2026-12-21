@@ -77,7 +77,7 @@ export function experience(n: Nucleo, e: Experience, now: number): Nucleo {
     const decision = decide(n, e.id, e.answer, now);
     if (!decision) return n;
     l.agency = decision.agency;
-    if (decision.activity === 'rest' && e.answer === 'accept') {
+    if (decision.activity === 'rest' && e.answer !== 'later' && !decision.refused) {
       l.sadUntil = 0;
       remember('nap');
       l.keepsakes = { ...l.keepsakes, recent: { kind: 'nap', at: now } };
@@ -155,7 +155,10 @@ function rememberRitual(
     if (now < l.spaceUntil) return n;
     k.greetings = (k.greetings ?? 0) + 1;
     remember('greeting');
-  } else if (e.kind === 'nap' || e.kind === 'mended') remember(e.kind);
+  } else if (e.kind === 'nap' || e.kind === 'mended') {
+    remember(e.kind);
+    if (e.kind === 'mended' && k.battle?.damage?.length) k.battle = {...k.battle, repaired:true};
+  }
   l.keepsakes = k;
   if (e.kind === 'nap') return { ...n, energy: Math.min(100, n.energy + 5), life: l };
   return { ...n, life: l };

@@ -37,3 +37,37 @@ describe('voluntad del compañero', () => {
     expect(again.life?.agency?.timeline).toHaveLength(1);
   });
 });
+
+describe('regreso de un combate vivido', () => {
+  const win = { rival: 'Yunque', won: true, draw: false, damage: ['Casamata'], headHp: 12 };
+  it('un compañero sin lenguaje pide reparar mediante gestos, incluso antes de conocer el nombre', () => {
+    const pet = experience({...bear,playerName:undefined},{kind:'battle',battle:win},100);
+    const request = proposal(pet)!;
+    expect(request.line).toContain('Casamata');
+    expect(request.activity).toBe('repair');
+    expect(decide(pet,request.id,'accept',101)).toMatchObject({activity:'repair',line:'(^.^)/'});
+    expect(decide(pet,request.id,'later',101)?.line).toBe('(·.·)');
+  });
+  it('reparar primero no deja una solicitud obsoleta y no borra el recuerdo de la rotura', () => {
+    const pet = experience(bear,{kind:'battle',battle:win},100);
+    const repaired = experience(pet,{kind:'mended'},101);
+    expect(repaired.life?.keepsakes?.battle).toMatchObject({damage:['Casamata'],repaired:true});
+    expect(proposal(repaired)?.activity).not.toBe('repair');
+  });
+  it('si el jugador propone acompañarle, queda un recuerdo sin coste, ni recompensa artificial', () => {
+    const pet = experience(bear,{kind:'battle',battle:win},100);
+    const request = proposal(pet)!;
+    const result = experience(pet,{kind:'agency',id:request.id,answer:'suggest'},101);
+    expect(result.life?.keepsakes?.recent?.kind).toBe('nap');
+    expect(result.bond).toBe(pet.bond);
+    expect(result.energy).toBe(pet.energy);
+    expect(proposal(result)).toBeUndefined();
+  });
+  it('elige una conversación específica para fusión, señal, victoria ajustada o rendición', () => {
+    const after = (extra: object) => proposal(experience(bear,{kind:'battle',battle:{rival:'Yunque',won:true,draw:false,...extra}},100));
+    expect(after({fused:true})?.line).toContain('calor');
+    expect(after({assist:'Ariete'})?.line).toContain('Ariete');
+    expect(after({headHp:12})?.line).toContain('Yunque');
+    expect(after({surrendered:true})?.line).toContain('parar');
+  });
+});
