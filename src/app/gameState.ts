@@ -111,6 +111,7 @@ export const INITIAL_STATE: GameState = {
  * `now` entra como dato en las acciones que dependen del reloj real.
  */
 export type GameAction =
+  | { type: 'route'; route:import('../duelo/routes').Route; now:number }
   | { type: 'celebrate'; title:number; kind:'echo'|'hold'; now:number }
   | { type: 'leagueStart'; now: number }
   | { type: 'start'; rival: string; now: number }
@@ -243,6 +244,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   switch (action.type) {
+    case 'route': {
+      const run = save.league;
+      if (run?.wins !== 1 || run.setback || (save.arena && save.arena.phase !== 'finished')) return state;
+      return {...state,save:{...save,savedAt:action.now,league:{...run,route:action.route}}};
+    }
     case 'celebrate': {
       const run = save.league;
       if (!run?.titles || action.title !== run.titles || run.ritual?.title === run.titles) return state;
@@ -276,7 +282,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           hardwareOmit: activeDeck(library(save.library)).hardwareOmit,
         },
         sideB: { botId: rival.id, nucleoId: rival.id, name: rival.name, models: rival.models },
-        pattern: rival.pattern,
+        pattern: action.type === 'leagueStart' && league.route && (league.wins === 1 || league.wins === 2)
+          ? {...rival.pattern,route:league.route} : rival.pattern,
       });
       return {
         ...state,

@@ -4,6 +4,7 @@ import { DUEL_SLOTS } from './setup';
 import type { DuelState } from './types';
 
 export interface League {
+  route?: import('./routes').Route;
   wins: 0 | 1 | 2 | 3;
   losses: number;
   titles: number;

@@ -135,3 +135,12 @@
 .league-copy .plan-preview {display:flex;align-items:center;gap:8px;text-align:left;font:12px/1.35 var(--display)}
 .plan-preview .px-part {width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}
 .rival-clue .counter-kit { color:var(--gold); line-height:1.45 }
+.route-choice,.route-summary {margin:8px 0;padding:8px;background:#252541;font:12px/1.5 var(--display);color:var(--paper)}
+.route-choice strong,.route-summary {color:var(--gold)}
+.route-choice small {font:inherit;color:var(--muted)}
+.route-choice [role=group] {display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:4px;margin:5px 0}
+.route-choice button {min-height:44px;padding:3px;border:2px solid var(--line);background:var(--night);font:inherit;color:var(--paper)}
+.route-choice button[aria-pressed=true] {background:var(--ice);color:var(--night);border-color:var(--paper)}
+.route-risk {color:var(--gold)}
+.league-board:has(.route-choice) .league-copy {padding-block:8px}
+.league-board:has(.route-choice) .league-note {margin:4px 0;padding:4px 8px}

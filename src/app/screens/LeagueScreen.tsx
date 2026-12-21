@@ -1,3 +1,4 @@
+import { RouteChoice } from './RouteChoice';
 import { counter } from '../../duelo/counters';
 import { Cup } from './Cup';
 import { Goal } from '../Plans';
@@ -67,6 +68,7 @@ export function LeagueScreen() {
           <p className="league-note">Guardia en rondas pares · {supportName(rival.pattern.id)}</p>
         )}
         {!final && <Goal save={save} rival={rival.id}/>}
+        <RouteChoice run={run} select={route=>dispatch({type:'route',route,now:Date.now()})} />
         <div className="league-record">
           <span>{run.wins}/3 victorias · {run.losses} {run.losses === 1 ? 'derrota' : 'derrotas'}</span>
           <span>{final ? record : 'En curso'}</span>
