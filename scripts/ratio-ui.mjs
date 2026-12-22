@@ -53,6 +53,7 @@ try {
     assert.deepEqual(await hand(),original);
     await p.locator('main[data-saving=false]').waitFor();
     await p.reload();
+    await p.locator('.drawn [data-uid]').first().waitFor();
     assert.deepEqual(await hand(),original);
     await click('Pulso básico');
     await click('Apuntar a Cabeza');

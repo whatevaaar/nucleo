@@ -1,3 +1,4 @@
+import { MemoryButton } from '../Memory';
 import { CupRitual, rituals } from '../CupRitual';
 import { energyPercent } from '../energyPercent';
 import { Cup } from './Cup';
@@ -113,6 +114,7 @@ export function CareScreen() {
     <section className="home" data-activity={panel} data-priority={priority}>
       <div className={'scene ' + n.temperament} inert={!!panel}>
         {!!save.league?.titles && !panel && <div className="cup-shelf"><Cup /></div>}
+        {!panel && <MemoryButton />}
         <div className="badge">
           <strong>{n.name}</strong>{' '}
           <span>

@@ -1,3 +1,4 @@
+import { MemoryButton } from '../Memory';
 import { useState } from 'react';
 import { needsNaming, sanitizeName, suggestName } from '../../nucleo';
 import { useGameActions, useGameStore } from '../GameStore';
@@ -52,7 +53,7 @@ export function IncubatorScreen() {
   return (
     <section className="encounter">
       <header>
-        <small>NÚCLEO　/　TALLER 01</small>
+        <MemoryButton />
         <h1>{n.medal ? 'Te está mirando' : 'Tres medallas'}</h1>
         {n.medal ? 'Medalla ' + n.medal : 'Las tres tuvieron una vida antes de llegar aquí.'}
       </header>

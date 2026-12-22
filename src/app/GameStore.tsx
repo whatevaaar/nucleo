@@ -1,3 +1,5 @@
+import { CartridgeReadError, RevisionConflict } from '../persistence/types';
+import { Memory, MemoryButton } from './Memory';
 // GameStore.tsx — provider de React (Context + useReducer) y wiring de persistencia.
 //
 // Capa de app/UI: AQUÍ SÍ se permite Date.now() (reloj real) y el acceso al
@@ -59,11 +61,7 @@ function deriveSeedFromClock(now: () => number): number {
   return now() >>> 0;
 }
 
-export function GameStoreProvider({
-  children,
-  repository,
-  now = Date.now,
-}: GameStoreProviderProps) {
+export function GameStoreProvider({ children, repository, now = Date.now }: GameStoreProviderProps) {
   // El repo se crea una sola vez (IndexedDB) salvo que se inyecte uno.
   const repoRef = useRef<SaveRepository | null>(null);
   if (repoRef.current === null) {
@@ -91,31 +89,46 @@ export function GameStoreProvider({
         dispatch({ type: 'hydrate', save: initial });
       } catch (error) {
         if (cancelled) return;
-        setProblem(error instanceof UnsupportedSaveError
-          ? 'Esta versión del juego no puede abrir tu partida. Se conservó intacta.'
-          : 'No se pudo leer tu partida. Revisa el acceso al almacenamiento.');
+        setProblem(
+          error instanceof CartridgeReadError
+            ? error.message
+            : error instanceof UnsupportedSaveError
+              ? 'Esta versión del juego no puede abrir tu partida. Se conservó intacta.'
+              : 'No se pudo leer tu partida. Revisa el acceso al almacenamiento.',
+        );
       }
     }
     void load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [repo, now, save, attempt]);
 
   useLayoutEffect(() => {
     if (!save) return;
     let current = true;
     // Las escrituras se completan en orden. Solo la última puede confirmar o mostrar un error.
-    pending.current = pending.current.then(() => repo.save(save)).then(
-      () => {
-        if (current) {
-          setCommitted(save);
-          setProblem('');
-        }
-      },
-      () => {
-        if (current) setProblem('Cambios sin guardar. Mantén el juego abierto y revisa el espacio disponible.');
-      },
-    );
-    return () => { current = false; };
+    pending.current = pending.current
+      .then(() => repo.save(save))
+      .then(
+        () => {
+          if (current) {
+            setCommitted(save);
+            setProblem('');
+          }
+        },
+        (error) => {
+          if (current)
+            setProblem(
+              error instanceof RevisionConflict
+                ? error.message
+                : 'Cambios sin guardar. Mantén el juego abierto y revisa el espacio disponible.',
+            );
+        },
+      );
+    return () => {
+      current = false;
+    };
   }, [repo, save, attempt]);
 
   useEffect(() => {
@@ -134,14 +147,33 @@ export function GameStoreProvider({
 
   return (
     <GameStoreContext.Provider value={value}>
-      {problem && (
-        <div role="alert" style={{ position: 'fixed', inset: '0 0 auto', zIndex: 9999,
-          background: '#211c37', color: '#fff', padding: '1rem' }}>
-          {problem}{' '}
-          <button onClick={() => { setProblem(''); retry(); }}>Reintentar</button>
-        </div>
-      )}
-      {(save || !problem) && children}
+      <Memory bank={repo.cartridges} saving={saving}>
+        {problem && (
+          <div
+            role="alert"
+            style={{
+              position: 'fixed',
+              inset: '0 0 auto',
+              zIndex: 9999,
+              background: '#211c37',
+              color: '#fff',
+              padding: '1rem',
+            }}
+          >
+            {!save && <MemoryButton />}
+            {problem}{' '}
+            <button
+              onClick={() => {
+                setProblem('');
+                retry();
+              }}
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+        {(save || !problem) && children}
+      </Memory>
     </GameStoreContext.Provider>
   );
 }
@@ -165,21 +197,17 @@ export function useGameActions() {
   const now = useCallback(() => Date.now(), []);
   return useMemo(
     () => ({
-      navigate: (screen: GameState['screen']) =>
-        dispatch({ type: 'navigate', screen }),
+      navigate: (screen: GameState['screen']) => dispatch({ type: 'navigate', screen }),
       skipHatch: () => dispatch({ type: 'skipHatch', now: now() }),
       rename: (name: string) => dispatch({ type: 'rename', name, now: now() }),
       resetHatch: () => dispatch({ type: 'resetHatch', now: now() }),
       advanceHatching: () => dispatch({ type: 'advanceHatching', now: now() }),
       feed: () => dispatch({ type: 'feed', now: now() }),
-      train: (attack: AttackType) =>
-        dispatch({ type: 'train', attack, now: now() }),
+      train: (attack: AttackType) => dispatch({ type: 'train', attack, now: now() }),
       play: () => dispatch({ type: 'play', now: now() }),
       repair: () => dispatch({ type: 'repair', now: now() }),
-      setLoadout: (loadout: Record<Slot, string>) =>
-        dispatch({ type: 'setLoadout', loadout, now: now() }),
-      unlockModel: (modelId: string) =>
-        dispatch({ type: 'unlockModel', modelId, now: now() }),
+      setLoadout: (loadout: Record<Slot, string>) => dispatch({ type: 'setLoadout', loadout, now: now() }),
+      unlockModel: (modelId: string) => dispatch({ type: 'unlockModel', modelId, now: now() }),
       dispatch,
     }),
     [dispatch, now],
