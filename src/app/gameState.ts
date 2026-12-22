@@ -1,3 +1,4 @@
+import {currentSchema} from '../persistence/types';
 import { historyOf, rememberBattle } from './battleMemory';
 import { earned } from '../duelo/blueprints';
 import { modules } from "../duelo/frames";
@@ -55,7 +56,7 @@ import type { ScreenId } from './screens';
  * id de modelo) + `ownedModels` (piezas desbloqueadas). Additivo, pero subimos la
  * versión por la regla del proyecto (todo cambio de SaveState sube schemaVersion).
  */
-export const APP_SCHEMA_VERSION = 5;
+export const APP_SCHEMA_VERSION = currentSchema;
 
 /**
  * Armado de duelo inicial por slot (ids de modelo del catálogo `duelo/`).

@@ -1,3 +1,4 @@
+import { MemoryButton } from '../Memory';
 import { RewardPick } from './arena/RewardPick';
 import { CardMotion, captureHand } from './arena/CardMotion';
 import { arenaLine, resultLine } from '../battleMemory';
@@ -234,6 +235,7 @@ export function ArenaScreen() {
               Abandonar
             </button>
           </div>
+          <MemoryButton />
         </dialog>
       )}
       <div className={'match' + (guard ? ' guarded' : '')}>
