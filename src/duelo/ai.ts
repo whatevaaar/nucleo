@@ -73,7 +73,7 @@ function spareMark(attacks: CardInstance[], energy: number, target: Slot, defend
 }
 
 /** ¿La carta es un ataque (inflige daño)? */
-function isAttackCard(cardId: string): boolean {
+export function isAttackCard(cardId: string): boolean {
   const def = cardDef(cardId);
   return !!def.effect && def.effect.damage != null;
 }
