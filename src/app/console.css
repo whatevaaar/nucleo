@@ -2002,8 +2002,92 @@
   .console .ring .compact-actions {bottom:2px;}
   .barrio .console .compact-actions button {min-height:36px;font-size:12px;padding-inline:5px;}
 }
-.practice-hint{position:absolute;z-index:2;top:44px;left:8px;max-width:min(55%,420px);padding:6px 8px;border-left:3px solid var(--ice);background:#15132ce8;color:var(--paper);font:12px/1.35 var(--display);pointer-events:none}
-.practice-hint b{color:var(--ice)}
-@media(max-height:480px){.practice-hint{top:28px;font-size:10px;max-width:50%}}
-@media(min-width:901px) and (min-height:481px){.practice-hint{top:4px}}
-.practice-hint{z-index:5}
+/* Training: a single coaching strip, real action targets and clear space for the fighters. */
+.barrio .console.practice-mode .rail {gap:8px;flex:0 0 36px;height:36px;min-height:36px;white-space:nowrap}
+.practice-mode .training-label {color:var(--ice);flex:1;font-size:clamp(11px,2.9vw,15px)}
+.practice-mode .piles {flex:0;padding:2px 5px}
+.practice-mode .piles:not([open]) {flex:0 0 auto;width:max-content;max-width:none;white-space:nowrap}
+.practice-mode .piles:not([open]) summary {font-size:0;white-space:nowrap;min-width:64px;display:block;line-height:28px;padding:0}
+.practice-mode .piles[open] {white-space:normal}
+.practice-mode .piles:not([open]) summary::after {content:'Registro ▾';font-size:11px;color:var(--muted)}
+.practice-hint {display:flex;gap:12px;align-items:center;background:#20263e;border-block:1px solid #4f9696;padding:8px 12px;color:var(--paper);z-index:1;min-height:72px;box-sizing:border-box;flex:0 0 auto}
+.practice-step {display:grid;place-items:center;flex:none;width:42px;height:42px;background:#102f39;color:var(--ice);border:2px solid #6dc4bf;font:700 17px var(--display)}
+.practice-hint strong {font:700 clamp(15px,4.2vw,21px)/1.25 var(--display);color:#bff7e8}
+.practice-hint p {margin:3px 0 0;font:clamp(12px,3.3vw,15px)/1.35 var(--display);color:var(--paper)}
+.barrio .console.practice-mode .match .console-panel {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 5px}
+.practice-mode .console-panel .part[data-slot=head],.practice-mode .console-panel .identity,.practice-mode .console-panel .thermo {grid-column:1/-1}
+.barrio .console.practice-mode .part[data-quiet=true] {display:none}
+.barrio .console.practice-mode .part:not([data-slot=head]) {font-size:clamp(10px,2.6vw,12px)}
+.practice-mode .hardware-signature {display:none}
+.barrio .console.practice-mode .match .ring {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;container-type:size}
+.barrio .console.practice-mode .ring .intent-tokens {position:relative;inset:auto;grid-column:1/-1;grid-row:1;justify-content:center;width:100%;background:#19172dba;padding:4px;min-height:30px}
+.barrio .console.practice-mode .ring .fighter {grid-row:2;margin:0 0 min(4cqh,20px);width:min(95%,88cqh);height:auto;aspect-ratio:64/60;max-height:100%;align-self:end}
+.practice-mode .fighter[data-side=player] {grid-column:1}
+.practice-mode .fighter[data-side=enemy] {grid-column:2}
+.barrio .console.practice-mode .ring .compact-actions {position:relative;inset:auto;grid-row:3;grid-column:1/-1;width:100%;max-width:none;justify-content:center;padding:3px;background:#19172de0;min-height:48px;box-sizing:border-box}
+.barrio .console.practice-mode .ring .compact-actions .btn {width:auto;min-width:150px}
+.practice-mode .ring .guard-tip {top:auto;bottom:52px;left:4px;max-width:44%;font-size:10px}
+.practice-mode .coach-target {display:block;position:absolute;bottom:80%;left:50%;translate:-50%;background:#102f39;color:#d3fff1;border:1px solid var(--ice);padding:4px;font:12px var(--display);white-space:nowrap;pointer-events:none}
+.practice-mode[data-lesson=card] .backups .socket[data-card="pulso-basico"]:not(:disabled) .cart,
+.practice-mode[data-lesson=target] .spot.head,
+.practice-mode[data-lesson=play] .play-card,
+.practice-mode[data-lesson=pass] .pass-quiet,
+.practice-mode[data-lesson=react] .reaction-bar,
+.practice-mode[data-lesson=keep] .keep-bar {outline:2px solid var(--ice);outline-offset:-2px}
+.barrio .console.practice-mode .part[data-slot=head] {min-height:25px}
+@media(max-width:560px) {
+  .practice-mode .training-label{font-size:11px}
+  .practice-hint {padding:6px 8px;gap:8px;min-height:72px}
+  .practice-step{width:34px;height:34px;font-size:13px}
+}
+@media(max-height:559px) and (min-width:560px) {
+  .barrio.arena .console.practice-mode {grid-template-rows:auto auto minmax(0,1fr) auto auto}
+  .practice-hint {grid-row:2;grid-column:1/-1;min-height:46px;padding:4px 8px;gap:8px}
+  .practice-hint strong {font-size:14px}
+  .practice-hint p{font-size:11px;margin:1px 0 0}
+  .practice-step{width:30px;height:30px;font-size:12px}
+  .barrio.arena .console.practice-mode .match{grid-row:3/6}
+  .practice-mode .rack {grid-row:3/6}
+  .practice-mode :is(.keep-bar,.reaction-bar,.arena-result){grid-row:3/6}
+  .barrio .console.practice-mode .ring .compact-actions{min-height:36px;padding:1px}
+}
+.barrio.arena .console.practice-mode .match {flex:1 1 auto;min-height:0}
+.barrio .console.practice-mode .match .ring {flex:1 1 auto;min-height:0}
+@media(max-width:560px){
+  .barrio .console.practice-mode .ring .fighter{width:min(99%,100cqh)}
+  .barrio .console.practice-mode .console-panel .part:not([data-slot=head]) {gap:1px;font-size:10px;min-width:0}
+  .practice-mode .console-panel .part:not([data-slot=head]) .hp{width:auto;min-width:3ch;font-size:10px;padding:0 2px}
+  .practice-mode .console .part:not([data-slot=head]) b{font-size:10px}
+  .practice-mode .console-panel .part[data-threat=true]{grid-column:1/-1}
+}
+.barrio .console.practice-mode .ring:not(:has(.compact-actions)) .fighter {margin-bottom:12cqh}
+.practice-mode[data-lesson=card] .rack .socket:not([data-card="pulso-basico"]) {opacity:.8}
+.practice-mode[data-lesson=card] .rack .socket:not([data-card="pulso-basico"]):is(:hover,:focus-visible){opacity:1}
+@media(max-width:370px) and (max-height:650px) {
+  .practice-mode .training-label{font-size:10px}
+  .practice-hint{min-height:61px;padding:4px 6px;gap:6px}
+  .practice-hint strong{font-size:14px}
+  .practice-hint p{font-size:11px;line-height:1.2}
+  .practice-mode .console-panel .part:not([data-slot=head],[data-threat=true]){display:none}
+  .barrio .console.practice-mode .ring .intent-tokens{flex-wrap:nowrap;padding:3px;gap:3px}
+  .practice-mode .intent-tokens > span{grid-template-columns:16px auto;padding:2px;font-size:10px;min-width:0}
+  .practice-mode .intent-tokens small{font-size:8px;white-space:nowrap}
+  .practice-mode .intent-tokens .scene-art{width:16px}
+  .barrio .console.practice-mode .ring .compact-actions{min-height:35px;padding:1px}
+  .barrio .console.practice-mode .compact-actions button{min-height:32px;font-size:11px}
+  .barrio .console.practice-mode .ring .fighter{width:min(98%,100cqh)}
+  .practice-mode .coach-target{font-size:10px;padding:2px}
+}
+@media(max-height:559px) and (min-width:560px){
+  .practice-mode .console-panel .part:not([data-slot=head],[data-threat=true]){display:none}
+  .practice-mode .intent-tokens small{font-size:9px}
+  .barrio .console.practice-mode .ring .fighter{width:min(98%,100cqh)}
+  .barrio .console.practice-mode .ring .fighter{margin-bottom:0}
+  .barrio .console.practice-mode .ring .compact-actions{min-height:34px}
+}
+.barrio .console.practice-mode .ring .spot {width:clamp(22px,24%,44px);aspect-ratio:1;min-height:0}
+.practice-mode .keep-label{display:none}
+@media(max-height:559px) and (min-width:560px){
+  .practice-mode .coach-target{bottom:75%;font-size:10px;padding:2px}
+  .practice-mode .console-panel .part[data-threat=true]{grid-column:1/-1}
+}

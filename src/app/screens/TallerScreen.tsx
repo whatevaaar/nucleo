@@ -217,7 +217,7 @@ export function TallerScreen() {
         <div className="taller-slots">
           {report ? (
             <KitReport before={before} after={after} changes={changes}
-            signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Jugar')} />
+            signal={styles[signal.focus] + (signal.level ? '' : ' · Aprende el ritmo en Ritmos')} />
           ) : chassis ? (
             <section className="chassis-shelf">
               <h3>Probar chasis completo</h3>
