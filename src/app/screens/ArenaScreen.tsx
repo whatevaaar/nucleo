@@ -1,3 +1,4 @@
+import { practiceHint } from '../practice';
 import { MemoryButton } from '../Memory';
 import { RewardPick } from './arena/RewardPick';
 import { CardMotion, captureHand } from './arena/CardMotion';
@@ -42,9 +43,10 @@ export function ArenaScreen() {
   const actions = useGameActions();
   const nucleo = state.save ? primaryNucleo(state.save) : undefined;
 
-  const duel = state.save?.arena;
+  const training = !!state.practice;
+  const duel = state.practice ?? state.save?.arena;
   const league = inLeague(duel) ? state.save?.league : undefined;
-  const rewardClaimed = state.save?.reward;
+  const rewardClaimed = training ? undefined : state.save?.reward;
   const [fast, speed] = useState(false);
   const [boost, setBoost] = useState(false);
   const [inspect, look] = useState('');
@@ -83,9 +85,9 @@ export function ArenaScreen() {
   }, [duel, previewInput]);
 
   const incoming = useMemo(() => duel ? incomingDamage(preview?.after ?? duel) : {}, [duel, preview]);
-  const rewards = state.save && duel?.winner === 'a' ? prizes(state.save) : undefined;
+  const rewards = !training && state.save && duel?.winner === 'a' ? prizes(state.save) : undefined;
   const rewardChoices = rewards?.cards ?? [];
-  const plan = state.save?.blueprint ?? rewards?.plan;
+  const plan = training ? undefined : state.save?.blueprint ?? rewards?.plan;
   if (!nucleo) return <p className="screen-note">Sin núcleo todavía.</p>;
   if (nucleo.stage !== 'hatched') {
     return (
@@ -215,7 +217,7 @@ export function ArenaScreen() {
           <LogPanel duel={duel} />
         </details>
         <span>R{duel.round}</span>
-        <Signal
+        {!training && <Signal
           remembered={nucleo.life?.keepsakes?.battle?.assist}
           duel={duel}
           onCall={(uid) => {
@@ -223,13 +225,13 @@ export function ArenaScreen() {
             if (canPlayCard(applyInput(duel, { kind: 'signal', side: 'a', uid }), uid).ok)
               setSelectedUid(uid);
           }}
-        />
+        />}
         {!finished && <button aria-haspopup="dialog" onClick={() => quit.current?.showModal()}>Salir</button>}
       </div>
       {!finished && (
         <dialog ref={quit} className="quit" aria-labelledby="quit-title">
           <strong id="quit-title">¿Abandonar este duelo?</strong>
-          <p>{league ? 'Cuenta como derrota. Conservas tu lugar.' : 'Volverás al taller y se perderá este duelo.'}</p>
+          <p>{training ? 'Tu partida permanece intacta.' : league ? 'Cuenta como derrota. Conservas tu lugar.' : 'Volverás al taller y se perderá este duelo.'}</p>
           <div>
             <button className="btn--primary" onClick={() => quit.current?.close()}>Seguir</button>
             <button onClick={() => actions.dispatch({ type: 'leave', now: Date.now() })}>
@@ -261,6 +263,7 @@ export function ArenaScreen() {
         </div>
         <div data-venue={league ? duel.b.botId : undefined} className={alert ? 'ring danger' : 'ring'}>
           <IntentionBanner duel={forecast ?? duel} threat={threat} />
+          {training && !finished && <div className="practice-hint" role="status"><b>Práctica</b> · {practiceHint(duel,selectedCard)}</div>}
 
           {guard && (
             <span className="guard-tip">
@@ -374,7 +377,7 @@ export function ArenaScreen() {
                 {duel.a.name} respondió a tu señal con {cardDef(duel.signal.used).name}.
               </span>
             )}
-            {duel.winner === 'b' && 'Repara gratis y vuelve a intentarlo.'}
+            {training ? 'Práctica completada. No perdiste piezas ni ganaste premios.' : duel.winner === 'b' && 'Repara gratis y vuelve a intentarlo.'}
           </p>
 
           {plan && <p className="plan-tip">
@@ -398,7 +401,7 @@ export function ArenaScreen() {
                 {league.wins === 3 ? 'Ver copa' : 'Liga · ' + venues[league.wins]}
               </button>
             )}
-            {!league && (!rewardChoices.length || rewardClaimed || duel.winner !== 'a') && (
+            {!training && !league && (!rewardChoices.length || rewardClaimed || duel.winner !== 'a') && (
               <button
                 type="button"
                 className="btn btn--primary"
@@ -413,7 +416,7 @@ export function ArenaScreen() {
               </button>
             )}
             <button className="btn" onClick={() => actions.navigate('crianza')}>
-              Al taller
+              {training ? 'Terminar práctica' : 'Al taller'}
             </button>
           </div>
         </div>

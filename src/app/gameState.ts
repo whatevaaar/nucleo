@@ -39,6 +39,8 @@ import {
   rivalById,
   PIECE_MODELS,
   type DuelInput,
+  type DuelState,
+  CHATARRA_NOVATA,
   DUEL_SLOTS,
   PIECE_BY_ID,
   STARTER_PLAYER,
@@ -99,6 +101,7 @@ export interface GameState {
   /** Pantalla activa (routing en memoria). */
   screen: ScreenId;
   fromLeague?: boolean;
+  practice?: DuelState;
 }
 
 /** Estado inicial antes de cargar/bootear (la UI muestra "cargando"). */
@@ -115,6 +118,7 @@ export type GameAction =
   | { type: 'route'; route:import('../duelo/routes').Route; now:number }
   | { type: 'celebrate'; title:number; kind:'echo'|'hold'; now:number }
   | { type: 'leagueStart'; now: number }
+  | { type: 'practice' }
   | { type: 'start'; rival: string; now: number }
   | { type: 'move'; input: DuelInput; now: number }
   | { type: 'leave'; now: number }
@@ -229,11 +233,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         : action.save.arena && action.save.arena.phase !== 'finished'
           ? 'arena'
           : 'crianza';
-      return { ...state, save: action.save, screen };
+      return { ...state, save: action.save, screen, practice: undefined };
     }
 
     case 'navigate':
-      return { ...state, screen: action.screen, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
+      return { ...state, screen: action.screen, practice: action.screen === 'arena' ? state.practice : undefined, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
 
     default:
       break;
@@ -244,7 +248,22 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const save = state.save;
   const nucleo = primaryNucleo(save);
 
+  if (state.practice) {
+    if (action.type === 'move') return {...state, practice: applyInput(state.practice, action.input)};
+    if (action.type === 'leave') return {...state, practice: undefined, screen:'crianza'};
+    return state;
+  }
   switch (action.type) {
+    case 'practice': {
+      if (!nucleo || nucleo.stage !== 'hatched' || needsNaming(nucleo.name,nucleo.id)) return state;
+      const rival = CHATARRA_NOVATA;
+      return {...state, screen:'arena', practice:createDuel({
+        seed: 21,
+        sideA: {botId:'practice',nucleoId:nucleo.id,name:nucleo.name,models:STARTER_PLAYER},
+        sideB: {botId:'practice-rival',nucleoId:'practice-rival',name:'Chatarra de práctica',models:rival.models},
+        pattern: rival.pattern,
+      })};
+    }
     case 'route': {
       const run = save.league;
       if (run?.wins !== 1 || run.setback || (save.arena && save.arena.phase !== 'finished')) return state;

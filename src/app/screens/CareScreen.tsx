@@ -377,6 +377,7 @@ export function CareScreen() {
                     'Te señala ' + n.life.keepsakes.battle.assist + '.'}
                 </p>
               )}
+              <button className="practice-ticket" onClick={() => a.dispatch({type:'practice'})}>Tutorial de combate <small>Práctica sin riesgo ni recompensas</small></button>
               <Decks />
               <p>
                 {skill.level && !trainedCards.length

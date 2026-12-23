@@ -263,3 +263,20 @@ it('records the actual fixed parts once without changing the loadout or charging
   expect(repair?.pieces).toHaveLength(2);
   expect(gameReducer(next,{type:'mend',now:T0+2})).toBe(next);
 });
+
+describe('duelo de práctica', () => {
+  it('usa el motor real y no altera el guardado ni la partida activa', () => {
+    let s = hydratedState();
+    s = gameReducer(s, {type:'insertMedal',medal:'Oso',now:T0});
+    s = gameReducer(s, {type:'rename',name:'Riko',now:T0});
+    const original = s.save;
+    s = gameReducer(s,{type:'practice'});
+    expect(s.practice?.phase).toBe('playerAction');
+    s = gameReducer(s,{type:'move',input:{kind:'play',side:'a',uid:'core-pulso-basico',target:'head'},now:T0+1});
+    expect(s.practice?.a.energy).toBe(2);
+    expect(s.save).toBe(original);
+    s = gameReducer(s,{type:'leave',now:T0+2});
+    expect(s.practice).toBeUndefined();
+    expect(s.save).toBe(original);
+  });
+});

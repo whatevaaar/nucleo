@@ -19,7 +19,7 @@ export function App() {
 
 function AppShell() {
   const {
-    state: { screen, save },
+    state: { screen, save, practice },
     saving,
   } = useGameStore();
   return (
@@ -28,7 +28,7 @@ function AppShell() {
         'Cargando…'
       ) : screen === 'incubadora' ? (
         <IncubatorScreen />
-      ) : screen === 'arena' && save.arena ? (
+      ) : screen === 'arena' && (save.arena || practice) ? (
         <ArenaScreen />
       ) : screen === 'liga' ? (
         <LeagueScreen />

@@ -69,3 +69,4 @@
 /* A tray anchored to the workshop must stay within that workshop, not only the viewport. */
 .barrio .home:not([data-activity=play]) .tray {max-height:min(80svh,94%);}
 .cup-ritual .league-cup {display:block;width:76px;margin:0 auto 14px}
+.practice-ticket{display:grid;gap:4px;width:100%;text-align:left}.practice-ticket small{font-size:12px;color:var(--muted)}
