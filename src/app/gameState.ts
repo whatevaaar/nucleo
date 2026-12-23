@@ -10,7 +10,7 @@ import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } fro
 import { advance, choose } from './ritual';
 import { initialLife } from './companion';
 import { experience, sharedExperience, type Experience } from './companion';
-import { library, validDeck, activeDeck, loot, type Deck } from '../duelo/programs';
+import { library, validDeck, activeDeck, loot, count, LIMIT, type Deck } from '../duelo/programs';
 import { signalFor } from '../duelo/signal';
 import { cardDef } from '../duelo/cards';
 // gameState.ts — núcleo PURO del store de la app (sin React, sin IO).
@@ -126,7 +126,7 @@ export type GameAction =
   | { type: 'move'; input: DuelInput; now: number }
   | { type: 'leave'; now: number }
   | { type: 'saveDeck'; deck: Deck; now: number }
-  | { type: 'claim'; model: string; now: number }
+  | { type: 'claim'; model: string; now: number; equip?:boolean }
   | { type: 'mend'; now: number }
   | { type: 'repairRotate'; index:number; now:number }
   | { type: 'repairCheck'; now:number }
@@ -307,6 +307,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const matches = (save.matches ?? 0) + 1;
       const arena = createDuel({
         seed: (nucleo.seed ^ Math.imul(matches, 0x9e3779b1)) >>> 0,
+        featuredCard: save.reward,
         sideA: {
           botId: 'player',
           nucleoId: nucleo.id,
@@ -443,6 +444,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const { cards, part, plan } = prizes(save);
       if (action.model !== 'skip' && !cards.some((c) => c.id === action.model)) return state;
       const l = library(save.library);
+      const acquired = action.model==='skip' ? l : {...l, collection:[...l.collection,action.model]};
+      const active=activeDeck(l);
+      const equip=action.equip && action.model!=='skip' && active.cards.length<LIMIT && count(active.cards,action.model)<2;
+      const nextLibrary=equip ? {...acquired,decks:acquired.decks.map(d=>d.name===active.name?{...d,cards:[...d.cards,action.model]}:d)} : acquired;
       return {
         ...state,
         save: {
@@ -452,8 +457,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           bonusPart: part,
           blueprint: plan,
           ownedModels: [...ownedModels(save), ...[part,plan].filter((id): id is string => !!id)],
-          library:
-            action.model === 'skip' ? l : { ...l, collection: [...l.collection, action.model] },
+          library:nextLibrary,
         },
       };
     }

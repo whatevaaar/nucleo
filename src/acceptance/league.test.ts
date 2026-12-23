@@ -139,3 +139,12 @@ it('el primer cambio cuenta los duelos anteriores y persiste',()=>{
   expect(changed.save?.firstChange).toBe(1);
   expect(gameReducer(changed,enter).save?.arena?.a.pieces.torso.modelId).toBe('torso-reactor');
 });
+
+it('equips a chosen reward explicitly and guarantees its next opening draw',()=>{
+  const pending=win(gameReducer(home(),enter));
+  const reward=prizes(pending.save!).cards[0].id;
+  const paid=gameReducer(pending,{type:'claim',model:reward,now,equip:true});
+  const second=gameReducer(paid,enter);
+  expect(second.save?.arena?.a.hand.some(c=>c.cardId===reward)).toBe(true);
+  expect(gameReducer(paid,{type:'claim',model:reward,now,equip:true})).toBe(paid);
+});

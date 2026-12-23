@@ -43,3 +43,13 @@ it('a trusted companion offers innate cards independent of training focus, once 
   expect(s.a.hand).toContainEqual(card);
   expect(signalChoices(s)).toEqual([]);
 });
+
+it('puts a newly equipped reward in the next opening hand without duplicating it',()=>{
+  const cards=[...starters[0].cards,'latido'];
+  const s=createDuel({seed:42,featuredCard:'latido',sideA:{...setup,medal:'Oso',programs:cards},sideB:setup});
+  expect(s.a.hand.some(c=>c.cardId==='latido')).toBe(true);
+  expect([...s.a.hand,...s.a.deck].filter(c=>c.cardId==='latido')).toHaveLength(1);
+  expect(s.a.hand.some(c=>c.sourceModelId==='medal')).toBe(true);
+  const notOwned=createDuel({seed:42,featuredCard:'latido',sideA:{...setup,medal:'Oso',programs:starters[0].cards},sideB:setup});
+  expect([...notOwned.a.hand,...notOwned.a.deck].some(c=>c.cardId==='latido')).toBe(false);
+});

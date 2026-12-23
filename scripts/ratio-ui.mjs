@@ -43,7 +43,8 @@ try {
       const {a}=save.arena;
       return [...a.deck,...a.hand,...a.discard,...a.reserved];
     });
-    assert.equal(deck.length,22);
+    assert.equal(deck.length,25);
+    assert.equal(deck.filter(c=>c.sourceModelId==='medal').length,3);
     assert.equal(deck.filter(c=>c.sourceModelId==='program').length,12);
     await p.screenshot({path:'scripts/shots/ratio/arena-'+viewport.width+'.png'});
     const hand=()=>p.locator('.drawn [data-uid]').evaluateAll(nodes=>nodes.map(n=>n.dataset.uid));

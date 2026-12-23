@@ -395,8 +395,8 @@ export function ArenaScreen() {
             {rewardClaimed ? 'Disponible en el taller' : 'Plano ganado'} · {PIECE_MODELS.find(m => m.id === plan)?.name}
           </p>}
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
-            <RewardPick save={state.save!} choices={rewardChoices} onClaim={model =>
-              actions.dispatch({ type: 'claim', model, now: Date.now() })} />
+            <RewardPick save={state.save!} choices={rewardChoices} onClaim={(model,equip) =>
+              actions.dispatch({ type: 'claim', model, equip, now: Date.now() })} />
           )}
           {rewardClaimed && (
             <p className="reward-done">
@@ -493,5 +493,5 @@ export function ArenaScreen() {
 }
 
 function rewardMessage(reward: string) {
-  return reward === 'skip' ? '✓ Carta omitida' : '✓ Recompensa guardada';
+  return reward === 'skip' ? '✓ Carta omitida' : '✓ Recompensa guardada · revisa Mazos';
 }

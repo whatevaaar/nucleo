@@ -131,6 +131,8 @@ export function createDuel(config: DuelConfig): DuelState {
   // Consequential from the first hand without altering the seeded shuffle.
   const medalIndex = a.deck.findIndex(c=>c.sourceModelId==='medal');
   if (medalIndex >= 0) a.deck.push(...a.deck.splice(medalIndex,1));
+  const rewardIndex=a.deck.findIndex(c=>c.sourceModelId==='program' && c.cardId===config.featuredCard);
+  if(rewardIndex>=0) a.deck.push(...a.deck.splice(rewardIndex,1));
   rng = sa.state;
   const sb = shuffle(b.deck, rng);
   b.deck = sb.items;

@@ -351,6 +351,8 @@ export interface AiPattern {
 
 /** Configuración de un duelo. */
 export interface DuelConfig {
+  /** Newly equipped reward, promised in the first hand if present. */
+  featuredCard?: string;
   sideA: FighterSetup;
   sideB: FighterSetup;
   /** Seed maestra; gobierna barajado. */
