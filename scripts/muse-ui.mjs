@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { completePractice } from './complete-practice.mjs';
+import { completePractice } from './complete-practice-ui.mjs';
 mkdirSync('scripts/shots/muse',{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try {

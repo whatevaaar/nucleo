@@ -1,4 +1,4 @@
-import { completePractice } from './complete-practice.mjs';
+import { completePractice } from './complete-practice-ui.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';

@@ -1,4 +1,4 @@
-import { completePractice } from './complete-practice.mjs';
+import { completePractice } from './complete-practice-ui.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';

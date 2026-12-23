@@ -18,7 +18,7 @@
 | Abeja | 26/36 | 22/36 | 30/36 |
 | Gato | 24/36 | 21/36 | 25/36 |
 
-Contra Yunque: 22/108 victorias. No aplicar todavía un nerf global al desarme ni subir dificultad: es necesario distinguir el sesgo de la política automatizada de un problema real de balance. Ejecutar `npx esbuild scripts/muse-balance.ts --bundle --platform=node --outfile=/tmp/muse-balance.cjs && node /tmp/muse-balance.cjs` (desde la raíz). 
+Contra Yunque: 22/108 victorias. No aplicar todavía un nerf global al desarme ni subir dificultad: es necesario distinguir el sesgo de la política automatizada de un problema real de balance. Ejecutar `npm test -- src/duelo/muse-balance.test.ts` (desde la raíz).
 
 ## Pendientes de validación humana
 - Una run completa con cada medalla y arquetipo; observar uso real de reacciones, coste de cartas y revancha adaptativa.

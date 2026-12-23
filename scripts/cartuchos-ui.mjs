@@ -1,4 +1,4 @@
-import { completePractice } from './complete-practice.mjs';
+import { completePractice } from './complete-practice-ui.mjs';
 import { compareScene } from './visual.mjs';
 import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';

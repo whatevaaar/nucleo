@@ -1,7 +1,9 @@
-import { createDuel, applyInput, canPlayCard, playableHand, legalTargets, cardDef, legalReactions, STARTER_PLAYER, type DuelInput, type DuelState } from '../src/duelo';
-import { starters } from '../src/duelo/programs';
-import { opponent, opening } from '../src/duelo/league';
-import type { Nucleo } from '../src/shared';
+// @vitest-environment node
+import { expect, it } from 'vitest';
+import { createDuel, applyInput, canPlayCard, playableHand, legalTargets, cardDef, legalReactions, STARTER_PLAYER, type DuelInput, type DuelState } from './index';
+import { starters } from './programs';
+import { opponent, opening } from './league';
+import type { Nucleo } from '../shared';
 
 function impact(s:DuelState,next:DuelState) {
   const damage=Object.values(s.b.pieces).reduce((sum,p)=>sum+p.hp-next.b.pieces[p.slot].hp,0);
@@ -31,9 +33,10 @@ function play(s:DuelState) {
   return applyInput(s,{kind:'pass',side:'a'});
 }
 const rivals=[opponent(opening),opponent({...opening,wins:1}),opponent({...opening,wins:2,adaptation:'arms'})];
-const n=Number(process.env.N??12);
+const n=12;
 const medals:NonNullable<Nucleo['medal']>[]=['Oso','Abeja','Gato'];
-for(const medal of medals)for(const deck of starters){
+const cases=medals.flatMap(medal=>starters.map(deck=>({medal, deck, name:deck.name})));
+it.each(cases)('$medal · $name: 36 duelos terminan y usan cartas innatas',({medal,deck})=>{
   let wins=0,draws=0,rounds=0,innate=0;
   const byRival:number[]=[];
   for(const rival of rivals){
@@ -53,5 +56,9 @@ for(const medal of medals)for(const deck of starters){
     }
     byRival.push(rivalWins);
   }
+  expect(wins).toBeGreaterThan(0);
+  expect(innate).toBeGreaterThan(0);
+  expect(wins + draws).toBeLessThanOrEqual(3*n);
+  expect(byRival.reduce((sum,value)=>sum+value,0)).toBe(wins);
   console.log(JSON.stringify({medal,deck:deck.name,runs:3*n,wins,draws,rounds:(rounds/(3*n)).toFixed(1),innate,byRival}));
-}
+},30000);
