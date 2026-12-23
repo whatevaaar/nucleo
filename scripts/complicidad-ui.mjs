@@ -77,6 +77,8 @@ try {
     await click('Arena');
     await click('Chatarra');
     await click('Pasar turno');
+    if (await p.getByRole('button', {name:'Dejar pasar'}).isVisible()) await click('Dejar pasar');
+    if (await p.getByRole('button', {name:'Cerrar ronda'}).isVisible()) await click('Cerrar ronda');
     await p.locator(".deal-layer .card-flight").first().waitFor({state:"attached"});
     assert.equal(await p.locator(".deal-layer").evaluate(el => getComputedStyle(el).pointerEvents),"none");
     await p.evaluate(() => Promise.all(document.getAnimations().filter(a=>a.effect.target.closest(".deal-layer, .drawn")).filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{}))));

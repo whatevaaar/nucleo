@@ -333,57 +333,21 @@ export function ArenaScreen() {
                 ))}
             </div>
           );})}
+          {myTurn && <div className="arena-controls compact-actions" aria-label="Acciones de turno">
+            {selectedCard ? <>
+              <button aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>＋</button>
+              <button aria-label="Cancelar" title="Deseleccionar" onClick={()=>choose(selectedCard.uid)}>×</button>
+              {fusionRisk && <span role="alert" className="fusion-risk">⚠ Apagado</span>}
+              {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && <button className="boost"
+                disabled={!canPlayCard(duel,selectedCard.uid).ok} aria-pressed={boost || previewInput?.kind === 'overclock'}
+                onClick={()=>setBoost(!boost)}>Overclock +15</button>}
+              {preview && <button className="play-card" onClick={confirmPlay}>{reaction ? 'Preparar' : 'Jugar'} · {previewInput?.kind === 'overclock' ? 0 : effectiveCost(duel.a,selectedCard.cardId)} ϟ</button>}
+            </> : <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
+              onClick={()=>dispatch({kind:'pass',side:'a'})}>Pasar turno ▸</button>}
+          </div>}
         </div>
       </div>
-      {myTurn && (
-        <div className="dock arena-controls" aria-live="polite">
-          {magnified && (
-            <Reader card={magnified} duel={duel} onClose={() => enlarge(null)} />
-          )}
-          {selectedCard ? (
-            <>
-              <div className="brief">
-                <button className="read-card" aria-label="Ampliar carta" onClick={()=>enlarge(selectedCard)}>
-                  <ActionArt id={selectedCard.cardId} />
-                </button>
-                <strong>{cardDef(selectedCard.cardId).name}{fusionRisk && <small className="fusion-risk"> ⚠ Apagado</small>}</strong>
-
-              </div>
-              <div className="decision">
-                <button aria-label="Cancelar" onClick={() => choose(selectedCard.uid)}>×</button>
-                {selectedCard.sourceModelId!=='core' && <button aria-pressed={keepUids.includes(selectedCard.uid)}
-                  onClick={()=>{
-                    setKeepUids(cur=>cur.includes(selectedCard.uid) ? cur.filter(u=>u!==selectedCard.uid) :
-                      [...cur.filter(u=>duel.a.hand.some(c=>c.uid===u)).slice(-1),selectedCard.uid]);
-                    setSelectedUid(null);
-                  }}>Conservar</button>}
-                {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && (
-                  <button
-                    className="boost"
-                    disabled={!canPlayCard(duel, selectedCard.uid).ok}
-                    aria-pressed={boost || previewInput?.kind === 'overclock'}
-                    onClick={() => setBoost(!boost)}
-                  >
-                    Overclock · +15
-                  </button>
-                )}
-                {preview && (
-                  <button className="play-card" onClick={confirmPlay}>
-                    {reaction ? 'Preparar' : 'Jugar'} ·{' '}
-                    {previewInput?.kind === 'overclock'
-                      ? 0
-                      : effectiveCost(duel.a, selectedCard.cardId)}
-                    ϟ
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
-              onClick={() => {dispatch({kind:'finishTurn',side:'a',uids:keepUids});setKeepUids([]);}}>Pasar turno ▸</button>
-          )}
-        </div>
-      )}
+      {magnified && <Reader card={magnified} duel={duel} onClose={() => enlarge(null)} />}
       {/* --- Resultado + recompensa (§7: elegir 1 de 3) --- */}
       {finished && (
         <div className="arena-result card" role="status" data-ending={duel.draw ? 'draw' : duel.winner}

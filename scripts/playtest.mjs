@@ -93,7 +93,7 @@ async function test(seed, lose) {
   await p.setViewportSize({ width: 360, height: 800 });
   await shot('movil');
   await click('Pulso básico');
-  await p.locator('.brief').waitFor();
+  await p.locator('.socket[aria-pressed=true]').waitFor();
   await shot('accion');
   await click('Cancelar');
   for (const width of [320, 390, 768]) {
