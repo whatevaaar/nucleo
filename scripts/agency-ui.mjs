@@ -24,11 +24,11 @@ try {
     await invite.click();
     await p.locator('.agency-dialogue').waitFor();
     await p.screenshot({path:'scripts/shots/agency/dialogue-'+width+'.png'});
-    await click(width===1280?'Sentarnos juntos':'Proponer jugar');
-    if (width!==1280) {
-      assert.match(await p.locator('.agency-dialogue blockquote').innerText(),/Hagamos eso/);
-      await click('Vamos');await p.locator('.notes').waitFor();await click('Volver al banco');
-    }
+    await click(width===1280?'Que nos cuidemos':'Que descubramos');
+    await click('Seguir hablando');
+    await p.screenshot({path:'scripts/shots/agency/follow-'+width+'.png'});
+    await click(width===1280?'Cuida de ti':'Pregunta y sigue');
+    await click('Volver al taller');
     await p.locator('main[data-saving="false"]').waitFor();
     await p.reload();
     assert.equal(await invite.count(),0);
@@ -49,17 +49,14 @@ try {
       assert.equal(await p.locator('.reward-btn').count(),0);
       await click('Al taller');
       await invite.waitFor();
-      assert.match(await invite.innerText(),/pesan los brazos/);
-      await invite.click();await click('Proponer entrenar');
-      assert.match(await p.locator('.agency-dialogue blockquote').innerText(),/descansar primero/);
+      assert.match(await invite.innerText(),/Perdimos/);
+      await invite.click();await click('Que nos atrevamos');
+      await click('Seguir hablando');await click('Confía en tu propio juicio');
       await p.screenshot({path:'scripts/shots/agency/loss-refusal.png'});
       await click('Volver al taller');await p.locator('main[data-saving="false"]').waitFor();
       await p.reload();assert.equal(await invite.count(),0);
-      await click('Recuerdos');
-      assert.match(await p.locator('.agency-memories').innerText(),/descansar primero/);
-      console.log('Real defeat, autonomous refusal, persisted dialogue',width);
     }
-    console.log('Companion invitation, decision and persistence',width,animal);
     await p.close();
+    console.log('Personalidad y diálogo de dos niveles',width);
   }
-} finally {await browser.close()}
+} finally {await browser.close();}

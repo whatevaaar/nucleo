@@ -1,3 +1,4 @@
+import { traits } from './agency';
 import type { Nucleo } from '../shared';
 import { cardDef, PIECE_BY_ID, type DuelState, type DuelEvent } from '../duelo';
 
@@ -124,6 +125,10 @@ export function resultLine(n:Nucleo,duel:DuelState) {
     return win ? {Oso:'(^.^) !',Abeja:'\\o/ ♪',Gato:'(=^.^=)'}[animal]
       : {Oso:'(ó.ò)',Abeja:'>.< …',Gato:'(=._.=)'}[animal];
   }
+  const t=traits(n);
+  if (!win && t.courage >= 2 && t.courage > t.care && t.courage > t.curiosity) return 'Quiero volver a intentarlo. Esta vez decidiré yo.';
+  if (win && t.care >= 2 && t.care > t.courage && t.care > t.curiosity) return 'Me alegra que los dos estemos bien.';
+  if (t.curiosity >= 2 && t.curiosity > t.care && t.curiosity > t.courage) return 'Aprendí algo. ¿Y tú?';
   if (duel.draw) return {Oso:'Seguimos aquí.',Abeja:'¡Al mismo tiempo!',Gato:'¿Otra?'}[animal];
   if (!win) return {
     Oso:'Quédate un rato conmigo.',

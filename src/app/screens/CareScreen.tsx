@@ -19,7 +19,7 @@ import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
 import { DEFAULT_LOADOUT, primaryNucleo } from '../gameState';
 import { Companion, Court } from '../Companion';
-import { decide, proposal, type Answer, type Activity } from '../agency';
+import { decide, proposal, type Answer } from '../agency';
 import { captions } from '../companion';
 import { PIECE_BY_ID, LEAGUE_RIVALS } from '../../duelo';
 
@@ -34,7 +34,6 @@ export function CareScreen() {
   const [progress, setProgress] = useState(0);
   const [message, say] = useState('');
   const [happy, smile] = useState(false);
-  const [nextActivity, setNextActivity] = useState<Activity>();
   useEffect(() => {
     if (!happy) return;
     const timer = setTimeout(() => smile(false), 2600);
@@ -108,8 +107,6 @@ export function CareScreen() {
     a.dispatch({ type: 'experience', event: { kind: 'agency', id: request.id, answer: choice }, now });
     if (n.medal) chirp(n.medal);
     say(outcome.line);
-    setNextActivity(outcome.activity === 'rest' ? undefined : outcome.activity);
-    if (outcome.activity === 'rest' && choice === 'accept') open(undefined);
   }
   return (
     <section className="home" data-activity={panel} data-priority={priority}>
@@ -128,7 +125,7 @@ export function CareScreen() {
         {!panel && celebrate && <button className="agency-invite" onClick={() => open('cup')}>
           <span>★ {n.name} te espera</span><small>{run.ritual ? '¿Como la última vez?' : 'Te acerca la copa.'}</small>
         </button>}
-        {!panel && !celebrate && request && <button className="agency-invite" onClick={() => { say(''); setNextActivity(undefined); open('agency'); }}>
+        {!panel && !celebrate && request && <button className="agency-invite" onClick={() => { say(''); open('agency'); }}>
           <span>{n.name} · quiere hablar</span><small>{request.line}</small>
         </button>}
         <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
@@ -185,14 +182,13 @@ export function CareScreen() {
           }} close={()=>{ open(undefined); smile(true); }}/>}
           {panel === 'agency' && <div className="agency-dialogue">
             <h2>{n.name}</h2>
-            <blockquote>{request?.line ?? (message || n.life?.agency?.last?.line)}</blockquote>
-            {request ? <>
-              <button onClick={() => answer('accept')}>{request.accept}</button>
-              <button onClick={() => answer('suggest')}>{request.suggest}</button>
-              <button onClick={() => answer('later')}>Ahora no</button>
-            </> : <button onClick={() => { if (nextActivity === 'play' || nextActivity === 'radio') open(nextActivity); else open(undefined); }}>
-              {nextActivity ? 'Vamos' : 'Volver al taller'}
-            </button>}
+            <blockquote>{message || request?.line || n.life?.agency?.last?.line}</blockquote>
+            {message ? <button onClick={() => { say(''); if (!request) open(undefined); }}>
+              {request ? 'Seguir hablando' : 'Volver al taller'}
+            </button> : request ? <>
+              {(Object.keys(request.choices) as Answer[]).map(choice => <button key={choice} onClick={() => answer(choice)}>{request.choices[choice].label}</button>)}
+              <button onClick={() => open(undefined)}>Hablar después</button>
+            </> : <button onClick={() => open(undefined)}>Volver al taller</button>}
           </div>}
           {panel === 'radio' && <Radio n={n} close={() => open(undefined)} />}
           {panel === 'repair' && (
