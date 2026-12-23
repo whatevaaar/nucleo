@@ -80,6 +80,11 @@ async function verifyDuel(page, context, state, shot) {
   const label=context+' '+state;
   verifyFighters(ring,player,enemy,controls,height,label);
   await verifyCoreCards(page,width,height,label);
+  for (const card of await page.locator('.drawn .socket .cart').all()) {
+    check(await card.evaluate(el=>Number(getComputedStyle(el).opacity)>0 &&
+      el.getBoundingClientRect().width > 10),'card face hidden or collapsed',label);
+  }
+
   await rootFits(page,label);
   await shot(state);
 }

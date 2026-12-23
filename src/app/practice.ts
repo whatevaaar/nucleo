@@ -32,6 +32,6 @@ export function practiceLesson(duel: DuelState, card: CardInstance | null): Less
   const result = hit?.damage ? 'Causaste ' + hit.damage + ' de daño. ' : '';
   return {
     step: 3, focus: 'pass', title: duel.a.energy ? 'Ataca otra vez o pasa turno' : 'Pasa el turno',
-    detail: result + (duel.a.energy ? 'Reserva energía si quieres reaccionar al ataque rival.' : 'Sin energía. Overclock añade calor; a 100 tu robot se apaga.'),
+    detail: result + (duel.a.energy ? 'Las reacciones se preparan antes de pasar.' : 'Sin energía. Overclock añade calor; a 100 tu robot se apaga.'),
   };
 }

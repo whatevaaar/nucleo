@@ -552,7 +552,7 @@
   background: none;
   transform: translateY(var(--lift)) rotate(var(--angle));
   transition: transform calc(0.14s * var(--speed));
-  animation: deal calc(0.23s * var(--speed)) ease-out;
+  /* Only the flying backs animate: the real cards must always be readable. */
 }
 .console .socket:disabled .art {
   filter: saturate(0.35);

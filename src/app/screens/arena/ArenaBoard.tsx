@@ -60,6 +60,7 @@ export function FighterPanel({
   projections,
   cancels,
   guard,
+  threatSources = [],
   fusionRisk = false,
   drop,
 }: {
@@ -75,6 +76,7 @@ export function FighterPanel({
   projections: Partial<Record<Slot, number>>;
   cancels: Partial<Record<Slot, number>>;
   guard?: Slot;
+  threatSources?: Slot[];
   fusionRisk?: boolean;
   drop: (side: string, s: Slot) => void;
 }) {
@@ -139,11 +141,12 @@ export function FighterPanel({
           next = after?.pieces[k],
           legal = targetable.includes(k),
           loss = next ? p.hp - next.hp : projections[k];
-        const quiet = k !== 'head' && !incoming[k] && !legal && guard !== k && !loss && p.hp === p.maxHp;
+        const threat = threatSources.includes(k) || !!incoming[k];
+        const quiet = k !== 'head' && !threat && !legal && guard !== k && !loss && p.hp === p.maxHp;
         return (
           <button
             key={k}
-            data-slot={k} data-side={side} data-threat={!!incoming[k]} data-quiet={training && quiet}
+            data-slot={k} data-side={side} data-threat={threat} data-quiet={training && quiet}
             data-critical={!!incoming[k] && (incoming[k] ?? 0) >= (next ?? p).hp}
             data-cancels={legal && !!cancels[k]}
             title={legal && cancels[k] ? 'Cancela ' + cancels[k] + ' ataque(s)' : training ? SLOT_LABEL[k] : undefined}

@@ -262,6 +262,7 @@ export function ArenaScreen() {
               projections={side === 'b' ? predictions : {}}
               cancels={side === 'b' ? cancels : {}}
               guard={side === 'b' ? guard : undefined}
+              threatSources={side === 'b' ? (duel.intention?.steps ?? []).filter(step => !step.resolved && step.source !== 'core').map(step => step.source as Slot) : []}
               fusionRisk={side === 'a' && !!fusionRisk}
               drop={drop}
               targetable={(side === 'a') === selfTarget ? legal : []}
