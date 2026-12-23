@@ -21,3 +21,10 @@ Cada fase ejecuta pruebas de regresión, build y sesión UI en 390×844 y 1280×
 - **5** — En duelos nuevos, garantizar una carta rara no descubierta de la familia usada en la primera victoria; conservar deterministicidad, las dos familias restantes y odds de pieza. En la primera victoria mostrar celebración explícita; añadir contexto de ruta y corregir el nombre del rival en móvil. Probar tres familias en 100 semillas y liga completa, recarga y siguiente temporada.
 
 La sesión `scripts/cohesion-ui.mjs` prueba 390×844 y 1280×800 con partidas nuevas; incorpora flujo acumulativo de fases 1–4 y pasa a la suite de UI. La liga completa se comprueba mediante `scripts/playtest.mjs` en móvil y modo `ONLY_TOURNAMENT=1` en escritorio. No confundir tests automatizados con validación de diversión por jugadores humanos.
+
+## Evidencia acumulada
+- Build, 465 pruebas automatizadas y 47/47 funciones instrumentadas del motor: OK.
+- Suite integral de Chromium y escenarios de cohesión a 390×844 y 1280×800: OK.
+- Victoria, derrota, tres rutas, liga completa invicta, reparación y recarga: OK.
+- Seis PRs de fase con regresión y análisis de Sonar satisfactorios (#81–#86).
+- Rama de integración separada para que Sonar analice explícitamente el diff acumulado contra master; este último gate es obligatorio.
