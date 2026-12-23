@@ -20,7 +20,7 @@ const builds = {
 };
 for (const rival of LEAGUE_RIVALS)
   for (const [name, ids] of Object.entries(builds)) {
-    const [head, leftArm, rightArm, legs] = ids.map(pieceModel);
+    const [head, leftArm, rightArm, legs] = ids.map(id => pieceModel(id));
     const results = [];
     for (const tactic of ['rush', 'break', 'react', 'read']) {
       let wins = 0,

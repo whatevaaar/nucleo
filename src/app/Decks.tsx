@@ -275,10 +275,9 @@ export function Decks() {
           </section>
         </div>
         {detail && (
-          <section className="gallery" aria-label={cardDef(detail).name}
-            onClick={e=>{if(e.target===e.currentTarget) zoom('');}}>
-            <div className="magnify" tabIndex={-1} ref={preview}
-              onClick={e=>{if(e.target===e.currentTarget) zoom('');}}>
+          <section className="gallery" aria-label={cardDef(detail).name}>
+            <button type="button" className="gallery-backdrop" aria-label="Volver a los mazos" tabIndex={-1} onClick={()=>zoom('')} />
+            <div className="magnify" tabIndex={-1} ref={preview}>
               <div className="reader-face">
                 <Cartridge id={detail} expanded
                   source={equipment.find((m) => m.cards.includes(detail))?.name} />

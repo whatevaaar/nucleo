@@ -117,7 +117,7 @@ export function IncubatorScreen() {
                 onChange={(e) => edit(e.target.value)}
               />
             </label>
-            <button disabled={!name || needsNaming(name, n.id)}>Es {name}</button>
+            <button type="submit" disabled={!name || needsNaming(name, n.id)}>Es {name}</button>
           </form>
         ) : (
           picked &&

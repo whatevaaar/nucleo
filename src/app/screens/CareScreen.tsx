@@ -241,7 +241,7 @@ export function CareScreen() {
                   onChange={(e) => setAlias(e.target.value)}
                 />
               </label>
-              <button disabled={!sanitizeName(alias)}>Díselo a {n.name}</button>
+              <button type="submit" disabled={!sanitizeName(alias)}>Díselo a {n.name}</button>
             </form>
           )}
           {panel === 'play' && !asking && (

@@ -207,7 +207,7 @@ export function ArenaScreen() {
               {String(title)} ·{' '}
               {(pile as CardInstance[])
                 .map((c) => cardDef(c.cardId).name)
-                .sort()
+                .sort((a, b) => a.localeCompare(b))
                 .join(' · ') || '—'}
             </p>
           ))}

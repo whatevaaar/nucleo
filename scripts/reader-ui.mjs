@@ -16,8 +16,8 @@ try {
     const model=await get();
     const hierarchy=await face.evaluate(el=>({
       numbers:[...el.querySelectorAll('.metric-value')].map(n=>n.textContent),
-      size:parseFloat(getComputedStyle(el.querySelector('.metric-value')).fontSize),
-      labels:parseFloat(getComputedStyle(el.querySelector('.metric-label')).fontSize)
+      size:Number.parseFloat(getComputedStyle(el.querySelector('.metric-value')).fontSize),
+      labels:Number.parseFloat(getComputedStyle(el.querySelector('.metric-label')).fontSize)
     }));
     assert.deepEqual(hierarchy.numbers,['12','+30']);
     assert.ok(hierarchy.size>hierarchy.labels*1.6);

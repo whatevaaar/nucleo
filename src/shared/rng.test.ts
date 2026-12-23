@@ -54,3 +54,7 @@ describe('helpers deterministas', () => {
     expect(run()).toEqual(run());
   });
 });
+
+it('conserva el vector mulberry32 incluso al cruzar el límite de 32 bits', () => {
+  expect(take(4294967295, 8)).toEqual([0.8964226141106337,0.189478256739676,0.7156526781618595,0.9440599093213677,0.8452364315744489,0.5391399988438934,0.6804977387655526,0.4755720964167267]);
+});
