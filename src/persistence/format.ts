@@ -37,6 +37,7 @@ function validDuel(d: DuelState) {
     Number.isInteger(d.round) &&
     Number.isFinite(d.rngState) &&
     Array.isArray(d.log) &&
+    (!d.calibration || ['boost','unstable'].includes(d.calibration)) &&
     typeof d.aiPattern.id === 'string' &&
     Array.isArray(d.aiPattern.prefer) &&
     validFighter(d.a) &&
@@ -46,6 +47,7 @@ function validDuel(d: DuelState) {
 }
 function validProfile(s: SaveState) {
   const n = s.nucleos[0];
+  const traits=n.life?.agency?.traits;
   return (
     typeof n.id === 'string' &&
     typeof n.name === 'string' &&
@@ -53,11 +55,23 @@ function validProfile(s: SaveState) {
     [n.seed, n.bond, n.energy, n.hatchAt, s.savedAt, s.lastSeenAt].every(Number.isFinite) &&
     ['egg', 'hatching', 'hatched'].includes(n.stage) &&
     (!n.medal || ['Abeja', 'Gato', 'Oso'].includes(n.medal)) &&
+    (!traits || [traits.care,traits.courage,traits.curiosity].every(t=>Number.isInteger(t)&&t>=0&&t<=4)) &&
     (!n.life || (Array.isArray(n.life.memories) && !!n.life.sides))
   );
 }
 function validCollections(s: SaveState) {
   return (
+    (!s.nextCalibration || ['boost','unstable'].includes(s.nextCalibration)) &&
+    (!s.repairSession || (Array.isArray(s.repairSession.rotations) && s.repairSession.rotations.length===12 &&
+      s.repairSession.rotations.every(r=>Number.isInteger(r)&&r>=0&&r<=3) &&
+      Number.isSafeInteger(s.repairSession.moves)&&s.repairSession.moves>=0 &&
+      [0,1].includes(s.repairSession.faults) && !!s.damage?.length)) &&
+    (!s.photos || (Array.isArray(s.photos) && s.photos.length <= 30 && s.photos.every(p =>
+      typeof p.id === 'string' && typeof p.caption === 'string' && typeof p.name === 'string' &&
+      Number.isFinite(p.seed) && Number.isFinite(p.at) && typeof p.happy === 'boolean' &&
+      ['home','battle','bench','cup'].includes(p.scene) && !!p.parts && validKit(p.parts) &&
+      Array.isArray(p.damage) && p.damage.every(slot=>DUEL_SLOTS.includes(slot)) &&
+      (!p.rival || (typeof p.rival.name==='string'&&typeof p.rival.id==='string'&&!!p.rival.parts&&validKit(p.rival.parts)&&Array.isArray(p.rival.damage)&&p.rival.damage.every(slot=>DUEL_SLOTS.includes(slot))))))) &&
     (!s.memories || s.memories.every((m) => typeof m === 'string')) &&
     (!s.ownedModels || s.ownedModels.every((id) => Object.hasOwn(PIECE_BY_ID, id))) &&
     (!s.damage || s.damage.every((slot) => DUEL_SLOTS.includes(slot))) &&
@@ -88,7 +102,7 @@ export function readable(raw: unknown): raw is SaveState {
   try {
     const s = raw as SaveState;
     return (
-      [3, 4, currentSchema].includes(s.schemaVersion) &&
+      [3, 4, 5, currentSchema].includes(s.schemaVersion) &&
       Array.isArray(s.nucleos) &&
       validProfile(s) &&
       Array.isArray(s.bots) &&

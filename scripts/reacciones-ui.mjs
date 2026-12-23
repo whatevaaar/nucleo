@@ -16,9 +16,15 @@ try{
   await p.locator('.fighter[data-pose=shot][data-side=player]').waitFor();
   await p.screenshot({path:'scripts/shots/reaccion-'+viewport.width+'.png'});
   await click('Pasar turno');
+  if(await p.locator('.reaction-bar').isVisible()) await click('Dejar pasar');
+  await p.locator('.keep-bar').waitFor();
+  const first=p.locator('.keep-cards .chip').first();
+  const uid=await first.getAttribute('data-uid');
+  await first.click();await click('Cerrar ronda');
+  assert.ok(await p.locator('.drawn [data-uid="'+uid+'"]').count());
   assert.equal(await p.locator('.reaction-bar,.keep-bar,.prepared-tokens').count(),0);
   assert.match(await p.locator('.rail').innerText(),/R2/);
-  console.log('Prepared even when ineffective, attacked afterwards, one-click next round',viewport.width);
+  console.log('Prepared even when ineffective, attacked afterwards, kept at end of round',viewport.width);
   await p.close();
  }
 }finally{await browser.close();}

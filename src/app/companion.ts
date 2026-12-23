@@ -77,11 +77,6 @@ export function experience(n: Nucleo, e: Experience, now: number): Nucleo {
     const decision = decide(n, e.id, e.answer, now);
     if (!decision) return n;
     l.agency = decision.agency;
-    if (decision.activity === 'rest' && e.answer === 'accept') {
-      l.sadUntil = 0;
-      remember('nap');
-      l.keepsakes = { ...l.keepsakes, recent: { kind: 'nap', at: now } };
-    }
     return { ...n, life: l };
   }
   if (e.kind === 'reply') {

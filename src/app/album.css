@@ -1,0 +1,21 @@
+.photo-album{margin:12px 0}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(43%,160px),1fr));gap:12px;padding:4px}
+.photo-grid button{padding:5px!important;background:#e9dbc4!important;border:2px solid #b49d82!important;color:#28203e!important;text-align:left;min-width:0;box-shadow:3px 3px #161325}
+.snapshot{margin:0;background:#e9dbc4;color:#28203e;padding:4px}
+.snapshot-picture{height:auto;aspect-ratio:4/3;position:relative;display:grid;place-items:center;overflow:hidden;background:#3e3654 url(/taller.png) center / cover;image-rendering:pixelated;border:2px solid #736783}
+.snapshot-picture[data-scene=battle],.snapshot-picture[data-scene=cup]{background-image:url(/techo.png)}
+.snapshot-picture[data-scene=bench]{background-image:repeating-linear-gradient(90deg,#25273e 0 12px,#2c3047 12px 24px)}
+.snapshot-picture svg{width:80%;height:92%;max-height:none;filter:drop-shadow(3px 4px #18162c99)}
+.snapshot-picture .league-cup{position:absolute;bottom:9%;right:8%;width:22%;height:40%}
+.snapshot figcaption{font:12px/1.4 var(--display);padding:7px 3px 2px;overflow-wrap:anywhere}
+.snapshot figcaption small{display:block;opacity:.8;font:10px/1.5 var(--display)}
+.photo-reader{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#151326ed;z-index:40;padding:16px}
+.photo-reader .snapshot{width:min(90vw,530px);max-height:75vh}
+.photo-reader .snapshot-picture{max-height:60vh}
+.photo-close{margin-bottom:10px}
+.album-history{border-top:1px solid var(--muted);margin-top:16px;padding-top:8px;text-align:left}
+.album-history summary{cursor:pointer;min-height:44px;display:grid;align-items:center;color:var(--ice)}
+dialog.photo-reader{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;box-sizing:border-box}
+dialog.photo-reader::backdrop{background:#151326ed}
+.snapshot-picture[data-rival=true]{display:flex;align-items:center;justify-content:center}
+.snapshot-picture[data-rival=true]>.riko{width:50%;height:87%}

@@ -1,3 +1,7 @@
+import { calibrationLabel } from '../calibration';
+import { Habitat } from '../Habitat';
+import { phrase } from '../rhythm';
+import { Album } from '../Album';
 import { firstDuel } from '../firstSession';
 import { MemoryButton } from '../Memory';
 import { CupRitual, rituals } from '../CupRitual';
@@ -19,7 +23,7 @@ import { useState, useEffect } from 'react';
 import { useGameActions, useGameStore } from '../GameStore';
 import { DEFAULT_LOADOUT, primaryNucleo } from '../gameState';
 import { Companion, Court } from '../Companion';
-import { decide, proposal, type Answer, type Activity } from '../agency';
+import { decide, proposal, type Answer } from '../agency';
 import { captions } from '../companion';
 import { PIECE_BY_ID, LEAGUE_RIVALS } from '../../duelo';
 
@@ -32,15 +36,30 @@ export function CareScreen() {
   const [panel, open] = useState<'radio' | 'ball' | 'play' | 'album' | 'league' | 'repair' | 'agency' | 'cup'>();
   const [alias, setAlias] = useState('');
   const [progress, setProgress] = useState(0);
+  const [jam,setJam]=useState(0);
+  const [demo,setDemo]=useState(-1);
+  const [hiddenNotes,hideNotes]=useState(false);
+  const [demoVersion, replay]=useState(0);
   const [message, say] = useState('');
   const [happy, smile] = useState(false);
-  const [nextActivity, setNextActivity] = useState<Activity>();
   useEffect(() => {
     if (!happy) return;
     const timer = setTimeout(() => smile(false), 2600);
     return () => clearTimeout(timer);
   }, [happy]);
   const n = save && primaryNucleo(save);
+  const level = Math.min(3, (save?.rhythms?.length ?? 0) + 1);
+  const pattern = phrase(n?.seed??0,level,jam);
+  const demoActive=demo>=0;
+  useEffect(()=>{
+    if(panel!=='play'||!n?.medal||demoVersion===0) return;
+    const melody=phrase(n.seed,level,jam);
+    const timers=melody.map((note,i)=>setTimeout(()=>{
+      setDemo(i);chirp(n.medal!,note);
+    },i*420));
+    timers.push(setTimeout(()=>{setDemo(-1);hideNotes(true);},melody.length*420));
+    return ()=>timers.forEach(clearTimeout);
+  },[demoVersion,panel,n?.medal,n?.seed,level,jam]);
   if (!save || !n) return null;
   const friend = n.medal && medals[n.medal];
   const asking = friend && save.rhythms?.includes(1) && !n.playerName;
@@ -61,11 +80,6 @@ export function CareScreen() {
   const trainedCards = [
     ...new Set(Object.values(parts).flatMap((id) => PIECE_BY_ID[id]?.cards ?? [])),
   ].filter((id) => matchesSignal(id, skill.focus, skill.level));
-  const level = Math.min(3, (save.rhythms?.length ?? 0) + 1);
-  const pattern = Array.from(
-    { length: level + 2 },
-    (_, i) => ((n.seed % 3) + [0, 1, 2, 1, 0][i] + level) % 3,
-  );
   const duel = save.arena;
   const prize = duel?.winner === 'a' && !save.reward;
   const startPlaying = () => {
@@ -73,18 +87,23 @@ export function CareScreen() {
     open('play');
   };
   function play(i: number) {
+    if (demoActive) return;
     if (n?.medal) chirp(n.medal, i);
     if (i !== pattern[progress]) {
       say(friend ? friend.miss : 'Otra vez, desde el inicio.');
       setProgress(0);
+      hideNotes(false);
       smile(false);
       return;
     }
     if (progress + 1 === pattern.length) {
-      a.dispatch({ type: 'play', level, now: Date.now() });
+      replay(0);
+      if(skill.level<3) a.dispatch({ type: 'play', level, now: Date.now() });
+      else { setJam(j=>j+1); replay(0); } 
+      setDemo(-1);hideNotes(false);
       say(
         skill.level === 3
-          ? 'Ya dominan los tres ritmos.'
+          ? n!.name+' inventó otra frase. ¿Se la devuelves?'
           : '¡Al mismo ritmo! ' + lessons[skill.level],
       );
       setProgress(0);
@@ -108,12 +127,11 @@ export function CareScreen() {
     a.dispatch({ type: 'experience', event: { kind: 'agency', id: request.id, answer: choice }, now });
     if (n.medal) chirp(n.medal);
     say(outcome.line);
-    setNextActivity(outcome.activity === 'rest' ? undefined : outcome.activity);
-    if (outcome.activity === 'rest' && choice === 'accept') open(undefined);
   }
   return (
     <section className="home" data-activity={panel} data-priority={priority}>
-      <div className={'scene ' + n.temperament} inert={!!panel}>
+      <div className={'scene habitat ' + n.temperament} inert={!!panel}>
+        <Habitat />
         {!!save.league?.titles && !panel && <div className="cup-shelf"><Cup /></div>}
         {!panel && <MemoryButton />}
         <div className="badge">
@@ -128,10 +146,15 @@ export function CareScreen() {
         {!panel && celebrate && <button className="agency-invite" onClick={() => open('cup')}>
           <span>★ {n.name} te espera</span><small>{run.ritual ? '¿Como la última vez?' : 'Te acerca la copa.'}</small>
         </button>}
-        {!panel && !celebrate && request && <button className="agency-invite" onClick={() => { say(''); setNextActivity(undefined); open('agency'); }}>
+        {!panel && !celebrate && request && <button className="agency-invite" onClick={() => { say(''); open('agency'); }}>
           <span>{n.name} · quiere hablar</span><small>{request.line}</small>
         </button>}
         <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
+        <button className="rest-place" aria-label="Descansar juntos" onClick={()=>{
+          if((n.life?.spaceUntil??0)>Date.now())return;
+          a.dispatch({type:'experience',event:{kind:'nap'},now:Date.now()});
+          if(n.medal)chirp(n.medal,0);
+        }}>Descansar</button>
         <button
           className="musicBox"
           aria-label="Cajita de música y cuidados"
@@ -174,7 +197,7 @@ export function CareScreen() {
             onClick={() => {
               open(undefined);
               say('');
-              setProgress(0);
+              setProgress(0);setDemo(-1);hideNotes(false);replay(0);
             }}
           >
             ×
@@ -185,14 +208,13 @@ export function CareScreen() {
           }} close={()=>{ open(undefined); smile(true); }}/>}
           {panel === 'agency' && <div className="agency-dialogue">
             <h2>{n.name}</h2>
-            <blockquote>{request?.line ?? (message || n.life?.agency?.last?.line)}</blockquote>
-            {request ? <>
-              <button onClick={() => answer('accept')}>{request.accept}</button>
-              <button onClick={() => answer('suggest')}>{request.suggest}</button>
-              <button onClick={() => answer('later')}>Ahora no</button>
-            </> : <button onClick={() => { if (nextActivity === 'play' || nextActivity === 'radio') open(nextActivity); else open(undefined); }}>
-              {nextActivity ? 'Vamos' : 'Volver al taller'}
-            </button>}
+            <blockquote>{message || request?.line || n.life?.agency?.last?.line}</blockquote>
+            {message ? <button onClick={() => { say(''); if (!request) open(undefined); }}>
+              {request ? 'Seguir hablando' : 'Volver al taller'}
+            </button> : request ? <>
+              {(Object.keys(request.choices) as Answer[]).map(choice => <button key={choice} onClick={() => answer(choice)}>{request.choices[choice].label}</button>)}
+              <button onClick={() => open(undefined)}>Hablar después</button>
+            </> : <button onClick={() => open(undefined)}>Volver al taller</button>}
           </div>}
           {panel === 'radio' && <Radio n={n} close={() => open(undefined)} />}
           {panel === 'repair' && (
@@ -209,17 +231,6 @@ export function CareScreen() {
                   open(undefined);
                 }}
               />
-              <p>{save.memories?.find((m) => m.includes(' ante '))}</p>
-              <button
-                onClick={() => {
-                  a.dispatch({ type: 'mend', now: Date.now() });
-                  smile(true);
-                  say(n.name + ' prueba las piezas. ' + (friend?.smile ?? '(^.^)'));
-                  open(undefined);
-                }}
-              >
-                Reparar gratis
-              </button>
             </>
           )}
           {panel === 'play' && asking && (
@@ -250,7 +261,7 @@ export function CareScreen() {
           )}
           {panel === 'play' && !asking && (
             <>
-              <h2>Imita a {n.name}</h2>
+              <h2>{skill.level===3?'Dueto libre':'Imita a '+n.name}</h2>
               <div className="lesson">
                 <strong>
                   Vínculo {n.bond} ·{' '}
@@ -264,19 +275,20 @@ export function CareScreen() {
                       : 'Puedes pedir una carta del mazo o del descarte, incluidas reacciones.'}
                 </p>
               </div>
-              <div className="notes">
+              <button className="listen-rhythm" disabled={demoActive} onClick={()=>{setProgress(0);hideNotes(false);setDemo(0);replay(v=>v+1);}}>♪ Escuchar a {n.name}</button>
+              <div className="notes" data-playing={demoActive}>
                 {pattern.map((v, i) => (
-                  <span key={i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
-                    {progress === 0 || i < progress ? notes[v] : '·'}
+                  <span key={i} data-sounding={demo===i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
+                    {demoActive || (!hiddenNotes && progress === 0) || i < progress ? notes[v] : '·'}
                   </span>
                 ))}
               </div>
               {notes.map((v, i) => (
-                <button key={v} onClick={() => play(i)}>
+                <button key={v} disabled={demoActive} onClick={() => play(i)}>
                   {v}
                 </button>
               ))}
-              <p className="rhythm-guide">{progress ? 'Repite el resto de memoria.' : 'Memoriza los símbolos antes de tocar.'}</p>
+              <p className="rhythm-guide">{demoActive ? n.name+' está tocando…' : hiddenNotes || progress ? 'Ahora tú. Repite de memoria.' : 'Escucha su frase o lee los símbolos.'}</p>
               <button className="ball-link" onClick={ball}>Jugar a la pelota</button>
               <div className="practice">
                 <strong>Señal · {styles[skill.focus]}</strong>
@@ -331,6 +343,8 @@ export function CareScreen() {
                 </p>
               )}
               {run?.ritual && <p>★ Copa {run.ritual.title} · {rituals[run.ritual.kind]}</p>}
+              <Album photos={save.photos??[]}/>
+              <details className="album-history"><summary>Historias y recuerdos escritos</summary>
               <Scrapbook n={n} />
               {n.life?.memories.map((m) => (
                 <p key={m.kind}>
@@ -356,11 +370,13 @@ export function CareScreen() {
                 </>
               )}
               <p>Primer encuentro · Elegiste el nombre {n.name}.</p>
+              </details>
             </>
           )}
           {panel === 'league' && (
             <>
               <h2>Arena</h2>
+              {save.nextCalibration && <p className="calibration-note">{calibrationLabel(save.nextCalibration)} · próximo duelo</p>}
               {firstDuel(save) && <p className="first-duel">Tu primera meta: ganar un duelo junto a {n.name}. La liga tiene tres rivales; también puedes practicar aquí sin perder tu lugar.</p>}
               <button className="league-ticket" onClick={() => a.navigate('liga')}>
                 Liga del Barrio
@@ -377,6 +393,7 @@ export function CareScreen() {
                     'Te señala ' + n.life.keepsakes.battle.assist + '.'}
                 </p>
               )}
+              <button className="practice-ticket" onClick={() => a.dispatch({type:'practice'})}>Tutorial de combate <small>Práctica sin riesgo ni recompensas</small></button>
               <Decks />
               <p>
                 {skill.level && !trainedCards.length

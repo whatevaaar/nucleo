@@ -1,3 +1,6 @@
+import { board, calibrationLabel, connected, powered, session, tiles } from './calibration';
+import { repairSeed } from './gameState';
+import './repair.css';
 import { energyPercent } from './energyPercent';
 import { historyOf } from './battleMemory';
 import { Volume } from './Volume';
@@ -70,35 +73,38 @@ export function repairGesture(n: Nucleo) {
   return gestures[n.medal ?? "Oso"];
 }
 
-export function Repair({
-  n,
-  parts,
-  broken,
-  finish,
-}: {
-  n: Nucleo;
-  parts: Record<Slot, string>;
-  broken: readonly Slot[];
-  finish: () => void;
-}) {
-  const [index, set] = useState(0);
-  const slot = broken[index];
-  if (!slot) return null;
-  return (
-    <div className="bench">
-      <p className="repair-gesture">{n.name}: {repairGesture(n)}</p>
-      <Riko name={n.name} parts={parts} damage={broken.slice(index)} seed={n.seed} />
-      <button
-        onClick={() => {
-          if (n.medal) chirp(n.medal, index % 3);
-          if (index + 1 === broken.length) finish();
-          else set(index + 1);
-        }}
-      >
-        Ajustar {PIECE_BY_ID[parts[slot]].name} · {index + 1}/{broken.length}
-      </button>
+export function Repair({n,parts,broken,finish}:{n:Nucleo;parts:Record<Slot,string>;broken:readonly Slot[];finish:()=>void}){
+  const {state:{save},dispatch}=useGameStore();
+  if(!save)return null;
+  if(!broken.length)return <div className="repair-result" role="status">
+    <Riko name={n.name} parts={parts} seed={n.seed} happy/>
+    <h3>Reparación terminada</h3>
+    <p>{save.nextCalibration?calibrationLabel(save.nextCalibration):'Sin cambios para el próximo duelo.'}</p>
+    <small>El efecto se consume al iniciar el siguiente duelo real.</small>
+    <button onClick={finish}>Volver al taller</button>
+  </div>;
+  const seed=repairSeed(save),current=save.repairSession??session(),layout=tiles(seed,current),lit=powered(layout);
+  const minimum=board(seed).minimum;
+  return <div className="bench diagnostic">
+    <div className="repair-header"><Riko name={n.name} parts={parts} damage={broken} seed={n.seed}/>
+      <div><p className="repair-gesture">{n.name}: {repairGesture(n)}</p>
+      <small>{broken.map(s=>PIECE_BY_ID[parts[s]].name).join(' · ')}</small></div>
     </div>
-  );
+    <p>Gira las conexiones hasta llevar energía de la entrada a la salida.</p>
+    <div className="circuit-meter"><span>Giros {current.moves} · óptimo {minimum}</span><span>Pruebas fallidas {current.faults}/2</span></div>
+    <div className="circuit-board"><span className="circuit-in" title="Entrada">ϟ</span><div className="circuit-grid">
+      {layout.map((mask,i)=><button key={i} className="circuit-tile" disabled={!mask}
+        aria-label={mask?'Girar módulo '+(i+1)+' · '+['arriba','derecha','abajo','izquierda'].filter((_,d)=>mask&(1<<d)).join(' y '):'Sin módulo '+(i+1)}
+        data-powered={lit.includes(i)} data-mask={mask}
+        onClick={()=>{dispatch({type:'repairRotate',index:i,now:Date.now()});if(n.medal)chirp(n.medal,i%3);}}>
+        {mask!==0&&<><i className="circuit-node"/>{Array.from({length:4},(_,d)=>(mask&(1<<d))!==0&&<i key={d} data-dir={d}/>)}</>}
+      </button>)}
+    </div><span className="circuit-out" data-connected={connected(layout)} title="Salida">◆</span></div>
+    <p className="repair-condition" role="status">{connected(layout)?'Circuito conectado. Comprueba la calibración.':current.faults?'Falló la prueba. Otro fallo provocará calibración inestable.':'Una solución eficiente obtiene +6 escudo inicial.'}</p>
+    <small>Dos pruebas fallidas o demasiados giros pueden añadir 12 calor al próximo duelo. Reparar gratis no da ventaja.</small>
+    <button className="btn--primary" onClick={()=>dispatch({type:'repairCheck',now:Date.now()})}>Comprobar circuito</button>
+    <button onClick={finish}>Reparar gratis</button>
+  </div>;
 }
 export function Scrapbook({ n }: { n: Nucleo }) {
   const k = n.life?.keepsakes;

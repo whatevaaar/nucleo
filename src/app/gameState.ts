@@ -1,3 +1,5 @@
+import { applyCalibration, inspect, session, turn, type Calibration } from './calibration';
+import { photograph } from './photos';
 import {currentSchema} from '../persistence/types';
 import { historyOf, rememberBattle } from './battleMemory';
 import { earned } from '../duelo/blueprints';
@@ -39,6 +41,8 @@ import {
   rivalById,
   PIECE_MODELS,
   type DuelInput,
+  type DuelState,
+  CHATARRA_NOVATA,
   DUEL_SLOTS,
   PIECE_BY_ID,
   STARTER_PLAYER,
@@ -99,6 +103,7 @@ export interface GameState {
   /** Pantalla activa (routing en memoria). */
   screen: ScreenId;
   fromLeague?: boolean;
+  practice?: DuelState;
 }
 
 /** Estado inicial antes de cargar/bootear (la UI muestra "cargando"). */
@@ -115,12 +120,15 @@ export type GameAction =
   | { type: 'route'; route:import('../duelo/routes').Route; now:number }
   | { type: 'celebrate'; title:number; kind:'echo'|'hold'; now:number }
   | { type: 'leagueStart'; now: number }
+  | { type: 'practice' }
   | { type: 'start'; rival: string; now: number }
   | { type: 'move'; input: DuelInput; now: number }
   | { type: 'leave'; now: number }
   | { type: 'saveDeck'; deck: Deck; now: number }
   | { type: 'claim'; model: string; now: number }
   | { type: 'mend'; now: number }
+  | { type: 'repairRotate'; index:number; now:number }
+  | { type: 'repairCheck'; now:number }
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
   | { type: 'navigate'; screen: ScreenId }
   | { type: 'skipHatch'; now: number }
@@ -214,6 +222,17 @@ function withCurrentBot(save: SaveState, bot: Bot, now: number): SaveState {
   return { ...save, bots, savedAt: now, lastSeenAt: now };
 }
 
+/** Damage episode determines one stable circuit; closing or reloading cannot reset mistakes. */
+export function repairSeed(save:SaveState){return ((save.nucleos[0]?.seed??0)^Math.imul((save.matches??0)+1,0x9e3779b1))>>>0}
+function completeRepair(save:SaveState,now:number,calibration?:Calibration):SaveState{
+  const nucleo=primaryNucleo(save);
+  const pieces=(save.damage??[]).map(slot=>PIECE_BY_ID[playerLoadout(save)[slot].id].name);
+  return photograph({...save,
+    nucleos:nucleo?[experience(nucleo,{kind:'mended',pieces,rival:nucleo.life?.keepsakes?.battle?.rival},now),...save.nucleos.slice(1)]:save.nucleos,
+    damage:[],repairSession:undefined,nextCalibration:calibration,savedAt:now,
+  },'mend-'+(save.matches??0),'bench','Volvimos a estar listos',now);
+}
+
 /**
  * Reducer PURO del store. No hace IO: la persistencia se observa fuera (en el
  * provider) a partir del `save` resultante. Toda acción que cambie el juego
@@ -229,11 +248,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         : action.save.arena && action.save.arena.phase !== 'finished'
           ? 'arena'
           : 'crianza';
-      return { ...state, save: action.save, screen };
+      return { ...state, save: action.save, screen, practice: undefined };
     }
 
     case 'navigate':
-      return { ...state, screen: action.screen, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
+      return { ...state, screen: action.screen, practice: action.screen === 'arena' ? state.practice : undefined, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
 
     default:
       break;
@@ -244,7 +263,22 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const save = state.save;
   const nucleo = primaryNucleo(save);
 
+  if (state.practice) {
+    if (action.type === 'move') return {...state, practice: applyInput(state.practice, action.input)};
+    if (action.type === 'leave') return {...state, practice: undefined, screen:'crianza'};
+    return state;
+  }
   switch (action.type) {
+    case 'practice': {
+      if (!nucleo || nucleo.stage !== 'hatched' || needsNaming(nucleo.name,nucleo.id)) return state;
+      const rival = CHATARRA_NOVATA;
+      return {...state, screen:'arena', practice:createDuel({
+        seed: 21,
+        sideA: {botId:'practice',nucleoId:nucleo.id,name:nucleo.name,models:STARTER_PLAYER},
+        sideB: {botId:'practice-rival',nucleoId:'practice-rival',name:'Chatarra de práctica',models:rival.models},
+        pattern: rival.pattern,
+      })};
+    }
     case 'route': {
       const run = save.league;
       if (run?.wins !== 1 || run.setback || (save.arena && save.arena.phase !== 'finished')) return state;
@@ -254,7 +288,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const run = save.league;
       if (!run?.titles || action.title !== run.titles || run.ritual?.title === run.titles) return state;
       const ritual = {title: run.titles, kind: action.kind};
-      return {...state, save:{...save, savedAt:action.now, league:{...run,ritual}}};
+      return {...state, save:photograph({...save, savedAt:action.now, league:{...run,ritual}},'cup-'+run.titles,'cup','Nuestra copa '+run.titles,action.now)};
     }
     case 'leagueStart':
     case 'start': {
@@ -293,7 +327,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ...save,
           ...(action.type === 'leagueStart' ? { league: enterLeague(league, arena) } : {}),
           matches,
-          arena: { ...arena, signal: signalFor(nucleo), rewardDiscovery: !Object.values(historyOf(nucleo)?.rivals ?? {}).some(r=>r.wins>0) },
+          nextCalibration: undefined,
+          arena: { ...applyCalibration(arena,save.nextCalibration), signal: signalFor(nucleo), rewardDiscovery: !Object.values(historyOf(nucleo)?.rivals ?? {}).some(r=>r.wins>0) },
           reward: undefined,
           bonusPart: undefined,
           blueprint: undefined,
@@ -304,9 +339,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'move': {
       if (!save.arena || save.arena.phase === 'finished') return state;
       const arena = applyInput(save.arena, action.input);
-      const next = { ...save, arena, savedAt: action.now };
+      let next = { ...save, arena, savedAt: action.now };
       if (arena.phase === 'finished') {
         if (save.league && inLeague(arena)) next.league = finishLeague(save.league, arena);
+        next.repairSession = undefined;
         next.damage = DUEL_SLOTS.filter((s) => arena.a.pieces[s].broken);
         const last = [...arena.log]
           .reverse()
@@ -371,6 +407,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
               : ''),
           ...(save.memories ?? []),
         ];
+        next = photograph(next,'battle-'+(save.matches??0),'battle',ending+' ante '+arena.b.name,action.now,arena.winner==='a');
       }
       return { ...state, save: next };
     }
@@ -420,19 +457,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
       };
     }
+    case 'repairRotate': {
+      if(!nucleo||!save.damage?.length||save.arena&&save.arena.phase!=='finished')return state;
+      const current=save.repairSession??session();
+      const updated=turn(repairSeed(save),current,action.index);
+      return updated===current?state:{...state,save:{...save,repairSession:updated,savedAt:action.now}};
+    }
+    case 'repairCheck': {
+      if(!nucleo||!save.damage?.length||save.arena&&save.arena.phase!=='finished')return state;
+      const report=inspect(repairSeed(save),save.repairSession??session());
+      if(!report.done)return {...state,save:{...save,repairSession:report.session,savedAt:action.now}};
+      return {...state,save:completeRepair(save,action.now,report.result)};
+    }
     case 'mend':
-      if (!save.damage?.length) return state;
-      return {
-        ...state,
-        save: {
-          ...save,
-          nucleos: nucleo
-            ? [experience(nucleo, { kind: 'mended', pieces: save.damage.map(slot => PIECE_BY_ID[(save.loadout ?? DEFAULT_LOADOUT)[slot]].name), rival: nucleo.life?.keepsakes?.battle?.rival }, action.now), ...save.nucleos.slice(1)]
-            : save.nucleos,
-          damage: [],
-          savedAt: action.now,
-        },
-      };
+      if (!save.damage?.length || save.arena&&save.arena.phase!=='finished') return state;
+      return {...state,save:completeRepair(save,action.now)};
     case 'insertMedal': {
       if (!nucleo || nucleo.medal || !needsNaming(nucleo.name, nucleo.id)) return state;
       const temperament = { Oso: 'defensive', Abeja: 'balanced', Gato: 'erratic' } as const;
@@ -448,7 +487,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const playerName = sanitizeName(action.name);
       if (!playerName || !nucleo?.medal || nucleo.playerName || !save.rhythms?.includes(1))
         return state;
-      return { ...state, save: withPrimaryNucleo(save, { ...nucleo, playerName }, action.now) };
+      return { ...state, save: photograph(withPrimaryNucleo(save, { ...nucleo, playerName }, action.now),'introduce','home','Aprendió a llamarme '+playerName,action.now) };
     }
     case 'rename': {
       if (!nucleo) return state;
@@ -457,7 +496,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         ...state,
         screen: 'crianza',
-        save: withPrimaryNucleo(save, withName(nucleo, name), action.now),
+        save: photograph(withPrimaryNucleo(save, withName(nucleo, name), action.now),'first','home','El día que nos conocimos',action.now),
       };
     }
 
@@ -541,9 +580,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'experience': {
       if (!nucleo || nucleo.stage !== 'hatched') return state;
       const updated = experience(nucleo, action.event, action.now);
-      return updated === nucleo
-        ? state
-        : { ...state, save: withPrimaryNucleo(save, updated, action.now) };
+      if(updated === nucleo) return state;
+      let next=withPrimaryNucleo(save,updated,action.now);
+      for(const moment of updated.life?.memories??[]) {
+        if(nucleo.life?.memories.some(m=>m.kind===moment.kind)) continue;
+        if(moment.kind==='catch'||moment.kind==='rally'||moment.kind==='greeting'||moment.kind==='tune')
+          next=photograph(next,'moment-'+moment.kind,'home',({catch:'Nuestro primer pase',rally:'Tres pases sin caer',greeting:'Inventamos un saludo',tune:'Nuestra melodía'})[moment.kind],action.now);
+      }
+      return {...state,save:next};
     }
     case 'play': {
       const level = action.level;
@@ -679,7 +723,7 @@ export function resolveInitialSave(
     return loadWithDecayAndHatching({ ...existing, bots }, now);
   }
   if (existing === null) return bootstrapNewGame(seed, now);
-  if (existing.schemaVersion !== 4 && existing.schemaVersion !== APP_SCHEMA_VERSION) {
+  if (![4,5,APP_SCHEMA_VERSION].includes(existing.schemaVersion)) {
     throw new UnsupportedSaveError('Versión de partida incompatible');
   }
   return loadWithDecayAndHatching(existing, now);

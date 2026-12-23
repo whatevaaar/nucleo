@@ -32,7 +32,7 @@ try {
     await p.locator('.match').waitFor();
     await shot('combat');
     await click('Pulso básico');
-    await p.locator('.brief').waitFor();
+    await p.locator('.socket[aria-pressed=true]').waitFor();
     await shot('aim');
     await p.locator('.enemy .target-btn').first().click();
     await click('Pasar turno');
@@ -52,6 +52,7 @@ try {
       await p.locator('main[data-saving="false"]').waitFor();
       await p.reload();
       await click('Recuerdos');
+    await p.locator('.album-history summary').click();
       await p.getByText(/Banco de reparación.*ajustaron/).waitFor();
       await shot('repair-memory');
       await click('Volver al banco');

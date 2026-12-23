@@ -14,7 +14,7 @@ export interface SaveRepository {
   clear(): Promise<void>;
 }
 
-export const currentSchema = 5;
+export const currentSchema = 6;
 export class CartridgeReadError extends Error {}
 export class RevisionConflict extends Error {
   constructor() {

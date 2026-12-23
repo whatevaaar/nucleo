@@ -93,7 +93,7 @@ async function test(seed, lose) {
   await p.setViewportSize({ width: 360, height: 800 });
   await shot('movil');
   await click('Pulso básico');
-  await p.locator('.brief').waitFor();
+  await p.locator('.socket[aria-pressed=true]').waitFor();
   await shot('accion');
   await click('Cancelar');
   for (const width of [320, 390, 768]) {
@@ -156,10 +156,11 @@ async function test(seed, lose) {
   await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
+    await p.locator('.album-history summary').click();
   assert.ok((await p.locator('.tray').innerText()).includes(outcome + ' ante Chatarra Novata'));
   await click('Volver al banco');
   await p.locator('.warning').click();
-  await p.locator('.tray').getByText('Reparar gratis').click();
+  await p.locator('.tray').getByRole('button',{name:'Reparar gratis',exact:true}).click();
   await click('Arena');
   if (!lose) {
     await click('Mazos ·');
@@ -235,6 +236,7 @@ async function claim(p, click) {
   await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
+    await p.locator('.album-history summary').click();
   await click('Ver último duelo');
   await p.getByText(/Recompensa guardada/i).waitFor();
   assert.equal(await choices.count(), 0);
@@ -362,6 +364,7 @@ async function tournament() {
   await p.locator('.cup-shelf').waitFor();
   assert.equal(await p.getByRole('button',{name:/te espera/i}).count(),0);
   await click('Recuerdos');
+    await p.locator('.album-history summary').click();
   assert.match(await p.locator('.tray').innerText(), /Dos toques suyos/);
   assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
   await p.getByText(/Su técnica favorita/).waitFor();

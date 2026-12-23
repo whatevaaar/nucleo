@@ -1,3 +1,4 @@
+import { traits } from './agency';
 import type { Nucleo, Slot } from '../shared';
 import { initialLife } from './companion';
 
@@ -83,6 +84,10 @@ export function eligible(n: Nucleo, broken: readonly Slot[]) {
     juggle: n.medal === 'Abeja' && arms ? 9 : 0,
     stalk: n.medal === 'Gato' ? 9 : 0,
   };
+  const t=traits(n);
+  if (arms) { weights.hand! += t.care; weights.practice! += k?.battle ? t.courage : 0; }
+  weights.watch! += t.curiosity;
+  weights.rest! += Math.floor(t.care/2);
   return weights;
 }
 export function choose(n: Nucleo, broken: readonly Slot[]) {

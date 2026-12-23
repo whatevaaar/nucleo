@@ -1985,3 +1985,25 @@
 
 .console .part[data-cancels=true] { outline:2px solid #7df8cb; outline-offset:-2px; }
 .console .part .cancel-mark {color:#7df8cb;font-weight:bold;font-size:inherit;}
+
+/* Commands live on the arena floor, not in a duplicate card-selection banner. */
+.console .ring .compact-actions {
+  position:absolute; z-index:5; bottom:4px; right:5px; display:flex; align-items:center;
+  gap:4px; max-width:98%; flex-wrap:wrap; justify-content:flex-end;
+}
+.barrio .console .compact-actions button {
+  min-height:44px; min-width:44px; padding:4px 9px; border:1px solid #a6a4cd;
+  background:#1c1935ed; color:var(--paper); font:13px var(--display);
+}
+.barrio .console .compact-actions .play-card,.barrio .console .compact-actions .btn--primary,
+.barrio .console .compact-actions [aria-pressed=true] { background:var(--gold);color:var(--night); }
+.console .compact-actions .fusion-risk { background:#992c46;color:white;padding:4px;font:12px var(--display); }
+@media (max-height:559px) and (min-width:560px) {
+  .console .ring .compact-actions {bottom:2px;}
+  .barrio .console .compact-actions button {min-height:36px;font-size:12px;padding-inline:5px;}
+}
+.practice-hint{position:absolute;z-index:2;top:44px;left:8px;max-width:min(55%,420px);padding:6px 8px;border-left:3px solid var(--ice);background:#15132ce8;color:var(--paper);font:12px/1.35 var(--display);pointer-events:none}
+.practice-hint b{color:var(--ice)}
+@media(max-height:480px){.practice-hint{top:28px;font-size:10px;max-width:50%}}
+@media(min-width:901px) and (min-height:481px){.practice-hint{top:4px}}
+.practice-hint{z-index:5}

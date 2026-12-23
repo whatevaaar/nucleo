@@ -235,3 +235,7 @@
 }
 
 .repair-gesture { color: var(--ice); font-size: 13px; line-height: 1.5; margin: 0 0 4px; }
+.courtbar small{display:block;color:var(--ice);font:11px var(--display);margin-top:4px}
+.field .court-mark{position:absolute;left:34%;right:34%;bottom:2%;height:14%;border:3px solid #9f8ca97a;box-shadow:0 0 0 6px #221d3844}
+.home .court .receive-ball{position:absolute;z-index:4;left:50%;bottom:3%;transform:translateX(-50%);min-width:140px;min-height:44px;background:#282442;border:2px solid var(--muted);color:var(--paper)}
+.home .court .receive-ball[data-ready=true]{background:#edda91;color:#211d37;border-color:#fff0b7;box-shadow:0 0 10px #ffdc7799}

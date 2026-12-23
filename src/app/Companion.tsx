@@ -204,6 +204,8 @@ export function Court({ n, sprite, close }: Props & { close: () => void }) {
   const [tricks, complete] = useState(0);
   const [score, count] = useState(0);
   const [hint, say] = useState('Desliza la pelota hacia arriba o toca para pasar.');
+  const [returns, receiveCount] = useState(0);
+  const received=useRef(false);
   const drag = useRef<{ x: number; y: number; id: number } | null>(null);
   const l = n.life ?? initialLife;
   const target = (n.seed + tricks) % 2 ? 'left' : 'right';
@@ -222,6 +224,7 @@ export function Court({ n, sprite, close }: Props & { close: () => void }) {
         dt -= d;
         const event = step(ball, n, d);
         if (event === 'catch') {
+          received.current=false;
           const match = challenge && ball.side === target;
           const total = tricks + Number(match);
           complete(total);
@@ -275,7 +278,7 @@ export function Court({ n, sprite, close }: Props & { close: () => void }) {
       }}
     >
       <div className="courtbar">
-        <strong>Pases · {score}</strong>
+        <strong>Pases · {score} <small>Recepciones · {returns}</small></strong>
         <button autoFocus onClick={close}>
           Volver
         </button>
@@ -302,14 +305,23 @@ export function Court({ n, sprite, close }: Props & { close: () => void }) {
             {target === 'right' ? ' ▶' : ''}
           </span>
         )}
+        <div className="court-mark" aria-hidden="true"/>
         <div
           className="catcher"
           style={{ left: b.robot + '%', translate: b.phase === 'return' ? '0 -8%' : '0 0' }}
         >
           <Riko {...sprite} happy={b.phase === 'return'} />
         </div>
+        {b.phase==='return' && !received.current && <button className="receive-ball" data-ready={b.elapsed>=.35} onPointerDown={e=>e.stopPropagation()} onClick={()=>{
+          if(model.current.phase!=='return'||received.current) return;
+          received.current=true;
+          if(model.current.elapsed>=.35){
+            receiveCount(c=>c+1);say(n.name+' celebra tu recepción. ¡Otra!');
+            if(n.medal)chirp(n.medal,1);
+          }else say('¡Casi! Espera a que baje.');
+        }}> {b.elapsed>=.35?'¡Recibe!':'Espera…'}</button>}
         <button
-          aria-label="Pasar pelota"
+          aria-label="Pasar pelota" 
           className="orb"
           style={{ left: b.x + '%', top: b.y + '%' }}
           onClick={(e) => {
@@ -326,7 +338,7 @@ export function Court({ n, sprite, close }: Props & { close: () => void }) {
         </button>
       </div>
       <div className="tip" role="status">
-        {hint}
+        {score>=5 && b.phase==='ready' ? n.name+' te devuelve la pelota. ¿Una más o volvemos?' : hint}
       </div>
     </div>
   );

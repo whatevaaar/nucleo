@@ -35,8 +35,8 @@ export function step(b: Ball, n: Nucleo, dt: number) {
     return;
   }
   if (b.phase === 'return' || b.phase === 'miss') {
-    const t = Math.min(1, b.elapsed / 0.72);
-    b.x += (50 - b.x) * Math.min(1, dt / (0.72 - b.elapsed + dt) || 1);
+    const t = Math.min(1, b.elapsed / 1.1);
+    b.x += (50 - b.x) * Math.min(1, dt / (1.1 - b.elapsed + dt) || 1);
     b.y = b.phase === 'return' ? 44 + 43 * t - 28 * Math.sin(Math.PI * t) : 94 - 7 * t;
     if (t >= 1) Object.assign(b, ready(b.robot));
     return;
