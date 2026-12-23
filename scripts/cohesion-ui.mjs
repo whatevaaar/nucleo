@@ -59,6 +59,26 @@ try {
       await shot('court');
       await click('Volver');
     }
+    if (Number(phase)>=4) {
+      await click('Armar');
+      await click(/^Chasis$/);
+      await click('Tanque');
+      await p.locator('.chassis-combos').waitFor();
+      await shot('chassis');
+      await click(/Descartar/);
+      assert.ok(await p.locator('.taller-actions .btn--primary').isDisabled());
+      await click('Tanque');
+      await click(/Equipar/);
+      await click('Mazos ·');
+      await shot('decks');
+      if (width<500) await click('Mi mazo ·');
+      const n=await p.locator('.take-out').count();
+      await p.locator('.take-out').first().click();
+      await p.locator('.program-grid .add:enabled').first().click();
+      assert.equal(await p.locator('.take-out').count(),n);
+      await click('Actualizar y usar');
+      await click('Volver al banco');
+    }
     assert.deepEqual(errors,[]);
     await p.close();
     console.log('Cohesion',phase,width,'first encounter, league, aimed attack and enemy turn OK');
