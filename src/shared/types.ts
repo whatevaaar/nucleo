@@ -108,6 +108,8 @@ export interface SaveState {
   damage?: Slot[];
   memories?: string[];
   photos?: import('../app/photos').Photo[];
+  repairSession?: import('../app/calibration').RepairSession;
+  nextCalibration?: import('../app/calibration').Calibration;
   rhythms?: number[];
   schemaVersion: number;
   savedAt: number; // timestamp del último guardado

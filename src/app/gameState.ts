@@ -1,3 +1,4 @@
+import { applyCalibration, inspect, session, turn, type Calibration } from './calibration';
 import { photograph } from './photos';
 import {currentSchema} from '../persistence/types';
 import { historyOf, rememberBattle } from './battleMemory';
@@ -126,6 +127,8 @@ export type GameAction =
   | { type: 'saveDeck'; deck: Deck; now: number }
   | { type: 'claim'; model: string; now: number }
   | { type: 'mend'; now: number }
+  | { type: 'repairRotate'; index:number; now:number }
+  | { type: 'repairCheck'; now:number }
   | { type: 'hydrate'; save: SaveState } // carga/bootstrap ya resueltos
   | { type: 'navigate'; screen: ScreenId }
   | { type: 'skipHatch'; now: number }
@@ -217,6 +220,17 @@ function withPrimaryNucleo(save: SaveState, next: Nucleo, now: number): SaveStat
 function withCurrentBot(save: SaveState, bot: Bot, now: number): SaveState {
   const bots = save.bots.length > 0 ? [bot, ...save.bots.slice(1)] : [bot];
   return { ...save, bots, savedAt: now, lastSeenAt: now };
+}
+
+/** Damage episode determines one stable circuit; closing or reloading cannot reset mistakes. */
+export function repairSeed(save:SaveState){return ((save.nucleos[0]?.seed??0)^Math.imul((save.matches??0)+1,0x9e3779b1))>>>0}
+function completeRepair(save:SaveState,now:number,calibration?:Calibration):SaveState{
+  const nucleo=primaryNucleo(save);
+  const pieces=(save.damage??[]).map(slot=>PIECE_BY_ID[playerLoadout(save)[slot].id].name);
+  return photograph({...save,
+    nucleos:nucleo?[experience(nucleo,{kind:'mended',pieces,rival:nucleo.life?.keepsakes?.battle?.rival},now),...save.nucleos.slice(1)]:save.nucleos,
+    damage:[],repairSession:undefined,nextCalibration:calibration,savedAt:now,
+  },'mend-'+(save.matches??0),'bench','Volvimos a estar listos',now);
 }
 
 /**
@@ -313,7 +327,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ...save,
           ...(action.type === 'leagueStart' ? { league: enterLeague(league, arena) } : {}),
           matches,
-          arena: { ...arena, signal: signalFor(nucleo), rewardDiscovery: !Object.values(historyOf(nucleo)?.rivals ?? {}).some(r=>r.wins>0) },
+          nextCalibration: undefined,
+          arena: { ...applyCalibration(arena,save.nextCalibration), signal: signalFor(nucleo), rewardDiscovery: !Object.values(historyOf(nucleo)?.rivals ?? {}).some(r=>r.wins>0) },
           reward: undefined,
           bonusPart: undefined,
           blueprint: undefined,
@@ -327,6 +342,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       let next = { ...save, arena, savedAt: action.now };
       if (arena.phase === 'finished') {
         if (save.league && inLeague(arena)) next.league = finishLeague(save.league, arena);
+        next.repairSession = undefined;
         next.damage = DUEL_SLOTS.filter((s) => arena.a.pieces[s].broken);
         const last = [...arena.log]
           .reverse()
@@ -441,19 +457,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
       };
     }
+    case 'repairRotate': {
+      if(!nucleo||!save.damage?.length||save.arena&&save.arena.phase!=='finished')return state;
+      const current=save.repairSession??session();
+      const updated=turn(repairSeed(save),current,action.index);
+      return updated===current?state:{...state,save:{...save,repairSession:updated,savedAt:action.now}};
+    }
+    case 'repairCheck': {
+      if(!nucleo||!save.damage?.length||save.arena&&save.arena.phase!=='finished')return state;
+      const report=inspect(repairSeed(save),save.repairSession??session());
+      if(!report.done)return {...state,save:{...save,repairSession:report.session,savedAt:action.now}};
+      return {...state,save:completeRepair(save,action.now,report.result)};
+    }
     case 'mend':
-      if (!save.damage?.length) return state;
-      return {
-        ...state,
-        save: photograph({
-          ...save,
-          nucleos: nucleo
-            ? [experience(nucleo, { kind: 'mended', pieces: save.damage.map(slot => PIECE_BY_ID[(save.loadout ?? DEFAULT_LOADOUT)[slot]].name), rival: nucleo.life?.keepsakes?.battle?.rival }, action.now), ...save.nucleos.slice(1)]
-            : save.nucleos,
-          damage: [],
-          savedAt: action.now,
-        },'mend-'+(save.matches??0),'bench','Volvimos a estar listos',action.now),
-      };
+      if (!save.damage?.length || save.arena&&save.arena.phase!=='finished') return state;
+      return {...state,save:completeRepair(save,action.now)};
     case 'insertMedal': {
       if (!nucleo || nucleo.medal || !needsNaming(nucleo.name, nucleo.id)) return state;
       const temperament = { Oso: 'defensive', Abeja: 'balanced', Gato: 'erratic' } as const;

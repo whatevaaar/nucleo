@@ -374,6 +374,7 @@ export interface FighterSetup {
 
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
+  calibration?: import('../app/calibration').Calibration;
   rewardPrograms?: string[];
   /** Lock first-win loot rules when a new match starts; legacy pending loot stays unchanged. */
   rewardDiscovery?: boolean;

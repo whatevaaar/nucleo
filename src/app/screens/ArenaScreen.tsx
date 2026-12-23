@@ -1,3 +1,4 @@
+import { calibrationLabel } from '../calibration';
 import { practiceHint } from '../practice';
 import { MemoryButton } from '../Memory';
 import { RewardPick } from './arena/RewardPick';
@@ -263,6 +264,7 @@ export function ArenaScreen() {
         </div>
         <div data-venue={league ? duel.b.botId : undefined} className={alert ? 'ring danger' : 'ring'}>
           <IntentionBanner duel={forecast ?? duel} threat={threat} />
+          {!training && duel.round===1 && duel.calibration && <div className="calibration-badge" title={calibrationLabel(duel.calibration)}>{duel.calibration==='boost'?'ϟ +6 escudo':'⚠ +12 calor'}</div>}
           {training && !finished && <div className="practice-hint" role="status"><b>Práctica</b> · {practiceHint(duel,selectedCard)}</div>}
 
           {guard && (
@@ -338,7 +340,7 @@ export function ArenaScreen() {
           );})}
           {myTurn && <div className="arena-controls compact-actions" aria-label="Acciones de turno">
             {selectedCard ? <>
-              <button aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>＋</button>
+              <button aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>+</button>
               <button aria-label="Cancelar" title="Deseleccionar" onClick={()=>choose(selectedCard.uid)}>×</button>
               {fusionRisk && <span role="alert" className="fusion-risk">⚠ Apagado</span>}
               {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && <button className="boost"

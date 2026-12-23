@@ -1,0 +1,27 @@
+.diagnostic{text-align:left;padding:0 2px;display:grid;gap:9px}
+.diagnostic p{margin:0;font-size:12px;line-height:1.55}
+.repair-header{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:10px}
+.repair-header .riko{width:90px;max-width:100%;height:auto}
+.repair-header small{display:block;margin-top:5px;font:11px/1.4 var(--display);color:var(--gold)}
+.circuit-meter{display:flex;justify-content:space-between;gap:4px;color:var(--ice);font:11px/1.4 var(--display)}
+.circuit-board{display:grid;grid-template-columns:24px 1fr 24px;align-items:center;gap:3px;padding:8px 3px;background:#151c2b;border:2px solid #53616b;max-width:410px;width:100%;box-sizing:border-box;margin:auto}
+.circuit-in,.circuit-out{display:grid;place-items:center;height:34px;background:#293a47;color:#ffdb7a;border:2px solid #738a8b}
+.circuit-out[data-connected=true]{background:#70bdae;color:#102d2a}
+.circuit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.home .circuit-grid button.circuit-tile{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;overflow:hidden;background:#293947;border:2px solid #465b68;box-shadow:inset 3px 3px #344f5a}
+.home .circuit-grid button.circuit-tile:disabled{opacity:.4;background:#1e2935}
+.circuit-tile i{position:absolute;display:block;background:#a4967c;pointer-events:none}
+.circuit-tile i.circuit-node{width:28%;height:28%;left:36%;top:36%;border:2px solid #c1a981;box-sizing:border-box;z-index:2}
+.circuit-tile i[data-dir="0"]{width:15%;height:50%;top:0;left:42.5%}
+.circuit-tile i[data-dir="1"]{width:50%;height:15%;right:0;top:42.5%}
+.circuit-tile i[data-dir="2"]{width:15%;height:50%;bottom:0;left:42.5%}
+.circuit-tile i[data-dir="3"]{width:50%;height:15%;left:0;top:42.5%}
+.circuit-tile[data-powered=true] i{background:#76e3b9;color:#76e3b9;box-shadow:0 0 5px currentColor;border-color:#d3ffbc}
+.diagnostic button.btn--primary,.diagnostic>button{width:100%;min-height:44px}
+.diagnostic small,.repair-result small{font:11px/1.4 var(--display);color:var(--muted)}
+.repair-condition{min-height:2.1em;color:var(--gold)}
+.repair-result .riko{width:160px;margin:auto}
+.repair-result button{display:block;margin:12px auto}
+.calibration-note,.calibration-badge{color:var(--ice);font:12px/1.4 var(--display);border-left:3px solid currentColor;padding:5px;background:#1f303c}
+.calibration-badge{position:absolute;z-index:5;left:4px;top:4px;pointer-events:none}
+@media(max-width:380px){.circuit-meter{font-size:10px}.repair-header{grid-template-columns:65px 1fr}.repair-header .riko{width:65px}}

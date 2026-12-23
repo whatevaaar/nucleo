@@ -1,3 +1,4 @@
+import { calibrationLabel } from '../calibration';
 import { Habitat } from '../Habitat';
 import { phrase } from '../rhythm';
 import { Album } from '../Album';
@@ -225,17 +226,6 @@ export function CareScreen() {
                   open(undefined);
                 }}
               />
-              <p>{save.memories?.find((m) => m.includes(' ante '))}</p>
-              <button
-                onClick={() => {
-                  a.dispatch({ type: 'mend', now: Date.now() });
-                  smile(true);
-                  say(n.name + ' prueba las piezas. ' + (friend?.smile ?? '(^.^)'));
-                  open(undefined);
-                }}
-              >
-                Reparar gratis
-              </button>
             </>
           )}
           {panel === 'play' && asking && (
@@ -280,7 +270,7 @@ export function CareScreen() {
                       : 'Puedes pedir una carta del mazo o del descarte, incluidas reacciones.'}
                 </p>
               </div>
-              <button className="listen-rhythm" disabled={demoActive} onClick={()=>{setProgress(0);hideNotes(false);setDemo(0);replay(v=>v+1);}}>♫ Escuchar a {n.name}</button>
+              <button className="listen-rhythm" disabled={demoActive} onClick={()=>{setProgress(0);hideNotes(false);setDemo(0);replay(v=>v+1);}}>♪ Escuchar a {n.name}</button>
               <div className="notes" data-playing={demoActive}>
                 {pattern.map((v, i) => (
                   <span key={i} data-sounding={demo===i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
@@ -381,6 +371,7 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Arena</h2>
+              {save.nextCalibration && <p className="calibration-note">{calibrationLabel(save.nextCalibration)} · próximo duelo</p>}
               {firstDuel(save) && <p className="first-duel">Tu primera meta: ganar un duelo junto a {n.name}. La liga tiene tres rivales; también puedes practicar aquí sin perder tu lugar.</p>}
               <button className="league-ticket" onClick={() => a.navigate('liga')}>
                 Liga del Barrio

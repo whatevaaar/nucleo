@@ -21,6 +21,7 @@ try {
   await run('album-ui');
   await run('duet-ui');
   await run('habitat-ui');
+  await run('repair-ui');
   const standalone = 'dist/Nucleo-Pulso.html';
   await promisify(execFile)(process.execPath, ['scripts/standalone.mjs', '--preview']);
   await run('audio-ui', '1', pathToFileURL(standalone).href);

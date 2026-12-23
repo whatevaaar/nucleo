@@ -58,6 +58,11 @@ function validProfile(s: SaveState) {
 }
 function validCollections(s: SaveState) {
   return (
+    (!s.nextCalibration || ['boost','unstable'].includes(s.nextCalibration)) &&
+    (!s.repairSession || (Array.isArray(s.repairSession.rotations) && s.repairSession.rotations.length===12 &&
+      s.repairSession.rotations.every(r=>Number.isInteger(r)&&r>=0&&r<=3) &&
+      Number.isSafeInteger(s.repairSession.moves)&&s.repairSession.moves>=0 &&
+      [0,1].includes(s.repairSession.faults) && !!s.damage?.length)) &&
     (!s.photos || (Array.isArray(s.photos) && s.photos.length <= 30 && s.photos.every(p =>
       typeof p.id === 'string' && typeof p.caption === 'string' && typeof p.name === 'string' &&
       Number.isFinite(p.seed) && Number.isFinite(p.at) && typeof p.happy === 'boolean' &&
