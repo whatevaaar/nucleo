@@ -94,3 +94,7 @@
 
 .barrio .console .reward-btn[data-new=true] {border-color: var(--gold);}
 .console .reward-btn[data-new=true] strong {color:var(--gold);}
+@media(min-width:901px) and (min-height:740px) {
+  .barrio .console .arena-result .plan-tip {margin:2px 0;padding:4px 9px}
+  .barrio .console .arena-result .reward-pick .skip-reward {margin-top:2px}
+}

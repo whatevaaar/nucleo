@@ -34,7 +34,7 @@ try {
     console.log('Choreography shot/cooling',viewport.width,'OK');
     await p.close();
     const heavy=await browser.newPage({viewport,reducedMotion:'no-preference'});
-    await heavy.clock.setFixedTime(1800000000008);
+    await heavy.clock.setFixedTime(1800000000011);
     await heavy.goto(process.env.URL);
     const tap=name=>heavy.getByRole('button',{name}).first().click();
     for(const label of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Chatarra']) await tap(label);

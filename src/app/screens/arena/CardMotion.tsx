@@ -66,18 +66,14 @@ export function CardMotion({cue,previous,fast}:{
     for (const slot of slots) {
       const uid = slot.dataset.uid!;
       const dest = center(slot);
-      const art = slot.querySelector('.cart')!;
       const order = cue.dealt.indexOf(uid);
-      const from = previous.get(uid);
       if(order >= 0) {
         const delay = cue.dealDelay*1000 + order*55;
         const origin = cue.recovered.includes(uid) ? grave : deck;
         back([{...frame(origin,start,.6,-20),opacity:1},
           {...frame(dest,start,1.5,0),opacity:1,offset:.85},
           {...frame(dest,start,.1),opacity:0}],245,delay);
-        play(art,[{opacity:0,transform:'scaleX(.08)'},{opacity:1,transform:'scaleX(1)'}],125,delay+205);
-      } else if(from) {
-        play(art,[frame(from,dest,1),frame(dest,dest,1)],190,0);
+        // The face stays readable and clickable while only the back travels.
       }
     }
     return ()=>{ animations.forEach(a=>a.cancel()); host.replaceChildren(); };

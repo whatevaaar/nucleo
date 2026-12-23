@@ -37,7 +37,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, incomingDamage, canceledByTarget } from './arena/preview';
+import { previewTurn, projectDamage, incomingDamage, canceledByTarget } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -149,7 +149,8 @@ export function ArenaScreen() {
   };
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
-  const predictions = damageByTarget(duel, selectedCard, boost);
+  const projected = projectDamage(duel, selectedCard, boost);
+  const predictions = Object.fromEntries(Object.entries(projected).map(([slot,p])=>[slot,p.direct]));
   const cancels = canceledByTarget(duel, selectedCard, boost);
   const fusionRisk = selectedCard && !reaction && (preview?.fusion || (needsTarget &&
     legal.some(target=>previewTurn(duel,{kind:boost||!canPlayCard(duel,selectedCard.uid).ok?'overclock':'play',side:'a',uid:selectedCard.uid,target}).fusion)));
@@ -245,7 +246,7 @@ export function ArenaScreen() {
         </dialog>
       )}
       {lesson && !finished && <div className="practice-hint" role="status">
-        <span className="practice-step">{lesson.step}/5</span>
+        <span className="practice-step">{lesson.step}/3</span>
         <div><strong>{lesson.title}</strong><p>{lesson.detail}</p></div>
       </div>}
       <div className={'match' + (guard ? ' guarded' : '')}>
@@ -260,8 +261,10 @@ export function ArenaScreen() {
               after={forecast?.[side]}
               incoming={side === 'a' ? incoming : {}}
               projections={side === 'b' ? predictions : {}}
+              coverageProjection={side === 'b' ? projected.head : undefined}
               cancels={side === 'b' ? cancels : {}}
               guard={side === 'b' ? guard : undefined}
+              threatSources={side === 'b' ? (duel.intention?.steps ?? []).filter(step => !step.resolved && step.source !== 'core').map(step => step.source as Slot) : []}
               fusionRisk={side === 'a' && !!fusionRisk}
               drop={drop}
               targetable={(side === 'a') === selfTarget ? legal : []}
@@ -354,7 +357,7 @@ export function ArenaScreen() {
             </button> : <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
               onClick={()=>dispatch({kind:'pass',side:'a'})}>Pasar turno ▸</button>}
             {selectedCard && !reaction && canPlayCard(duel,selectedCard.uid).ok && canPlayCard(duel,selectedCard.uid,true).ok &&
-              <button className="btn boost" aria-pressed={boost} onClick={()=>setBoost(!boost)}>Overclock +15</button>}
+              <button className="btn boost" aria-pressed={boost} onClick={()=>setBoost(!boost)} title="Una vez por duelo: carta gratis, +15 calor">Overclock +15</button>}
           </div>}
         </div>
       </div>
@@ -363,9 +366,9 @@ export function ArenaScreen() {
       {finished && (
         <div className="arena-result card" role="status" data-ending={duel.draw ? 'draw' : duel.winner}
           style={{'--ending':resultBeat+'s'} as React.CSSProperties}>
-          <div className="last-word"><strong>{nucleo.name}</strong> {resultLine(nucleo,duel)}</div>
+          <div className="last-word"><strong>{nucleo.name}</strong> {training ? '¡Listos para la liga!' : resultLine(nucleo,duel)}</div>
           <h3 className="card-title">
-            {duel.draw
+            {training ? 'Práctica completada' : duel.draw
               ? 'Empate'
               : duel.winner === 'a'
                 ? duel.rewardDiscovery ? "¡Primera victoria!" : `¡${nucleo.name} gana!`
@@ -392,8 +395,8 @@ export function ArenaScreen() {
             {rewardClaimed ? 'Disponible en el taller' : 'Plano ganado'} · {PIECE_MODELS.find(m => m.id === plan)?.name}
           </p>}
           {duel.winner === 'a' && !rewardClaimed && rewardChoices.length > 0 && (
-            <RewardPick save={state.save!} choices={rewardChoices} onClaim={model =>
-              actions.dispatch({ type: 'claim', model, now: Date.now() })} />
+            <RewardPick save={state.save!} choices={rewardChoices} onClaim={(model,equip) =>
+              actions.dispatch({ type: 'claim', model, equip, now: Date.now() })} />
           )}
           {rewardClaimed && (
             <p className="reward-done">
@@ -490,5 +493,5 @@ export function ArenaScreen() {
 }
 
 function rewardMessage(reward: string) {
-  return reward === 'skip' ? '✓ Carta omitida' : '✓ Recompensa guardada';
+  return reward === 'skip' ? '✓ Carta omitida' : '✓ Recompensa guardada · revisa Mazos';
 }

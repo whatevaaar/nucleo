@@ -51,3 +51,13 @@ describe('vida en el taller', () => {
     expect(b.phase).toBe('ready');
   });
 });
+
+it('a first shared gesture earns trust exactly once without grinding touch', async()=>{
+  const { sharedExperience } = await import('./companion');
+  const { signalFor } = await import('../duelo/signal');
+  const first=sharedExperience(cat,experience(cat,{kind:'catch',side:'center',streak:1},100));
+  expect(first.bond).toBe(18);
+  expect(signalFor(first).level).toBe(1);
+  const next=sharedExperience(first,experience(first,{kind:'catch',side:'center',streak:2},101));
+  expect(next.bond).toBe(18);
+});

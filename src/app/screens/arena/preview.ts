@@ -18,8 +18,8 @@ export function previewTurn(duel: DuelState, input: DuelInput) {
   return { ...summarize(duel, after), after };
 }
 
-function projectDamage(duel: DuelState, card: CardInstance | null, boost: boolean) {
-  const predictions: Partial<Record<Slot, {direct:number; total:number; spread:string}>> = {};
+export function projectDamage(duel: DuelState, card: CardInstance | null, boost: boolean) {
+  const predictions: Partial<Record<Slot, {direct:number; total:number; spread:string; coverage?:number; torsoLoss?:number}>> = {};
   if (!card) return predictions;
   const def = cardDef(card.cardId);
   if (!def.needsTarget || def.selfTarget || !def.effect?.damage) return predictions;
@@ -28,7 +28,10 @@ function projectDamage(duel: DuelState, card: CardInstance | null, boost: boolea
     const next = applyInput(duel, { kind, uid: card.uid, side: 'a', target });
     const loss = (k:Slot) => duel.b.pieces[k].hp - next.b.pieces[k].hp;
     const extra = DUEL_SLOTS.filter(k=>k!==target && loss(k)>0);
+    const covered = next.log.slice(duel.log.length).some(e=>e.type==='coverage' && e.side==='b');
     predictions[target] = {
+      coverage: covered ? (duel.b.pieces.head.marked ? 25 : 50) : undefined,
+      torsoLoss: covered ? loss('torso') : undefined,
       direct:loss(target),
       total:extra.reduce((sum,k)=>sum+loss(k),loss(target)),
       spread:extra.map(k=>SLOT_LABEL[k]+' '+loss(k)).join(' + '),
@@ -117,6 +120,7 @@ function summarize(before: DuelState, after: DuelState) {
   }
   for (const event of events)
     if ((event.type === 'guard' || event.type === 'passive') && event.text) lines.push(event.text);
+    else if(event.type==='coverage') lines.push('Cobertura: '+(event.redirected??0)+' de daño real al torso.');
   if (after.b.heat !== before.b.heat)
     lines.push('Calor rival ' + before.b.heat + ' → ' + after.b.heat);
   if (after.b.overheatedThisRound && !before.b.overheatedThisRound) lines.push('Apagado rival');

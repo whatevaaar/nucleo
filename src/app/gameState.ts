@@ -1,3 +1,5 @@
+import { practiceMove, startPractice } from './practice';
+import { workshopLocked } from './firstSession';
 import { applyCalibration, inspect, session, turn, type Calibration } from './calibration';
 import { photograph } from './photos';
 import {currentSchema} from '../persistence/types';
@@ -7,8 +9,8 @@ import { modules } from "../duelo/frames";
 import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } from '../duelo/league';
 import { advance, choose } from './ritual';
 import { initialLife } from './companion';
-import { experience, type Experience } from './companion';
-import { library, validDeck, activeDeck, loot, type Deck } from '../duelo/programs';
+import { experience, sharedExperience, type Experience } from './companion';
+import { library, validDeck, activeDeck, loot, count, LIMIT, type Deck } from '../duelo/programs';
 import { signalFor } from '../duelo/signal';
 import { cardDef } from '../duelo/cards';
 // gameState.ts — núcleo PURO del store de la app (sin React, sin IO).
@@ -42,7 +44,6 @@ import {
   PIECE_MODELS,
   type DuelInput,
   type DuelState,
-  CHATARRA_NOVATA,
   DUEL_SLOTS,
   PIECE_BY_ID,
   STARTER_PLAYER,
@@ -125,7 +126,7 @@ export type GameAction =
   | { type: 'move'; input: DuelInput; now: number }
   | { type: 'leave'; now: number }
   | { type: 'saveDeck'; deck: Deck; now: number }
-  | { type: 'claim'; model: string; now: number }
+  | { type: 'claim'; model: string; now: number; equip?:boolean }
   | { type: 'mend'; now: number }
   | { type: 'repairRotate'; index:number; now:number }
   | { type: 'repairCheck'; now:number }
@@ -252,6 +253,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'navigate':
+      if (action.screen==='taller' && state.save && workshopLocked(state.save)) return state;
       return { ...state, screen: action.screen, practice: action.screen === 'arena' ? state.practice : undefined, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
 
     default:
@@ -264,20 +266,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   if (state.practice) {
-    if (action.type === 'move') return {...state, practice: applyInput(state.practice, action.input)};
+    if (action.type === 'move') {
+      const practice=practiceMove(state.practice,action.input);
+      return {...state,practice,save:practice.phase==='finished' ? {...save,tutorialCompleted:true,savedAt:action.now} : save};
+    }
     if (action.type === 'leave') return {...state, practice: undefined, screen:'crianza'};
     return state;
   }
   switch (action.type) {
     case 'practice': {
       if (!nucleo || nucleo.stage !== 'hatched' || needsNaming(nucleo.name,nucleo.id)) return state;
-      const rival = CHATARRA_NOVATA;
-      return {...state, screen:'arena', practice:createDuel({
-        seed: 21,
-        sideA: {botId:'practice',nucleoId:nucleo.id,name:nucleo.name,models:STARTER_PLAYER},
-        sideB: {botId:'practice-rival',nucleoId:'practice-rival',name:'Chatarra de práctica',models:rival.models},
-        pattern: rival.pattern,
-      })};
+      return {...state, screen:'arena', practice:startPractice(nucleo)};
     }
     case 'route': {
       const run = save.league;
@@ -308,11 +307,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const matches = (save.matches ?? 0) + 1;
       const arena = createDuel({
         seed: (nucleo.seed ^ Math.imul(matches, 0x9e3779b1)) >>> 0,
+        featuredCard: save.reward,
         sideA: {
           botId: 'player',
           nucleoId: nucleo.id,
           name: nucleo.name,
           models: playerLoadout(save),
+          medal: nucleo.medal,
           programs: activeDeck(library(save.library)).cards,
           hardwareOmit: activeDeck(library(save.library)).hardwareOmit,
         },
@@ -443,6 +444,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const { cards, part, plan } = prizes(save);
       if (action.model !== 'skip' && !cards.some((c) => c.id === action.model)) return state;
       const l = library(save.library);
+      const acquired = action.model==='skip' ? l : {...l, collection:[...l.collection,action.model]};
+      const active=activeDeck(l);
+      const equip=action.equip && action.model!=='skip' && active.cards.length<LIMIT && count(active.cards,action.model)<2;
+      const nextLibrary=equip ? {...acquired,decks:acquired.decks.map(d=>d.name===active.name?{...d,cards:[...d.cards,action.model]}:d)} : acquired;
       return {
         ...state,
         save: {
@@ -452,8 +457,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           bonusPart: part,
           blueprint: plan,
           ownedModels: [...ownedModels(save), ...[part,plan].filter((id): id is string => !!id)],
-          library:
-            action.model === 'skip' ? l : { ...l, collection: [...l.collection, action.model] },
+          library:nextLibrary,
         },
       };
     }
@@ -579,7 +583,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     case 'experience': {
       if (!nucleo || nucleo.stage !== 'hatched') return state;
-      const updated = experience(nucleo, action.event, action.now);
+      const updated = sharedExperience(nucleo, experience(nucleo, action.event, action.now));
       if(updated === nucleo) return state;
       let next=withPrimaryNucleo(save,updated,action.now);
       for(const moment of updated.life?.memories??[]) {

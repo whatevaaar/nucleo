@@ -1,3 +1,4 @@
+import { cardsOfMedal } from '../duelo/medalCards';
 import { useState, useRef, useLayoutEffect } from 'react';
 import {
   activeDeck,
@@ -34,7 +35,9 @@ export function Decks() {
   const equipment = hardware ? mountedEquipment(hardware,draft.cards.length,draft.hardwareOmit) : [];
   const switching = save && chosen && differentKit(save,chosen);
   const blocked = switching && lockedKit(save);
-  const total = [...equipment.flatMap((m) => m.cards), ...draft.cards];
+  const medal = state.save?.nucleos[0]?.medal;
+  const innate = cardsOfMedal(medal);
+  const total = [...equipment.flatMap((m) => m.cards), ...draft.cards, ...innate.map(c=>c.id)];
   const available = programs.filter(
     (p) =>
       (!family || p.family === family) &&
@@ -217,6 +220,7 @@ export function Decks() {
                   }}>Quitar</button>
               </div>
             ))}
+            {!!innate.length && <><h4>Medalla {medal} · cartas fijas</h4>{innate.map(c=><div key={c.id} className="program-row"><CardButton className="remove" aria-label={'Ver '+c.name} onRead={button=>inspect(c.id,button)}><span><Cartridge id={c.id}/></span><span>{c.name}<small>{c.text}</small></span></CardButton></div>)}</>}
             <h4>Coste de energía · {total.length} cartas</h4>
             {[0, 1, 2, 3].map((n) => {
               const num = total.filter((id) => cardDef(id).cost === n).length;

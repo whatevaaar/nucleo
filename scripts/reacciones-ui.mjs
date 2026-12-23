@@ -4,7 +4,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||u
 try{
  for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:820}]){
   const p=await browser.newPage({viewport,hasTouch:viewport.width<900,reducedMotion:'reduce'});
-  await p.clock.setFixedTime(1800000000008); await p.goto(process.env.URL);
+  await p.clock.setFixedTime(1800000000011); await p.goto(process.env.URL);
   const click=name=>p.getByRole('button',{name}).first().click();
   for(const name of ['Oso','Escuchar','Elegir a Oso',/^Es /,'Arena','Chatarra'])await click(name);
   const energy=p.locator('.player .identity span'), start=await energy.innerText();
