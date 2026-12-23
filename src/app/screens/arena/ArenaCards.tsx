@@ -39,7 +39,7 @@ export function Hand({
   return (
     <div ref={inspect.rack} className="rack" onPointerDown={inspect.down} onPointerMove={inspect.move}
       onPointerUp={inspect.end} onPointerCancel={inspect.end}
-      onContextMenu={e => e.preventDefault()}
+      onContextMenu={e => { e.preventDefault(); inspect.read(e.target as Element); }}
     >
       {[false, true].map((core) => (
         <div className={core ? 'backups' : 'drawn'} key={String(core)}>
@@ -91,7 +91,10 @@ export function Hand({
                       inspect.reset();
                       enlarge(c);
                     }
-                    if (event.key === 'Escape') inspect.reset();
+                    if (event.key === 'Escape') {
+                      inspect.reset();
+                      if (selectedUid === c.uid) onSelect(c.uid);
+                    }
                   }}
                   onBlur={() => { inspect.reset(); onInspect(''); }}
                   onClick={(e) => {
@@ -186,6 +189,7 @@ export function KeepBar({
               key={inst.uid}
               type="button"
               data-uid={inst.uid}
+              aria-pressed={kept.includes(inst.uid)}
               className={`chip${kept.includes(inst.uid) ? ' chip--active' : ''}`}
               onClick={() => onToggle(inst.uid)}
             >

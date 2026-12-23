@@ -60,6 +60,7 @@ export function FighterPanel({
   projections,
   cancels,
   guard,
+  fusionRisk = false,
   drop,
 }: {
   training?: boolean;
@@ -74,6 +75,7 @@ export function FighterPanel({
   projections: Partial<Record<Slot, number>>;
   cancels: Partial<Record<Slot, number>>;
   guard?: Slot;
+  fusionRisk?: boolean;
   drop: (side: string, s: Slot) => void;
 }) {
   const heat = after?.heat ?? f.heat;
@@ -90,7 +92,7 @@ export function FighterPanel({
           {after && after.energy !== f.energy ? '→' + after.energy : ''}
         </span>
       </div>
-      <details className="thermo" data-hot={heat >= 90}>
+      <details className="thermo" data-hot={heat >= 90 || fusionRisk}>
         <summary>
           <PixelArt kind="icon" id="heat" />
           {f.heat}
@@ -102,8 +104,8 @@ export function FighterPanel({
             <i style={{ width: Math.min(100, heat) + '%' }} />
             <em style={{ left: Math.min(99, f.heat) + '%' }} />
           </span>
-          <b>
-            {heat >= 100
+          <b aria-label={fusionRisk ? 'Apagado previsto' : undefined}>
+            {heat >= 100 || fusionRisk
               ? 'Fusión'
               : heat >= 90
                 ? '+40% !'

@@ -41,6 +41,8 @@
 @media(max-width:680px) and (orientation:portrait){
   .barrio .home .scene.habitat{height:100svh;min-height:0;aspect-ratio:auto}
   .barrio .home .habitat .agency-invite{top:9%;width:90%;font-size:11px}
+  /* Put the bed's nameplate at its outer edge, away from the awake companion. */
+  .barrio .home .scene.habitat .rest-place{justify-content:flex-end;padding-right:6px}
   .barrio .home[data-activity=play] .scene.habitat{height:100%;min-height:0}
   .barrio .home[data-activity=play] .habitat .pet{width:min(66vw,28dvh)}
   .field .catcher{width:min(55vw,34svh)}
