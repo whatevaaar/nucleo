@@ -1,3 +1,4 @@
+import { firstDuel } from '../firstSession';
 import { RouteChoice } from './RouteChoice';
 import { counter } from '../../duelo/counters';
 import { Cup } from './Cup';
@@ -50,6 +51,7 @@ export function LeagueScreen() {
         <Riko name={rival.name} parts={parts} seed={0} enemy rivalId={rival.id} happy={final} />
       </div>
       <div className="league-copy">
+        {firstDuel(save) && <details className="first-duel"><summary>¿Cómo ganamos?</summary><p>La cabeza a cero pierde. Rompe la pieza que anuncia un ataque para cancelarlo. Mira el daño antes de elegir objetivo. A 100 de calor te apagas. Jugar juntos enseña señales para pedir cartas.</p></details>}
         <h2>{final ? (run.losses ? '¡Campeones!' : '¡Campeones invictos!') : story.speaker + ' · ' + rival.name}</h2>
         {final ? <p>{story.line}</p> : <div className="rival-dialogue">
           <div className="rival-voice"><span>{story.speaker}</span><small>{story.stakes}</small></div>

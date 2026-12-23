@@ -1,3 +1,4 @@
+import { firstDuel } from '../firstSession';
 import { MemoryButton } from '../Memory';
 import { CupRitual, rituals } from '../CupRitual';
 import { energyPercent } from '../energyPercent';
@@ -357,6 +358,7 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Arena</h2>
+              {firstDuel(save) && <p className="first-duel">Tu primera meta: ganar un duelo junto a {n.name}. La liga tiene tres rivales; también puedes practicar aquí sin perder tu lugar.</p>}
               <button className="league-ticket" onClick={() => a.navigate('liga')}>
                 Liga del Barrio
                 <small>{save.league?.wins === 3 ? 'Ver copa' : (save.league?.wins ?? 0) + '/3 victorias'} ▸</small>
