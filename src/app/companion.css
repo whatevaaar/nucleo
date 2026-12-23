@@ -108,7 +108,8 @@
 }
 .catcher {
   width: min(32vw, 36svh);
-  top: 37%;
+  top: 54%;
+  transform: translate(-50%, -100%);
   transition: translate 0.12s;
 }
 .tip {
@@ -233,4 +234,19 @@
 }
 .scene .tape {
   width: 34px;
+}
+
+.repair-gesture { color: var(--ice); font-size: 13px; line-height: 1.5; margin: 0 0 4px; }
+
+/* Draw the play surface all the way to the foreground: the catcher and ball
+   use the same court coordinate system rather than floating over the scenery. */
+.field:before {
+  bottom:0; height:auto; width:auto; left:0; right:0;
+  transform:none; scale:none;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 19%, #82739e55 19% 20%),
+    linear-gradient(90deg, transparent 49.6%, #82739e77 49.6% 50.4%, transparent 50.4%),
+    linear-gradient(#514967,#27243e);
+  border-top:4px solid #ffdd90;
+  box-shadow:0 4px #211d37 inset;
 }

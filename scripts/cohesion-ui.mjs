@@ -36,6 +36,29 @@ try {
     await p.locator('.enemy .target-btn').first().click();
     await click('Pasar turno');
     await shot('after-pass');
+    if (Number(phase)>=3) {
+      for (let i=0; i<90 && !await p.locator('.arena-result').isVisible(); i++) {
+        if(await p.locator('.keep-bar').isVisible()) await click('Cerrar ronda');
+        else if(await p.locator('.reaction-bar').isVisible()) await p.locator('.btn--react').first().click();
+        else await click('Pasar turno');
+      }
+      await p.locator('.arena-result').waitFor();
+      await click('Al taller');
+      await p.locator('.warning').click();
+      await p.locator('.repair-gesture').waitFor();
+      await shot('repair');
+      await p.locator('.tray').getByText('Reparar gratis',{exact:true}).click();
+      await p.locator('main[data-saving="false"]').waitFor();
+      await p.reload();
+      await click('Recuerdos');
+      await p.getByText(/Banco de reparación.*ajustaron/).waitFor();
+      await shot('repair-memory');
+      await click('Volver al banco');
+      await click('Jugar a la pelota');
+      await p.locator('.court').waitFor();
+      await shot('court');
+      await click('Volver');
+    }
     assert.deepEqual(errors,[]);
     await p.close();
     console.log('Cohesion',phase,width,'first encounter, league, aimed attack and enemy turn OK');

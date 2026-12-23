@@ -251,3 +251,15 @@ describe('inventario starter (sanity de dominio consumido)', () => {
     expect(Object.keys(parts)).toHaveLength(5);
   });
 });
+
+it('records the actual fixed parts once without changing the loadout or charging', () => {
+  const state = hydratedState();
+  const damage = ['rightArm','legs'] as Slot[];
+  const damaged = {...state,save:{...state.save!,damage}};
+  const next = gameReducer(damaged,{type:'mend',now:T0+1});
+  expect(next.save!.damage).toEqual([]);
+  expect(next.save!.loadout).toEqual(damaged.save.loadout);
+  const repair = primaryNucleo(next.save!)!.life?.keepsakes?.repair;
+  expect(repair?.pieces).toHaveLength(2);
+  expect(gameReducer(next,{type:'mend',now:T0+2})).toBe(next);
+});
