@@ -37,7 +37,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, incomingDamage, canceledByTarget } from './arena/preview';
+import { previewTurn, projectDamage, incomingDamage, canceledByTarget } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -149,7 +149,8 @@ export function ArenaScreen() {
   };
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
-  const predictions = damageByTarget(duel, selectedCard, boost);
+  const projected = projectDamage(duel, selectedCard, boost);
+  const predictions = Object.fromEntries(Object.entries(projected).map(([slot,p])=>[slot,p.direct]));
   const cancels = canceledByTarget(duel, selectedCard, boost);
   const fusionRisk = selectedCard && !reaction && (preview?.fusion || (needsTarget &&
     legal.some(target=>previewTurn(duel,{kind:boost||!canPlayCard(duel,selectedCard.uid).ok?'overclock':'play',side:'a',uid:selectedCard.uid,target}).fusion)));
@@ -260,6 +261,7 @@ export function ArenaScreen() {
               after={forecast?.[side]}
               incoming={side === 'a' ? incoming : {}}
               projections={side === 'b' ? predictions : {}}
+              coverageProjection={side === 'b' ? projected.head : undefined}
               cancels={side === 'b' ? cancels : {}}
               guard={side === 'b' ? guard : undefined}
               threatSources={side === 'b' ? (duel.intention?.steps ?? []).filter(step => !step.resolved && step.source !== 'core').map(step => step.source as Slot) : []}
@@ -355,7 +357,7 @@ export function ArenaScreen() {
             </button> : <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
               onClick={()=>dispatch({kind:'pass',side:'a'})}>Pasar turno ▸</button>}
             {selectedCard && !reaction && canPlayCard(duel,selectedCard.uid).ok && canPlayCard(duel,selectedCard.uid,true).ok &&
-              <button className="btn boost" aria-pressed={boost} onClick={()=>setBoost(!boost)}>Overclock +15</button>}
+              <button className="btn boost" aria-pressed={boost} onClick={()=>setBoost(!boost)} title="Una vez por duelo: carta gratis, +15 calor">Overclock +15</button>}
           </div>}
         </div>
       </div>

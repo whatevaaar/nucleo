@@ -58,6 +58,7 @@ export function FighterPanel({
   after,
   incoming,
   projections,
+  coverageProjection,
   cancels,
   guard,
   threatSources = [],
@@ -74,6 +75,7 @@ export function FighterPanel({
   after?: Fighter;
   incoming: Partial<Record<Slot, number>>;
   projections: Partial<Record<Slot, number>>;
+  coverageProjection?: { coverage?:number; torsoLoss?:number };
   cancels: Partial<Record<Slot, number>>;
   guard?: Slot;
   threatSources?: Slot[];
@@ -127,7 +129,7 @@ export function FighterPanel({
           <br />
           100 → fusión, −12 y apagado
           <br />
-          80–99 → Overclock gratis, +15 calor. {f.fuse && 'Fusible listo.'}
+          80–99 → Selecciona una carta coste ≤2 y pulsa Overclock: gratis, +15 calor (una vez por duelo). {f.fuse && 'Fusible listo.'}
         </div>
       </details>
       {signatures.length > 0 && <details className="hardware-signature">
@@ -143,13 +145,15 @@ export function FighterPanel({
           loss = next ? p.hp - next.hp : projections[k];
         const threat = threatSources.includes(k) || !!incoming[k];
         const quiet = k !== 'head' && !threat && !legal && guard !== k && !loss && p.hp === p.maxHp;
+        const cover = k==='head' && coverageProjection?.coverage;
+        const coverageText = cover ? 'Cobertura '+cover+'% al torso · −'+(coverageProjection?.torsoLoss??0)+' torso' : undefined;
         return (
           <button
             key={k}
             data-slot={k} data-side={side} data-threat={threat} data-quiet={training && quiet}
             data-critical={!!incoming[k] && (incoming[k] ?? 0) >= (next ?? p).hp}
             data-cancels={legal && !!cancels[k]}
-            title={legal && cancels[k] ? 'Cancela ' + cancels[k] + ' ataque(s)' : training ? SLOT_LABEL[k] : undefined}
+            title={coverageText ?? (legal && cancels[k] ? 'Cancela ' + cancels[k] + ' ataque(s)' : training ? SLOT_LABEL[k] : undefined)}
             aria-disabled={!legal}
             tabIndex={legal ? 0 : -1}
             onDragOver={(e) => e.preventDefault()}
@@ -164,6 +168,7 @@ export function FighterPanel({
             <span>
               {training && k === 'leftArm' ? 'B. izq.' : training && k === 'rightArm' ? 'B. der.' : SLOT_LABEL[k]}
               {p.marked ? ' ⊙' : ''}
+              {cover && <small className="coverage-readout" aria-label={coverageText}>↪ T:{coverageProjection?.torsoLoss??0}</small>}
               {p.disabledTtl ? ' ⌁' : ''}
               {p.shield ? ' +' + p.shield : ''}
               {legal && !!cancels[k] && <b className="cancel-mark" aria-label={'Cancela '+cancels[k]+' ataques'}> ×{cancels[k]}</b>}

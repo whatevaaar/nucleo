@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { applyInput, createDuel, fighterSetup, STARTER_PLAYER, CHATARRA_NOVATA, DUEL_SLOTS } from '../../../duelo';
-import { damageSummary, incomingDamage, previewTurn, defensiveOption } from './preview';
+import { damageSummary, projectDamage, incomingDamage, previewTurn, defensiveOption } from './preview';
 
 it('muestra la pérdida real al pasar, respeta defensas y no consume el turno', () => {
   const side = fighterSetup('p', 'n', 'Riel', STARTER_PLAYER);
@@ -48,6 +48,9 @@ it('explica cuánto daño recibe el torso por cobertura',()=>{
   const duel=createDuel({seed:45,sideA:side,sideB:fighterSetup('r','b','Chatarra',CHATARRA_NOVATA.models)});
   const card={uid:'core-pulso-basico',source:'core' as const,sourceModelId:'core',cardId:'pulso-basico'};
   expect(damageSummary(duel,card,false)).toContain('Cabeza 2 + Torso 3 = 5');
+  expect(projectDamage(duel,card,false).head).toMatchObject({coverage:50,torsoLoss:3});
+  duel.b.pieces.head.marked=true;
+  expect(projectDamage(duel,card,false).head?.coverage).toBe(25);
 });
 
 import { directPlay } from './preview';

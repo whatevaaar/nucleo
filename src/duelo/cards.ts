@@ -24,7 +24,7 @@ export const CARDS: Readonly<Record<string, CardDef>> = {
     cost: 1,
     tags: [],
     needsTarget: true,
-    text: 'Marca una pieza enemiga hasta el fin de la ronda siguiente. El próximo impacto directo reduce la cobertura del torso a 25%.',
+    text: 'Marca una pieza enemiga hasta el fin de la ronda siguiente. El próximo impacto directo reduce la cobertura del torso a 25%. Óptica Scout añade 4 de daño.',
     effect: { mark: true },
   },
   analizar: {
