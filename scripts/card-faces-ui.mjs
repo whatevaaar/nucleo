@@ -5,7 +5,7 @@ process.env.NODE_ENV='development';
 const {createElement}=await import('react');
 const {renderToStaticMarkup}=await import('react-dom/server');
 
-// Render the actual shared component for all 54 cards, not a hand-picked subset.
+// Render the actual shared component for all 63 cards, not a hand-picked subset.
 const server = await createServer({server:{middlewareMode:true},appType:'custom'});
 let markup;
 try {
@@ -33,10 +33,10 @@ try {
           clipped:[r,title,...el.querySelectorAll('.face-metric')].some(n=>n.scrollHeight>n.clientHeight+1||n.scrollWidth>n.clientWidth+1)};
       });
     },markup);
-    assert.equal(results.length,54);
+    assert.equal(results.length,63);
     assert.equal(new Set(results.map(r=>JSON.stringify([r.width,r.height,r.artWidth,r.artHeight]))).size,1);
     assert.deepEqual(results.filter(r=>r.clipped).map(r=>r.id),[],`Clipped cards at ${viewport.width}`);
-    console.log('54 complete card faces',viewport.width,results[0].width,results[0].height);
+    console.log('63 complete card faces',viewport.width,results[0].width,results[0].height);
     await page.close();
   }
 } finally {await browser.close();}

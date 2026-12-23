@@ -19,6 +19,7 @@ try {
   for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad', 'audio', 'feel', 'direct', 'reader', 'card-faces', 'ratio', 'signatures', 'agency', 'favorite', 'league', 'memory']) await run(name + '-ui');
   await run('cohesion-ui');
   await run('practice-ui');
+  await run('muse-ui');
   await run('album-ui');
   await run('duet-ui');
   await run('habitat-ui');

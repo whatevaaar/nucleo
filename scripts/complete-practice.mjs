@@ -5,10 +5,16 @@ export async function completePractice(page) {
   if (!await page.locator('.hot.arm:disabled').count()) return;
   await click('Arena');
   await click('Tutorial de combate');
-  for(let i=0;i<16 && !await page.locator('.arena-result').isVisible();i++) {
-    if(await page.locator('.keep-bar').isVisible()) await click('Cerrar ronda');
-    else if(await page.locator('.reaction-bar').isVisible()) await click('Dejar pasar');
-    else await click('Pasar turno');
+  const result=page.locator('.arena-result');
+  const pass=page.getByRole('button',{name:'Pasar turno'});
+  const react=page.getByRole('button',{name:'Dejar pasar'});
+  const close=page.getByRole('button',{name:'Cerrar ronda'});
+  for(let i=0;i<16;i++) {
+    await result.or(pass).or(react).or(close).first().waitFor({timeout:10000});
+    if(await result.isVisible()) break;
+    if(await close.isVisible()) await close.click();
+    else if(await react.isVisible()) await react.click();
+    else await pass.click();
   }
   await page.getByText('Práctica completada',{exact:true}).waitFor();
   await click('Terminar práctica');

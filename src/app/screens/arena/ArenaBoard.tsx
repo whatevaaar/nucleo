@@ -168,7 +168,7 @@ export function FighterPanel({
             <span>
               {training && k === 'leftArm' ? 'B. izq.' : training && k === 'rightArm' ? 'B. der.' : SLOT_LABEL[k]}
               {p.marked ? ' ⊙' : ''}
-              {cover && <small className="coverage-readout" aria-label={coverageText}>↪ T:{coverageProjection?.torsoLoss??0}</small>}
+              {cover && <small className="coverage-readout" aria-label={coverageText}>T:{coverageProjection?.torsoLoss??0}</small>}
               {p.disabledTtl ? ' ⌁' : ''}
               {p.shield ? ' +' + p.shield : ''}
               {legal && !!cancels[k] && <b className="cancel-mark" aria-label={'Cancela '+cancels[k]+' ataques'}> ×{cancels[k]}</b>}
