@@ -37,6 +37,21 @@ function projectDamage(duel: DuelState, card: CardInstance | null, boost: boolea
   return predictions;
 }
 
+/** Count only currently legal enemy steps that the chosen action really invalidates. */
+export function canceledByTarget(duel: DuelState, card: CardInstance | null, boost: boolean) {
+  const result: Partial<Record<Slot, number>> = {};
+  if (!card || !cardDef(card.cardId).needsTarget || cardDef(card.cardId).selfTarget) return result;
+  const steps = (duel.intention?.steps ?? []).filter(step => !step.resolved && !stepInvalid(duel, step));
+  if (!steps.length) return result;
+  const kind = boost || !canPlayCard(duel, card.uid).ok ? 'overclock' : 'play';
+  for (const target of legalTargets(duel, card.uid)) {
+    const next = applyInput(duel, {kind, uid:card.uid, side:'a', target});
+    const count = steps.filter(step => stepInvalid(next,step)).length;
+    if (count) result[target] = count;
+  }
+  return result;
+}
+
 export function damageByTarget(...args:Parameters<typeof projectDamage>) {
   const projected = projectDamage(...args);
   return Object.fromEntries(Object.entries(projected).map(([k,v])=>[k,v.direct]));

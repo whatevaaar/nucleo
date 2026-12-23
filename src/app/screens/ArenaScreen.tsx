@@ -35,7 +35,7 @@ import { prizes, primaryNucleo } from '../gameState';
 import { SLOT_LABEL } from './arena/labels';
 import { FighterPanel, IntentionBanner, LogPanel } from './arena/ArenaBoard';
 import { ReactionBar, KeepBar, Hand, Reader, availability } from './arena/ArenaCards';
-import { previewTurn, damageByTarget, incomingDamage } from './arena/preview';
+import { previewTurn, damageByTarget, incomingDamage, canceledByTarget } from './arena/preview';
 
 export function ArenaScreen() {
   const { state, saving } = useGameStore();
@@ -146,6 +146,7 @@ export function ArenaScreen() {
   const legal = selectedCard ? legalTargets(duel, selectedCard.uid) : [];
   const forecast = preview?.after;
   const predictions = damageByTarget(duel, selectedCard, boost);
+  const cancels = canceledByTarget(duel, selectedCard, boost);
   const fusionRisk = selectedCard && !reaction && (preview?.fusion || (needsTarget &&
     legal.some(target=>previewTurn(duel,{kind:boost||!canPlayCard(duel,selectedCard.uid).ok?'overclock':'play',side:'a',uid:selectedCard.uid,target}).fusion)));
   const critical = DUEL_SLOTS.filter(k => (incoming[k] ?? 0)>0 &&
@@ -249,6 +250,7 @@ export function ArenaScreen() {
               after={forecast?.[side]}
               incoming={side === 'a' ? incoming : {}}
               projections={side === 'b' ? predictions : {}}
+              cancels={side === 'b' ? cancels : {}}
               guard={side === 'b' ? guard : undefined}
               drop={drop}
               targetable={(side === 'a') === selfTarget ? legal : []}
@@ -344,7 +346,7 @@ export function ArenaScreen() {
                 <button className="read-card" aria-label="Ampliar carta" onClick={()=>enlarge(selectedCard)}>
                   <ActionArt id={selectedCard.cardId} />
                 </button>
-                <strong>{cardDef(selectedCard.cardId).name}{fusionRisk && <small className="fusion-risk"> ⚠ Fusión</small>}</strong>
+                <strong>{cardDef(selectedCard.cardId).name}{fusionRisk && <small className="fusion-risk"> ⚠ Apagado</small>}</strong>
 
               </div>
               <div className="decision">

@@ -57,6 +57,7 @@ export function FighterPanel({
   after,
   incoming,
   projections,
+  cancels,
   guard,
   drop,
 }: {
@@ -69,6 +70,7 @@ export function FighterPanel({
   after?: Fighter;
   incoming: Partial<Record<Slot, number>>;
   projections: Partial<Record<Slot, number>>;
+  cancels: Partial<Record<Slot, number>>;
   guard?: Slot;
   drop: (side: string, s: Slot) => void;
 }) {
@@ -139,6 +141,8 @@ export function FighterPanel({
             key={k}
             data-slot={k} data-side={side} data-threat={!!incoming[k]}
             data-critical={!!incoming[k] && (incoming[k] ?? 0) >= (next ?? p).hp}
+            data-cancels={legal && !!cancels[k]}
+            title={legal && cancels[k] ? 'Cancela ' + cancels[k] + ' ataque(s)' : undefined}
             aria-disabled={!legal}
             tabIndex={legal ? 0 : -1}
             onDragOver={(e) => e.preventDefault()}
@@ -155,6 +159,7 @@ export function FighterPanel({
               {p.marked ? ' ⊙' : ''}
               {p.disabledTtl ? ' ⌁' : ''}
               {p.shield ? ' +' + p.shield : ''}
+              {legal && !!cancels[k] && <b className="cancel-mark" aria-label={'Cancela '+cancels[k]+' ataques'}> ×{cancels[k]}</b>}
             </span>
             {!!incoming[k] && <b title="Integridad que perderás al pasar sin reaccionar">{(incoming[k] ?? 0) >= (next ?? p).hp ? "!" : "↓"}{incoming[k]}</b>}
             <span
