@@ -19,10 +19,10 @@ export function RewardPick({choices,save,onClaim}:{
   },[selected]);
   return (
     <div className="reward-pick">
-      <p className="reward-label">Elige una carta</p>
+      <p className="reward-label">Elige una carta{save.arena?.rewardDiscovery && choices.some(c=>c.rare && !owned(c.id)) && " · Hallazgo"}</p>
       <div className="reward-cards">
         {choices.map(card => (
-          <CardButton key={card.id} className="reward-btn" data-family={card.family}
+          <CardButton key={card.id} className="reward-btn" data-family={card.family} data-new={!owned(card.id)}
             onRead={()=>select(card)}>
             <ActionArt id={card.id} />
             <strong>{card.name}</strong>

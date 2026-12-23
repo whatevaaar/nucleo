@@ -293,7 +293,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ...save,
           ...(action.type === 'leagueStart' ? { league: enterLeague(league, arena) } : {}),
           matches,
-          arena: { ...arena, signal: signalFor(nucleo) },
+          arena: { ...arena, signal: signalFor(nucleo), rewardDiscovery: !Object.values(historyOf(nucleo)?.rivals ?? {}).some(r=>r.wins>0) },
           reward: undefined,
           bonusPart: undefined,
           blueprint: undefined,
@@ -700,6 +700,7 @@ export function prizes(save: SaveState) {
     PIECE_MODELS.filter(m => !owned.includes(m.id) && m.id !== plan && m.id !== 'lanzador-barrio').map((m) => m.id),
     library(save.library).collection,
     save.arena?.rewardPrograms,
+    save.arena?.rewardDiscovery,
   );
   return {...drop,plan};
 }

@@ -54,6 +54,9 @@ it('una victoria persiste, otorga una sola carta y reparar conserva el informe',
     now: 60002,
   });
   expect(won.save?.arena?.winner).toBe('a');
+  expect(won.save?.arena?.rewardDiscovery).toBe(true);
+  expect(prizes(won.save!).cards[0].rare).toBe(true);
+  expect(prizes(reload(won).save!)).toEqual(prizes(won.save!));
   const claimed = reload(
     gameReducer(won, { type: 'claim', model: prizes(won.save!).cards[0].id, now: 60003 }),
   );

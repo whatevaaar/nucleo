@@ -148,3 +148,7 @@
 .first-duel { color: var(--ice); border-left: 2px solid var(--ice); padding: 6px 9px; font-size: 12px; line-height: 1.5; }
 .first-duel summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .first-duel p { margin: 4px 0; }
+
+.route-scene {display:block;color:var(--paper);margin-block:4px;}
+
+.rival-voice > span {flex:none;white-space:nowrap;}

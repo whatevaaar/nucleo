@@ -393,7 +393,7 @@ export function ArenaScreen() {
             {duel.draw
               ? 'Empate'
               : duel.winner === 'a'
-                ? `¡${nucleo.name} gana!`
+                ? duel.rewardDiscovery ? "¡Primera victoria!" : `¡${nucleo.name} gana!`
                 : `${duel.b.name} gana`}
           </h3>
           {league && <p className="league-score">

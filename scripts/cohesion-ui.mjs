@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 const server=await preview({preview:{host:'127.0.0.1',port:0}});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--disable-gpu']});
-const phase=process.env.PHASE||'1';
+const phase=process.env.PHASE||'4';
 const directory='scripts/shots/cohesion-'+phase;
 mkdirSync(directory,{recursive:true});
 try {
@@ -18,6 +18,7 @@ try {
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth),'horizontal overflow');
       await p.screenshot({path:directory+'/'+width+'-'+name+'.png'});
     }
+    await p.clock.setFixedTime(1800000000152);
     await p.goto(server.resolvedUrls.local[0]);
     for(const label of ['Gato','Escuchar su recuerdo','Elegir a Gato',/^Es /,'Arena']) await click(label);
     await p.getByText(/Tu primera meta/).waitFor();

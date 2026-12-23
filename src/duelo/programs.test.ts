@@ -151,3 +151,17 @@ it('congela los programas del duelo aunque se modifique el mazo en el taller',()
   expect(s.rewardPrograms).toEqual(starters[1].cards);
   expect(loot(1,[],[],s.rewardPrograms).cards[0].family).toBe('Fortaleza');
 });
+
+it.each(starters)('first victory unlocks a rare program of $name without changing part odds',starter=>{
+  for(let seed=0;seed<100;seed++) {
+    const collection=library().collection;
+    const normal=loot(seed,['pieza'],collection,starter.cards);
+    const discovery=loot(seed,['pieza'],collection,starter.cards,true);
+    expect(discovery.cards[0].family).toBe(starter.name);
+    expect(discovery.cards[0].rare).toBe(true);
+    expect(collection).not.toContain(discovery.cards[0].id);
+    expect(discovery.cards.slice(1)).toEqual(normal.cards.slice(1));
+    expect(discovery.part).toBe(normal.part);
+    expect(discovery).toEqual(loot(seed,['pieza'],collection,starter.cards,true));
+  }
+});
