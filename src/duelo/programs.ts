@@ -175,7 +175,7 @@ export function validDeck(l: Library, d: Deck) {
     )
   );
 }
-export function loot(seed: number, models: string[], collection: string[], battlePrograms?: string[]) {
+export function loot(seed: number, models: string[], collection: string[], battlePrograms?: string[], discovery = false) {
   const roll = rngNext(seed ^ 0x58ce);
   const part = roll.value < 0.08 ? shuffle(models, roll.state).items[0] : undefined;
   let rng = roll.state;
@@ -190,6 +190,10 @@ export function loot(seed: number, models: string[], collection: string[], battl
     );
     rng = pool.state;
     cards.push(pool.items.find((c) => count(collection, c.id) < 2) ?? pool.items[0]);
+  }
+  if (discovery) {
+    const candidates = programs.filter(p => p.family === cards[0].family && p.rare && !collection.includes(p.id));
+    if (candidates.length) cards[0] = shuffle(candidates,rng).items[0];
   }
   return { cards, part };
 }

@@ -91,3 +91,6 @@
 @media (max-height:559px) and (min-width:540px) {
   .console dialog.claim-reader[open] {display:grid; grid-template-columns:auto minmax(160px,1fr); align-items:center; gap:14px; width:min(90vw,510px); padding:3px 12px;}
 }
+
+.barrio .console .reward-btn[data-new=true] {border-color: var(--gold);}
+.console .reward-btn[data-new=true] strong {color:var(--gold);}

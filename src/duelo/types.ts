@@ -375,6 +375,8 @@ export interface FighterSetup {
 /** Estado completo del duelo (serializable, determinista). */
 export interface DuelState {
   rewardPrograms?: string[];
+  /** Lock first-win loot rules when a new match starts; legacy pending loot stays unchanged. */
+  rewardDiscovery?: boolean;
   guardRound?: number;
   signal?: { focus: import('../shared').AttackType; level: number; uid?: string; used?: string; favorite?: string };
   seed: number;
