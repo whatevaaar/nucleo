@@ -67,3 +67,17 @@ it('skips a safe confirmation but never fusion, self destruction, or reactions',
   card.cardId = 'esquivar';
   expect(directPlay(duel,card.uid)).toBeUndefined();
 });
+
+import { canceledByTarget } from './preview';
+it('marks tactical targets only when an actual enemy step is canceled', () => {
+  const side = fighterSetup('p','n','Riel',STARTER_PLAYER);
+  const duel = createDuel({seed:45,sideA:side,sideB:side});
+  duel.b.pieces.rightArm.hp = 1;
+  duel.intention = {side:'b',steps:[{source:'rightArm',cardId:'rafaga',target:'head',resolved:false}]};
+  const card = {uid:'core-pulso-basico',source:'core' as const,sourceModelId:'core',cardId:'pulso-basico'};
+  const before = structuredClone(duel);
+  expect(canceledByTarget(duel,card,false)).toMatchObject({rightArm:1});
+  expect(duel).toEqual(before);
+  duel.intention.steps[0].resolved = true;
+  expect(canceledByTarget(duel,card,false)).toEqual({});
+});
