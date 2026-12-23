@@ -12,6 +12,7 @@ try {
     });
     console.log(result.stdout);
   }
+  await run('arena-layout');
   if (process.env.TEST_WEBKIT === '1') await run('mobile-smoke');
   await run('playtest');
   await run('playtest', '1');

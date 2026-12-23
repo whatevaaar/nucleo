@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
-import { chromium, webkit } from 'playwright';
+import { webkit } from 'playwright';
 
-const browser = process.env.CHROMIUM_PATH
-  ? await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
-  : await webkit.launch();
+const browser = await webkit.launch();
 try {
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(6000);

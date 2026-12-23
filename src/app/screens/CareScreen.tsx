@@ -186,7 +186,7 @@ export function CareScreen() {
       </div>
       {panel === 'ball' && <Court n={n} sprite={sprite} close={() => open(undefined)} />}
       {panel && panel !== 'ball' && (
-        <div className="tray">
+        <div className="tray" data-panel={panel}>
           <button
             className="exit"
             aria-label="Volver al banco"
@@ -372,6 +372,7 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Arena</h2>
+              <div className="tray-scroll">
               {save.nextCalibration && <p className="calibration-note">{calibrationLabel(save.nextCalibration)} · próximo duelo</p>}
               {firstDuel(save) && <p className="first-duel">Tu primera meta: ganar un duelo junto a {n.name}. La liga tiene tres rivales; también puedes practicar aquí sin perder tu lugar.</p>}
               <button className="league-ticket" onClick={() => a.navigate('liga')}>
@@ -430,6 +431,7 @@ export function CareScreen() {
                   </button>
                 ))}</>
               )}
+              </div>
             </>
           )}
         </div>
