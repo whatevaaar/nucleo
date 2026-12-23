@@ -154,32 +154,28 @@ export function CareScreen() {
           if((n.life?.spaceUntil??0)>Date.now())return;
           a.dispatch({type:'experience',event:{kind:'nap'},now:Date.now()});
           if(n.medal)chirp(n.medal,0);
-        }}>Descansar</button>
+        }}><span>Descansar</span></button>
         <button
           className="musicBox"
           aria-label="Cajita de música y cuidados"
           onClick={() => open('radio')}
         >
-          <Prop id="music" />
+          <Prop id="music" /><span>Cuidados</span>
         </button>
         <button
           className="hot arm"
           onClick={() => (broken.length ? open('repair') : a.navigate('taller'))}
         >
-          <PixelArt kind="icon" id="arm" />
-          {broken.length ? 'Reparar' : 'Armar'}
+          <span>{broken.length ? 'Reparar' : 'Armar'}</span>
         </button>
         <button className="hot album" onClick={() => open('album')}>
-          <PixelArt kind="icon" id="album" />
-          Recuerdos
+          <span>Recuerdos</span>
         </button>
-        <button className="hot terminal" aria-label={priority==='arena' ? (prize ? 'Arena · Premio' : 'Arena · Continuar') : undefined} onClick={() => open('league')}>
-          <PixelArt kind="icon" id="terminal" />
-          {priority==='arena' ? (prize ? 'Premio' : 'Continuar') : 'Arena'}
+        <button className="hot terminal" aria-label={priority==='arena' ? (prize ? 'Arena · Premio' : 'Arena · Continuar') : 'Arena'} onClick={() => open('league')}>
+          <span>Arena<small>{priority==='arena' ? (prize ? 'Premio' : 'Continuar') : 'Combatir'}</small></span>
         </button>
         <button className="hot meet" onClick={startPlaying}>
-          <PixelArt kind="icon" id="meet" />
-          Jugar
+          <span>Ritmos</span>
 
         </button>
         {broken.length > 0 && (
@@ -400,7 +396,7 @@ export function CareScreen() {
                   ? 'Señal sin cartas compatibles. Cambia el armado o el entrenamiento.'
                   : skill.level
                     ? 'Señal preparada · ' + styles[skill.focus]
-                    : 'En Jugar puedes aprender una señal para pedir una carta por duelo.'}
+                    : 'En Ritmos puedes aprender una señal para pedir una carta por duelo.'}
               </p>
               {prize ? (
                 <button onClick={() => a.navigate('arena')}>Elegir recompensa pendiente</button>

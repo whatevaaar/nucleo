@@ -1,55 +1,55 @@
-.barrio .home .scene.habitat{background:#4a3b50;position:relative;isolation:isolate;border:6px solid #211c33;overflow:hidden}
-.scene.habitat::before,.scene.habitat::after{content:none!important}
-.habitat-art{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:-1}
-.barrio .home:not([data-activity=play]) .habitat .pet{bottom:17%;width:min(38%,52svh);max-width:unset}
-.barrio .home .habitat .badge{top:3%;left:3%;background:#29243c;border:2px solid #ba9b84;box-shadow:0 3px #252039;font-size:clamp(13px,1.5vw,20px)}
-.barrio .home .habitat .hot{top:auto;height:auto;width:auto;max-width:31%;min-width:100px;min-height:44px;padding:6px 10px;display:flex;align-items:center;justify-content:center;gap:7px;transform:translateX(-50%);font:clamp(12px,1.5vw,19px)/1.1 var(--display);text-transform:none;background:#2f2945;color:#fff0c8;border:2px solid #aa8a83;box-shadow:0 4px #241e34}
-.barrio .home .habitat .hot svg{width:25px;height:25px}
-.barrio .home .habitat .hot.arm{left:15%;bottom:4%}
-.barrio .home .habitat .hot.album{left:15%;top:39%;bottom:auto}
-.barrio .home .habitat .hot.meet{left:50%;bottom:4%}
-.barrio .home .habitat .hot.terminal{left:87%;bottom:4%}
-.barrio .home[data-priority=bond] .habitat .hot.meet,.barrio .home[data-priority=arena] .habitat .hot.terminal,.barrio .home[data-priority=repair] .habitat .hot.arm{border-color:var(--gold);background:#423749;color:#ffe3a0;box-shadow:0 3px #33223e,0 0 0 1px #e5bc77}
-.barrio .home .habitat .hot:hover{background:#4a435c}
-.barrio .home .habitat .musicBox{bottom:28%;left:9%}
-.barrio .home .habitat .toy{bottom:22%;right:13%}
-.barrio .home .habitat .tape{bottom:calc(28% + 46px);left:9%}
-.barrio .home .habitat .agency-invite{top:13%;right:3%;width:min(30%,290px);background:#29243c;border-color:#bfa995}
-.barrio .home .habitat .warning{bottom:13%;max-width:94%;font-size:11px;line-height:1.3;padding:5px 9px;min-height:32px}
-.barrio .home .habitat .cup-shelf{top:44%;right:5%;left:auto}
-.barrio .home[data-activity=play] .habitat .pet{bottom:8%}
-.barrio .home[data-activity=play] .habitat .talk{z-index:4}
 .field{background:#55475c!important}
 .field::before{content:"";position:absolute;inset:32% 0 0!important;background:repeating-linear-gradient(0deg,transparent 0 19%,#a090ad55 19% 20%),linear-gradient(90deg,transparent 49.5%,#aa8f9f88 49.5% 50.5%,transparent 50.5%),linear-gradient(#786f82,#383347)!important;border-top:4px solid #d9b78c;z-index:-1}
 .field::after{content:"";position:absolute;z-index:-2;inset:0 0 68%;background:repeating-linear-gradient(90deg,#493c56 0 11%,#594b63 11% 12%);border-bottom:8px solid #342d45}
 .field .catcher{width:min(38vw,38svh);filter:drop-shadow(0 7px #2f293e88)}
+.barrio .home .scene.habitat{background:#4a3b50;position:relative;isolation:isolate;border:6px solid #211c33;overflow:hidden}
+.scene.habitat::before,.scene.habitat::after{content:none!important}
+.habitat-art{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:-1}
+.barrio .home:not([data-activity=play]) .habitat .pet{width:var(--pet-w,45%);bottom:var(--pet-bottom,20%);max-width:none}
+.barrio .home:not([data-activity=play]) .habitat .pet.nap{left:var(--bed-center,75%)!important;bottom:var(--bed-bottom,43%);z-index:2}
+.barrio .home .habitat .badge{top:2%;left:3%;background:#29243c;border:2px solid #ba9b84;box-shadow:0 3px #252039;font-size:clamp(13px,1.5vw,20px)}
+.barrio .home .scene.habitat :is(.hot,.rest-place,.musicBox){
+  position:absolute;z-index:3;inset:auto;transform:none;
+  left:var(--x);top:var(--y);width:var(--w);height:var(--h);
+  min-width:0;min-height:0;max-width:none;padding:0 2px 3px;
+  display:flex;align-items:flex-end;justify-content:center;
+  border:0;border-radius:0;box-shadow:none;background:transparent;color:#fff0c8;
+  font:clamp(11px,1.7vmin,17px)/1.1 var(--display);text-transform:none;
+}
+.habitat .arm{--x:var(--arm-x);--y:var(--arm-y);--w:var(--arm-w);--h:var(--arm-h)}
+.habitat .album{--x:var(--album-x);--y:var(--album-y);--w:var(--album-w);--h:var(--album-h)}
+.habitat .terminal{--x:var(--terminal-x);--y:var(--terminal-y);--w:var(--terminal-w);--h:var(--terminal-h)}
+.habitat .meet{--x:var(--meet-x);--y:var(--meet-y);--w:var(--meet-w);--h:var(--meet-h)}
+.habitat .rest-place{--x:var(--bed-x);--y:var(--bed-y);--w:var(--bed-w);--h:var(--bed-h)}
+.habitat .musicBox{--x:var(--radio-x);--y:var(--radio-y);--w:var(--radio-w);--h:var(--radio-h)}
+.barrio .home .habitat :is(.hot,.rest-place,.musicBox)>span{display:grid;place-items:center;min-height:27px;max-width:100%;width:max-content;padding:3px 7px;background:#30283f;color:#f7e8d2;border:1px solid #b58d7a;box-shadow:0 2px #20192f}
+.barrio .home .habitat .hot.terminal>span{width:94%;background:#f8d07b;color:#302338;border:2px solid #ffe5a5;font-size:clamp(15px,2.6vmin,25px);line-height:1.1;padding:4px;font-weight:bold}
+.habitat .terminal small{font-size:.72em}
+.barrio .home[data-priority=repair] .habitat .arm>span{background:#d29776;color:#231c31}
+.barrio .home .habitat :is(.hot,.rest-place,.musicBox):is(:hover,:focus-visible){outline:2px solid #ffe0a0;outline-offset:-2px;background:#eac68b13}
+.barrio .home .habitat button.musicBox{flex-direction:column;align-items:center;justify-content:flex-end}
+.barrio .home .habitat button.musicBox .object{width:min(60%,40px);height:auto}
+.barrio .home .habitat .musicBox>span{font-size:10px;max-width:none;padding:2px 4px;min-height:20px}
+.barrio .home .habitat button.toy{left:var(--toy-x);top:var(--toy-y);right:auto;bottom:auto;transform:translate(-50%,-50%)}
+.barrio .home .habitat .tape{left:var(--radio-x);top:var(--radio-y);bottom:auto;transform:translateY(-100%);pointer-events:none}
+.barrio .home .habitat .agency-invite{top:10%;left:3%;right:auto;width:min(36%,290px);background:#29243c;border-color:#bfa995}
+.barrio .home .habitat .warning{bottom:1%;max-width:94%;font-size:11px;line-height:1.3;padding:5px 9px;min-height:32px;z-index:4}
+.barrio .home .habitat .cup-shelf{top:9%;right:5%;left:auto}
+.barrio .home[data-activity=play] .habitat .pet{bottom:3%;width:min(65%,46dvh);max-width:none}
+.barrio .home[data-activity=play] .habitat .talk{z-index:4}
+.barrio .home[data-activity=play] .habitat :is(.hot,.rest-place,.musicBox){display:none}
 @media(max-width:680px) and (orientation:portrait){
-  .barrio .home .scene.habitat{height:100svh;min-height:550px}
-  .barrio .home:not([data-activity=play]) .habitat .pet{bottom:26%;width:68%;max-width:unset}
-  .barrio .home .habitat .hot{min-width:0;max-width:40%;padding:7px;font-size:13px}
-  .barrio .home .habitat .hot.album{top:44%;left:17%}
-  .barrio .home .habitat .hot.arm{left:16%;bottom:4%}
-  .barrio .home .habitat .hot.meet{left:49%;bottom:4%}
-  .barrio .home .habitat .hot.terminal{left:84%;bottom:4%}
-  .barrio .home .habitat .hot svg{width:20px;height:20px}
-  .barrio .home .habitat .agency-invite{top:17%;right:3%;width:47%;font-size:11px}
-  .barrio .home .habitat .toy{right:7%;bottom:22%}
-  .barrio .home .habitat .musicBox{left:6%;bottom:28%}
-  .barrio .home .habitat .tape{left:6%}
+  .barrio .home .scene.habitat{height:100svh;min-height:0;aspect-ratio:auto}
+  .barrio .home .habitat .agency-invite{top:9%;width:45%;font-size:11px}
   .barrio .home[data-activity=play] .scene.habitat{height:100%;min-height:0}
-  .barrio .home[data-activity=play] .habitat .pet{bottom:3%}
+  .barrio .home[data-activity=play] .habitat .pet{width:min(66vw,28dvh)}
   .field .catcher{width:min(55vw,34svh)}
 }
 @media(max-height:480px) and (orientation:landscape){
- .barrio .home .habitat .hot{min-height:36px;font-size:11px;min-width:74px;padding:3px}
- .barrio .home .habitat .badge{font-size:12px}
- .barrio .home .habitat .agency-invite{top:17%;font-size:10px}
- .barrio .home .habitat .musicBox{width:38px;height:36px}
+  .barrio .home .habitat .badge{font-size:12px}
+  .barrio .home .habitat .agency-invite{top:11%;font-size:10px}
+  .barrio .home .habitat :is(.hot,.rest-place,.musicBox)>span{min-height:20px;padding:2px 3px}
 }
-.barrio .home .habitat .rest-place{position:absolute;z-index:3;right:6%;top:48%;width:auto;min-height:36px;padding:5px 8px;background:#30283f;color:#f3e1c7;border:2px solid #bc9b87;box-shadow:0 3px #342b40;font:clamp(11px,1.2vw,17px) var(--display)}
-.barrio .home:not([data-activity=play]) .habitat .pet.nap{left:84%!important;bottom:41%;width:20%;z-index:2}
-.home[data-activity=play] .habitat .rest-place{display:none}
-@media(max-width:680px) and (orientation:portrait){
- .barrio .home .habitat .rest-place{top:43%;right:3%;font-size:11px;padding:4px}
- .barrio .home:not([data-activity=play]) .habitat .pet.nap{left:83%!important;bottom:40%;width:29%}
-}
+.barrio .home .habitat .hot>span{font-size:clamp(12px,1.9vmin,19px)}
+.barrio .home .habitat .pet.nap .bodybot{rotate:-14deg;transform-origin:50% 80%}
+.barrio .home .habitat .rest-place:focus:not(:focus-visible){outline:none}
