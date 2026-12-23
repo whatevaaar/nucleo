@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 mkdirSync('scripts/shots/habitat',{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try{
- for(const [width,height] of [[390,844],[1280,820],[844,390],[320,568]]){
+ for(const [width,height] of [[390,844],[393,713],[1280,820],[844,390],[320,568]]){
  const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
  await p.goto(process.env.URL);
  const click=name=>p.getByRole('button',{name}).first().click();
@@ -16,6 +16,12 @@ try{
  assert.match(await p.locator('.meet').innerText(),/Ritmos/);
  const boxes=await p.locator('.scene .hot').evaluateAll(items=>items.map(i=>{const r=i.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}));
  for(const [l,t,r,b] of boxes)assert.ok(l>=0&&t>=0&&r<=width&&b<=height+1,'hotspot visible');
+ if(width<680 && height>width) {
+  const bed=await p.locator('.rest-place').boundingBox();
+  const label=await p.locator('.rest-place > span').boundingBox();
+  assert.ok(bed.x+bed.width-label.x-label.width<=8,'bed nameplate tucked at its outer edge');
+  assert.ok(label.x>=bed.x && label.x+label.width<=bed.x+bed.width && label.y>=bed.y && label.y+label.height<=bed.y+bed.height,'bed label within furniture');
+ }
  await p.screenshot({path:'scripts/shots/habitat/home-'+width+'.png'});
  const awake=await p.locator('.pet').boundingBox();
  await p.getByRole('button',{name:'Descansar juntos'}).click();

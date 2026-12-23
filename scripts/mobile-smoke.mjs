@@ -9,7 +9,8 @@ try {
   const tap = name => page.getByRole('button',{name}).first().tap();
   for (const name of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Chatarra','Pulso básico'])
     await tap(name);
-  const selected = page.locator('.socket[aria-pressed=true]');
+  const selected = page.locator('.socket[data-card=pulso-basico]');
+  assert.equal(await selected.getAttribute('aria-pressed'),'true');
   await selected.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:1});
   await page.locator('.lens .cart-expanded').waitFor();
   await selected.dispatchEvent('pointerup',{pointerType:'touch',pointerId:1});
