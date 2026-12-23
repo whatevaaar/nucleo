@@ -34,6 +34,7 @@ try {
     await p.reload();
     await p.locator('.home').waitFor();
     await click('Recuerdos');
+    await p.locator('.album-history summary').click();
     await p.getByText(/Inyección · Su técnica favorita/).waitFor();
     await p.screenshot({path:'scripts/shots/favorite/memory-'+viewport.width+'.png'});
     await click('Volver al banco');

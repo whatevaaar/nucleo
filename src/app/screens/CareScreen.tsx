@@ -1,3 +1,4 @@
+import { Album } from '../Album';
 import { firstDuel } from '../firstSession';
 import { MemoryButton } from '../Memory';
 import { CupRitual, rituals } from '../CupRitual';
@@ -327,6 +328,8 @@ export function CareScreen() {
                 </p>
               )}
               {run?.ritual && <p>★ Copa {run.ritual.title} · {rituals[run.ritual.kind]}</p>}
+              <Album photos={save.photos??[]}/>
+              <details className="album-history"><summary>Historias y recuerdos escritos</summary>
               <Scrapbook n={n} />
               {n.life?.memories.map((m) => (
                 <p key={m.kind}>
@@ -352,6 +355,7 @@ export function CareScreen() {
                 </>
               )}
               <p>Primer encuentro · Elegiste el nombre {n.name}.</p>
+              </details>
             </>
           )}
           {panel === 'league' && (

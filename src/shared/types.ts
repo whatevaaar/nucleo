@@ -107,6 +107,7 @@ export interface SaveState {
   firstChange?: number;
   damage?: Slot[];
   memories?: string[];
+  photos?: import('../app/photos').Photo[];
   rhythms?: number[];
   schemaVersion: number;
   savedAt: number; // timestamp del último guardado

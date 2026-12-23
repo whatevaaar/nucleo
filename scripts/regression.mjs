@@ -18,6 +18,7 @@ try {
   for (const name of ['cartuchos', 'reacciones', 'decks', 'complicidad', 'audio', 'feel', 'direct', 'reader', 'card-faces', 'ratio', 'signatures', 'agency', 'favorite', 'league', 'memory']) await run(name + '-ui');
   await run('cohesion-ui');
   await run('practice-ui');
+  await run('album-ui');
   const standalone = 'dist/Nucleo-Pulso.html';
   await promisify(execFile)(process.execPath, ['scripts/standalone.mjs', '--preview']);
   await run('audio-ui', '1', pathToFileURL(standalone).href);

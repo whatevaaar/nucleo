@@ -58,6 +58,11 @@ function validProfile(s: SaveState) {
 }
 function validCollections(s: SaveState) {
   return (
+    (!s.photos || (Array.isArray(s.photos) && s.photos.length <= 30 && s.photos.every(p =>
+      typeof p.id === 'string' && typeof p.caption === 'string' && typeof p.name === 'string' &&
+      Number.isFinite(p.seed) && Number.isFinite(p.at) && typeof p.happy === 'boolean' &&
+      ['home','battle','bench','cup'].includes(p.scene) && !!p.parts && validKit(p.parts) &&
+      Array.isArray(p.damage) && p.damage.every(slot=>DUEL_SLOTS.includes(slot))))) &&
     (!s.memories || s.memories.every((m) => typeof m === 'string')) &&
     (!s.ownedModels || s.ownedModels.every((id) => Object.hasOwn(PIECE_BY_ID, id))) &&
     (!s.damage || s.damage.every((slot) => DUEL_SLOTS.includes(slot))) &&
@@ -88,7 +93,7 @@ export function readable(raw: unknown): raw is SaveState {
   try {
     const s = raw as SaveState;
     return (
-      [3, 4, currentSchema].includes(s.schemaVersion) &&
+      [3, 4, 5, currentSchema].includes(s.schemaVersion) &&
       Array.isArray(s.nucleos) &&
       validProfile(s) &&
       Array.isArray(s.bots) &&

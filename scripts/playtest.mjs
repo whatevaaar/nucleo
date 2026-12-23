@@ -156,6 +156,7 @@ async function test(seed, lose) {
   await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
+    await p.locator('.album-history summary').click();
   assert.ok((await p.locator('.tray').innerText()).includes(outcome + ' ante Chatarra Novata'));
   await click('Volver al banco');
   await p.locator('.warning').click();
@@ -235,6 +236,7 @@ async function claim(p, click) {
   await p.locator('main[data-saving="false"]').waitFor();
   await p.reload();
   await click('Recuerdos');
+    await p.locator('.album-history summary').click();
   await click('Ver último duelo');
   await p.getByText(/Recompensa guardada/i).waitFor();
   assert.equal(await choices.count(), 0);
@@ -362,6 +364,7 @@ async function tournament() {
   await p.locator('.cup-shelf').waitFor();
   assert.equal(await p.getByRole('button',{name:/te espera/i}).count(),0);
   await click('Recuerdos');
+    await p.locator('.album-history summary').click();
   assert.match(await p.locator('.tray').innerText(), /Dos toques suyos/);
   assert.match(await p.locator('.tray').innerText(), /Yunque · 1 victoria · 0 derrotas/);
   await p.getByText(/Su técnica favorita/).waitFor();

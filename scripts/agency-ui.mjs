@@ -33,6 +33,7 @@ try {
     await p.reload();
     assert.equal(await invite.count(),0);
     await click('Recuerdos');
+    await p.locator('.album-history summary').click();
     assert.match(await p.locator('.agency-memories').innerText(),/Tuerca/);
     assert.deepEqual(errors,[]);
     assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
