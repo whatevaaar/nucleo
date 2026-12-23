@@ -1,3 +1,5 @@
+import { practiceMove, startPractice } from './practice';
+import { workshopLocked } from './firstSession';
 import { applyCalibration, inspect, session, turn, type Calibration } from './calibration';
 import { photograph } from './photos';
 import {currentSchema} from '../persistence/types';
@@ -42,7 +44,6 @@ import {
   PIECE_MODELS,
   type DuelInput,
   type DuelState,
-  CHATARRA_NOVATA,
   DUEL_SLOTS,
   PIECE_BY_ID,
   STARTER_PLAYER,
@@ -252,6 +253,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'navigate':
+      if (action.screen==='taller' && state.save && workshopLocked(state.save)) return state;
       return { ...state, screen: action.screen, practice: action.screen === 'arena' ? state.practice : undefined, fromLeague: action.screen === 'taller' && state.screen === 'liga' };
 
     default:
@@ -264,20 +266,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const nucleo = primaryNucleo(save);
 
   if (state.practice) {
-    if (action.type === 'move') return {...state, practice: applyInput(state.practice, action.input)};
+    if (action.type === 'move') {
+      const practice=practiceMove(state.practice,action.input);
+      return {...state,practice,save:practice.phase==='finished' ? {...save,tutorialCompleted:true,savedAt:action.now} : save};
+    }
     if (action.type === 'leave') return {...state, practice: undefined, screen:'crianza'};
     return state;
   }
   switch (action.type) {
     case 'practice': {
       if (!nucleo || nucleo.stage !== 'hatched' || needsNaming(nucleo.name,nucleo.id)) return state;
-      const rival = CHATARRA_NOVATA;
-      return {...state, screen:'arena', practice:createDuel({
-        seed: 21,
-        sideA: {botId:'practice',nucleoId:nucleo.id,name:nucleo.name,models:STARTER_PLAYER},
-        sideB: {botId:'practice-rival',nucleoId:'practice-rival',name:'Chatarra de práctica',models:rival.models},
-        pattern: rival.pattern,
-      })};
+      return {...state, screen:'arena', practice:startPractice(nucleo)};
     }
     case 'route': {
       const run = save.league;

@@ -245,7 +245,7 @@ export function ArenaScreen() {
         </dialog>
       )}
       {lesson && !finished && <div className="practice-hint" role="status">
-        <span className="practice-step">{lesson.step}/5</span>
+        <span className="practice-step">{lesson.step}/3</span>
         <div><strong>{lesson.title}</strong><p>{lesson.detail}</p></div>
       </div>}
       <div className={'match' + (guard ? ' guarded' : '')}>
@@ -364,9 +364,9 @@ export function ArenaScreen() {
       {finished && (
         <div className="arena-result card" role="status" data-ending={duel.draw ? 'draw' : duel.winner}
           style={{'--ending':resultBeat+'s'} as React.CSSProperties}>
-          <div className="last-word"><strong>{nucleo.name}</strong> {resultLine(nucleo,duel)}</div>
+          <div className="last-word"><strong>{nucleo.name}</strong> {training ? '¡Listos para la liga!' : resultLine(nucleo,duel)}</div>
           <h3 className="card-title">
-            {duel.draw
+            {training ? 'Práctica completada' : duel.draw
               ? 'Empate'
               : duel.winner === 'a'
                 ? duel.rewardDiscovery ? "¡Primera victoria!" : `¡${nucleo.name} gana!`

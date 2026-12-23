@@ -97,6 +97,7 @@ export interface Bot {
  * `version` permite migraciones; `schemaVersion` refleja el formato del save.
  */
 export interface SaveState {
+  tutorialCompleted?: boolean;
   league?: import('../duelo/league').League;
   arena?: import('../duelo').DuelState;
   matches?: number;

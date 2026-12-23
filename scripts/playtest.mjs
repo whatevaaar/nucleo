@@ -1,3 +1,4 @@
+import { completePractice } from './complete-practice.mjs';
 import { compareScene } from './visual.mjs';
 import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
@@ -51,6 +52,7 @@ async function test(seed, lose) {
   }
   await p.setViewportSize(viewport);
   if (lose) {
+    await completePractice(p);
     await click('Armar');
     await p.waitForSelector('.slot-opt');
     await p.evaluate(() => document.fonts.ready);
@@ -295,8 +297,9 @@ async function tournament() {
   // Fixed, winnable league fixture after the enemy-policy change; no game-state overrides.
   await p.clock.setFixedTime(1800000000152);
   await p.goto(process.env.URL || 'http://127.0.0.1:4173/');
-  for (const label of ['Oso', 'Escuchar su recuerdo', 'Elegir a Oso', /^Es /, 'Arena', 'Liga del Barrio'])
-    await click(label);
+  for (const label of ['Oso', 'Escuchar su recuerdo', 'Elegir a Oso', /^Es /]) await click(label);
+  await completePractice(p);
+  await click('Arena'); await click('Liga del Barrio');
   await click(/^Armar$/);
   await click('Volver a la liga');
   for (const [index, name] of ['Remache', 'Yunque', 'Remache'].entries()) {

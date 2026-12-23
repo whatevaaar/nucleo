@@ -1,4 +1,4 @@
-import { firstDuel } from '../firstSession';
+import { firstDuel, workshopLocked } from '../firstSession';
 import { RouteChoice } from './RouteChoice';
 import { counter } from '../../duelo/counters';
 import { Cup } from './Cup';
@@ -78,13 +78,13 @@ export function LeagueScreen() {
         <button className="league-fight" onClick={start}>
           {prize ? 'Elegir recompensa pendiente' : (broken ? 'Reparar gratis · ' : '') + action + ' ▸'}
         </button>
-        <div className="league-tools">
+        {!workshopLocked(save) && <div className="league-tools">
           <button onClick={() => {
             if (broken) dispatch({ type: 'mend', now: Date.now() });
             navigate('taller');
           }}>{broken ? 'Reparar y armar' : 'Armar'}</button>
           <Decks />
-        </div>
+        </div>}
         <button className="league-home" onClick={() => navigate('crianza')}>Volver al banco</button>
         {!final && !run.losses && <small>Gana los tres duelos sin perder ni abandonar para conseguir la insignia de invicto.</small>}
       </div>

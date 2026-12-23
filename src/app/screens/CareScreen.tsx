@@ -2,7 +2,7 @@ import { calibrationLabel } from '../calibration';
 import { Habitat } from '../Habitat';
 import { phrase } from '../rhythm';
 import { Album } from '../Album';
-import { firstDuel } from '../firstSession';
+import { firstDuel, workshopLocked } from '../firstSession';
 import { MemoryButton } from '../Memory';
 import { CupRitual, rituals } from '../CupRitual';
 import { energyPercent } from '../energyPercent';
@@ -164,15 +164,16 @@ export function CareScreen() {
         </button>
         <button
           className="hot arm"
+          disabled={workshopLocked(save)} title={workshopLocked(save) ? 'Practica o pelea primero' : undefined}
           onClick={() => (broken.length ? open('repair') : a.navigate('taller'))}
         >
-          <span>{broken.length ? 'Reparar' : 'Armar'}</span>
+          <span>{broken.length ? 'Reparar' : 'Armar'}{workshopLocked(save)&& <small>Tras un duelo</small>}</span>
         </button>
         <button className="hot album" onClick={() => open('album')}>
           <span>Recuerdos</span>
         </button>
         <button className="hot terminal" aria-label={priority==='arena' ? (prize ? 'Arena · Premio' : 'Arena · Continuar') : 'Arena'} onClick={() => open('league')}>
-          <span>Arena<small>{priority==='arena' ? (prize ? 'Premio' : 'Continuar') : 'Combatir'}</small></span>
+          <span>Arena<small>{workshopLocked(save)?'Primer duelo':priority==='arena' ? (prize ? 'Premio' : 'Continuar') : 'Combatir'}</small></span>
         </button>
         <button className="hot meet" onClick={startPlaying}>
           <span>Ritmos</span>
@@ -390,8 +391,8 @@ export function CareScreen() {
                     'Te señala ' + n.life.keepsakes.battle.assist + '.'}
                 </p>
               )}
-              <button className="practice-ticket" onClick={() => a.dispatch({type:'practice'})}>Tutorial de combate <small>Práctica sin riesgo ni recompensas</small></button>
-              <Decks />
+              <button className="practice-ticket" onClick={() => a.dispatch({type:'practice'})}>Tutorial de combate <small>3 rondas · opcional · sin riesgo</small></button>
+              {!workshopLocked(save) && <Decks />}
               <p>
                 {skill.level && !trainedCards.length
                   ? 'Señal sin cartas compatibles. Cambia el armado o el entrenamiento.'

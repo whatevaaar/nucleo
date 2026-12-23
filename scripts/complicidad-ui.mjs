@@ -1,3 +1,4 @@
+import { completePractice } from './complete-practice.mjs';
 import { compareScene } from './visual.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -58,6 +59,7 @@ try {
     await p.locator('.practice summary').click();
     await click('Puntería');
     await click('Volver al banco');
+    await completePractice(p);
     await click('Armar');
     await p.getByText('Martillo hidráulico', { exact: true }).last().click();
     assert.match(await p.locator('.trade').innerText(),/cartas de coste ≥2|Más calor/);

@@ -1,3 +1,4 @@
+import { completePractice } from './complete-practice.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -9,7 +10,8 @@ try {
     await p.clock.setFixedTime(1800000000005);
     await p.goto(process.env.URL);
     const click=name=>p.getByRole('button',{name}).first().click();
-    for(const label of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /,'Arena','Mazos ·']) await click(label);
+    for(const label of ['Oso','Escuchar su recuerdo','Elegir a Oso',/^Es /]) await click(label);
+    await completePractice(p); await click('Arena'); await click('Mazos ·');
     await click('Ver Inyección');
     const face=p.locator('.cart-expanded');
     const get=()=>face.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector('.art').getBoundingClientRect();return [a.width,a.height,b.width,b.height]});

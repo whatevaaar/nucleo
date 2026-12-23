@@ -106,7 +106,7 @@ it('migra v4 durante un duelo libre sin tocar su estado', () => {
   const restored = reload({ ...s, save: { ...s.save!, schemaVersion: 4 } });
   expect(restored.save!.arena).toEqual(s.save!.arena);
   expect(restored.save!.league).toBeUndefined();
-  expect(restored.save!.schemaVersion).toBe(6);
+  expect(restored.save!.schemaVersion).toBe(7);
 });
 
 it('cada plano se acredita una sola vez incluso si omites las tres cartas',()=>{

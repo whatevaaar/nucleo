@@ -1,3 +1,4 @@
+import { completePractice } from './complete-practice.mjs';
 import { compareScene } from './visual.mjs';
 import { checkTypography } from './typography.mjs';
 import { chromium } from 'playwright';
@@ -105,6 +106,7 @@ try {
     await fits('.pet');
     const tapStyle = await p.locator('.pet').evaluate(el => getComputedStyle(el).webkitTapHighlightColor);
     assert.equal(tapStyle, 'rgba(0, 0, 0, 0)');
+    await completePractice(p);
     await click('Arena');
     assert.ok(await p.locator('.scene').evaluate(el => el.inert));
     await p.locator('.tray').evaluate(el => { el.scrollTop = el.scrollHeight; });

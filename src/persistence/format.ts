@@ -61,6 +61,7 @@ function validProfile(s: SaveState) {
 }
 function validCollections(s: SaveState) {
   return (
+    (s.tutorialCompleted === undefined || typeof s.tutorialCompleted === 'boolean') &&
     (!s.nextCalibration || ['boost','unstable'].includes(s.nextCalibration)) &&
     (!s.repairSession || (Array.isArray(s.repairSession.rotations) && s.repairSession.rotations.length===12 &&
       s.repairSession.rotations.every(r=>Number.isInteger(r)&&r>=0&&r<=3) &&
@@ -102,7 +103,7 @@ export function readable(raw: unknown): raw is SaveState {
   try {
     const s = raw as SaveState;
     return (
-      [3, 4, 5, currentSchema].includes(s.schemaVersion) &&
+      [3, 4, 5, 6, currentSchema].includes(s.schemaVersion) &&
       Array.isArray(s.nucleos) &&
       validProfile(s) &&
       Array.isArray(s.bots) &&

@@ -1,3 +1,4 @@
+import { completePractice } from './complete-practice.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -47,6 +48,7 @@ try {
     await p.locator('.practice summary').click();
     await click('Puntería');
     await click('Volver al banco');
+    await completePractice(p);
     await click('Armar');
     await click('Mazos ·');
     await p.getByLabel('Cargar mazo').selectOption('Chatarrero');
