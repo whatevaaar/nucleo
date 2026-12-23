@@ -1,3 +1,4 @@
+import { phrase } from '../rhythm';
 import { Album } from '../Album';
 import { firstDuel } from '../firstSession';
 import { MemoryButton } from '../Memory';
@@ -33,6 +34,10 @@ export function CareScreen() {
   const [panel, open] = useState<'radio' | 'ball' | 'play' | 'album' | 'league' | 'repair' | 'agency' | 'cup'>();
   const [alias, setAlias] = useState('');
   const [progress, setProgress] = useState(0);
+  const [jam,setJam]=useState(0);
+  const [demo,setDemo]=useState(-1);
+  const [hiddenNotes,hideNotes]=useState(false);
+  const [demoVersion, replay]=useState(0);
   const [message, say] = useState('');
   const [happy, smile] = useState(false);
   useEffect(() => {
@@ -41,6 +46,18 @@ export function CareScreen() {
     return () => clearTimeout(timer);
   }, [happy]);
   const n = save && primaryNucleo(save);
+  const level = Math.min(3, (save?.rhythms?.length ?? 0) + 1);
+  const pattern = phrase(n?.seed??0,level,jam);
+  const demoActive=demo>=0;
+  useEffect(()=>{
+    if(panel!=='play'||!n?.medal||demoVersion===0) return;
+    const melody=phrase(n.seed,level,jam);
+    const timers=melody.map((note,i)=>setTimeout(()=>{
+      setDemo(i);chirp(n.medal!,note);
+    },i*420));
+    timers.push(setTimeout(()=>{setDemo(-1);hideNotes(true);},melody.length*420));
+    return ()=>timers.forEach(clearTimeout);
+  },[demoVersion,panel,n?.medal,n?.seed,level,jam]);
   if (!save || !n) return null;
   const friend = n.medal && medals[n.medal];
   const asking = friend && save.rhythms?.includes(1) && !n.playerName;
@@ -61,11 +78,6 @@ export function CareScreen() {
   const trainedCards = [
     ...new Set(Object.values(parts).flatMap((id) => PIECE_BY_ID[id]?.cards ?? [])),
   ].filter((id) => matchesSignal(id, skill.focus, skill.level));
-  const level = Math.min(3, (save.rhythms?.length ?? 0) + 1);
-  const pattern = Array.from(
-    { length: level + 2 },
-    (_, i) => ((n.seed % 3) + [0, 1, 2, 1, 0][i] + level) % 3,
-  );
   const duel = save.arena;
   const prize = duel?.winner === 'a' && !save.reward;
   const startPlaying = () => {
@@ -73,18 +85,23 @@ export function CareScreen() {
     open('play');
   };
   function play(i: number) {
+    if (demoActive) return;
     if (n?.medal) chirp(n.medal, i);
     if (i !== pattern[progress]) {
       say(friend ? friend.miss : 'Otra vez, desde el inicio.');
       setProgress(0);
+      hideNotes(false);
       smile(false);
       return;
     }
     if (progress + 1 === pattern.length) {
-      a.dispatch({ type: 'play', level, now: Date.now() });
+      replay(0);
+      if(skill.level<3) a.dispatch({ type: 'play', level, now: Date.now() });
+      else { setJam(j=>j+1); replay(0); } 
+      setDemo(-1);hideNotes(false);
       say(
         skill.level === 3
-          ? 'Ya dominan los tres ritmos.'
+          ? n!.name+' inventó otra frase. ¿Se la devuelves?'
           : '¡Al mismo ritmo! ' + lessons[skill.level],
       );
       setProgress(0);
@@ -172,7 +189,7 @@ export function CareScreen() {
             onClick={() => {
               open(undefined);
               say('');
-              setProgress(0);
+              setProgress(0);setDemo(-1);hideNotes(false);replay(0);
             }}
           >
             ×
@@ -247,7 +264,7 @@ export function CareScreen() {
           )}
           {panel === 'play' && !asking && (
             <>
-              <h2>Imita a {n.name}</h2>
+              <h2>{skill.level===3?'Dueto libre':'Imita a '+n.name}</h2>
               <div className="lesson">
                 <strong>
                   Vínculo {n.bond} ·{' '}
@@ -261,19 +278,20 @@ export function CareScreen() {
                       : 'Puedes pedir una carta del mazo o del descarte, incluidas reacciones.'}
                 </p>
               </div>
-              <div className="notes">
+              <button className="listen-rhythm" disabled={demoActive} onClick={()=>{setProgress(0);hideNotes(false);setDemo(0);replay(v=>v+1);}}>♫ Escuchar a {n.name}</button>
+              <div className="notes" data-playing={demoActive}>
                 {pattern.map((v, i) => (
-                  <span key={i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
-                    {progress === 0 || i < progress ? notes[v] : '·'}
+                  <span key={i} data-sounding={demo===i} style={{ color: i < progress ? '#91ffad' : '#ffd576' }}>
+                    {demoActive || (!hiddenNotes && progress === 0) || i < progress ? notes[v] : '·'}
                   </span>
                 ))}
               </div>
               {notes.map((v, i) => (
-                <button key={v} onClick={() => play(i)}>
+                <button key={v} disabled={demoActive} onClick={() => play(i)}>
                   {v}
                 </button>
               ))}
-              <p className="rhythm-guide">{progress ? 'Repite el resto de memoria.' : 'Memoriza los símbolos antes de tocar.'}</p>
+              <p className="rhythm-guide">{demoActive ? n.name+' está tocando…' : hiddenNotes || progress ? 'Ahora tú. Repite de memoria.' : 'Escucha su frase o lee los símbolos.'}</p>
               <button className="ball-link" onClick={ball}>Jugar a la pelota</button>
               <div className="practice">
                 <strong>Señal · {styles[skill.focus]}</strong>

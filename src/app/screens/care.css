@@ -70,3 +70,7 @@
 .barrio .home:not([data-activity=play]) .tray {max-height:min(80svh,94%);}
 .cup-ritual .league-cup {display:block;width:76px;margin:0 auto 14px}
 .practice-ticket{display:grid;gap:4px;width:100%;text-align:left}.practice-ticket small{font-size:12px;color:var(--muted)}
+.home[data-activity=play] .listen-rhythm {width:100%;min-height:44px;background:#34304d;color:var(--ice)}
+.home[data-activity=play] .notes{display:flex;justify-content:center;gap:10px;padding:8px;background:#15132c;border:2px solid #514568}
+.notes span{display:grid;place-items:center;width:40px;min-height:40px;background:#282442;box-shadow:0 3px #0e0d1b}
+.notes span[data-sounding=true]{background:#fff0c7;color:#201e39!important;box-shadow:0 0 12px #fbdc75}
