@@ -1,6 +1,7 @@
 name: Regresión
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [master]
 permissions:
@@ -29,3 +30,47 @@ jobs:
           path: scripts/shots
           if-no-files-found: ignore
           retention-days: 5
+  sonar:
+    name: Sonar Quality Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Require Sonar token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Missing SONAR_TOKEN secret"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Generate LCOV coverage
+        run: |
+          npm run test -- --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.include='src/**/*.{ts,tsx}'
+          test -s coverage/lcov.info
+      - name: Scan and enforce Quality Gate
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+  gate:
+    name: CI Gate
+    needs: [regression, sonar]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require regression and Sonar success
+        env:
+          REGRESSION_RESULT: ${{ needs.regression.result }}
+          SONAR_RESULT: ${{ needs.sonar.result }}
+        run: |
+          test "$REGRESSION_RESULT" = success
+          test "$SONAR_RESULT" = success
