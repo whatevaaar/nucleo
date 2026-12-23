@@ -1,5 +1,6 @@
 import type { Ritual, Keepsakes } from './ritual';
 import { decide, type Agency, type Answer } from './agency';
+import { withBond } from '../nucleo';
 import type { Nucleo } from '../shared';
 
 export type Side = 'left' | 'right' | 'center';
@@ -68,6 +69,13 @@ export const captions: Record<Moment, string> = {
   duet: 'Le seguiste el juego. Tres veces señaló una pared y tres veces acertaste.',
   gift: 'Marcó la pelota con una estrella y te la dejó en el banco.',
 };
+// Shared first experiences unlock trust, not a farmable affection currency.
+export function hasSharedMoment(n: Nucleo) {
+  return !!n.life?.memories.some(m=>['catch','palm','pass','ending','tune','greeting'].includes(m.kind));
+}
+export function sharedExperience(n:Nucleo,next:Nucleo) {
+  return !hasSharedMoment(n) && hasSharedMoment(next) && next.bond<18 ? withBond(next,18) : next;
+}
 export function experience(n: Nucleo, e: Experience, now: number): Nucleo {
   const l = { ...(n.life ?? initialLife) };
   function remember(kind: Moment) {

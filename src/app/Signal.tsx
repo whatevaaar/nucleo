@@ -28,7 +28,7 @@ export function Signal({
           </strong>
           <button onClick={() => dialog.current?.close()}>Volver</button>
         </header>
-        <p>Una vez por duelo, pide una carta sin gastar energía. Jugarla cuesta lo habitual.</p>
+        <p>Una vez por duelo, pide una carta de su medalla o especialidad sin gastar energía. Jugarla cuesta lo habitual.</p>
         {!choices.length && (
           <p>
             {duel.a.overheatedThisRound

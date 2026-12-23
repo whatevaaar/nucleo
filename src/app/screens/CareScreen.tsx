@@ -48,7 +48,8 @@ export function CareScreen() {
     return () => clearTimeout(timer);
   }, [happy]);
   const n = save && primaryNucleo(save);
-  const level = Math.min(3, (save?.rhythms?.length ?? 0) + 1);
+  const learned = save?.rhythms?.length ?? 0;
+  const level = Math.min(3, learned + 1);
   const pattern = phrase(n?.seed??0,level,jam);
   const demoActive=demo>=0;
   useEffect(()=>{
@@ -98,13 +99,13 @@ export function CareScreen() {
     }
     if (progress + 1 === pattern.length) {
       replay(0);
-      if(skill.level<3) a.dispatch({ type: 'play', level, now: Date.now() });
+      if(learned<3) a.dispatch({ type: 'play', level, now: Date.now() });
       else { setJam(j=>j+1); replay(0); } 
       setDemo(-1);hideNotes(false);
       say(
-        skill.level === 3
+        learned === 3
           ? n!.name+' inventó otra frase. ¿Se la devuelves?'
-          : '¡Al mismo ritmo! ' + lessons[skill.level],
+          : '¡Al mismo ritmo! ' + lessons[learned],
       );
       setProgress(0);
       smile(true);
@@ -137,7 +138,7 @@ export function CareScreen() {
         <div className="badge">
           <strong>{n.name}</strong>{' '}
           <span>
-            <PixelArt kind="icon" id="heart" /> {n.bond}
+            <PixelArt kind="icon" id="heart" /> {n.bond}{skill.level>0 && <small title="Una carta de medalla o especialidad por duelo"> · Señal lista</small>}
           </span>
         </div>
         {panel==='play' && <div className="talk" aria-live="polite">
@@ -258,11 +259,11 @@ export function CareScreen() {
           )}
           {panel === 'play' && !asking && (
             <>
-              <h2>{skill.level===3?'Dueto libre':'Imita a '+n.name}</h2>
+              <h2>{learned===3?'Dueto libre':'Imita a '+n.name}</h2>
               <div className="lesson">
                 <strong>
                   Vínculo {n.bond} ·{' '}
-                  {skill.level === 3 ? 'Ritmos dominados' : 'Ritmo ' + level + ' de 3'}
+                  {learned === 3 ? 'Ritmos dominados' : 'Ritmo ' + level + ' de 3'}
                 </strong>
                 <p>
                   {skill.level === 0
@@ -395,10 +396,10 @@ export function CareScreen() {
               {!workshopLocked(save) && <Decks />}
               <p>
                 {skill.level && !trainedCards.length
-                  ? 'Señal sin cartas compatibles. Cambia el armado o el entrenamiento.'
+                  ? 'Señal lista para las cartas de su medalla.'
                   : skill.level
                     ? 'Señal preparada · ' + styles[skill.focus]
-                    : 'En Ritmos puedes aprender una señal para pedir una carta por duelo.'}
+                    : 'Compartan un pase, un saludo o un ritmo: desbloquea una señal para pedir una carta por duelo.'}
               </p>
               {prize ? (
                 <button onClick={() => a.navigate('arena')}>Elegir recompensa pendiente</button>

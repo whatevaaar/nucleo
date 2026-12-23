@@ -9,7 +9,7 @@ import { modules } from "../duelo/frames";
 import { enterLeague, finishLeague, inLeague, opening, opponent, titleLine } from '../duelo/league';
 import { advance, choose } from './ritual';
 import { initialLife } from './companion';
-import { experience, type Experience } from './companion';
+import { experience, sharedExperience, type Experience } from './companion';
 import { library, validDeck, activeDeck, loot, type Deck } from '../duelo/programs';
 import { signalFor } from '../duelo/signal';
 import { cardDef } from '../duelo/cards';
@@ -579,7 +579,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
     case 'experience': {
       if (!nucleo || nucleo.stage !== 'hatched') return state;
-      const updated = experience(nucleo, action.event, action.now);
+      const updated = sharedExperience(nucleo, experience(nucleo, action.event, action.now));
       if(updated === nucleo) return state;
       let next=withPrimaryNucleo(save,updated,action.now);
       for(const moment of updated.life?.memories??[]) {

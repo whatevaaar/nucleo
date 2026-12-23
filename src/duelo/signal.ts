@@ -1,5 +1,6 @@
 import type { AttackType, Nucleo } from '../shared';
 import type { CardInstance, DuelState } from './types';
+import { ownerOfMedalCard } from './medalCards';
 import { cardDef } from './cards';
 
 export const styles = { shoot: 'Tiro', aim: 'Puntería', melee: 'Cuerpo a cuerpo' };
@@ -38,13 +39,14 @@ export function signalChoices(s: DuelState): CardInstance[] {
   return pool
     .filter((c) => {
       const key = c.source + ':' + c.cardId;
+      const innate = c.sourceModelId==='medal' && !!ownerOfMedalCard(c.cardId);
       const accessible = c.source === 'core'
-        ? c.sourceModelId === 'program' && c.cardId === skill.favorite
+        ? innate || (c.sourceModelId === 'program' && c.cardId === skill.favorite)
         : !s.a.pieces[c.source].broken && !s.a.pieces[c.source].disabledTtl;
       if (
         !accessible ||
         seen.has(key) ||
-        !matchesSignal(c.cardId, skill.focus, skill.level)
+        (!innate && !matchesSignal(c.cardId, skill.focus, skill.level))
       )
         return false;
       seen.add(key);

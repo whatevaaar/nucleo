@@ -30,3 +30,16 @@ it('innate cards are consumed normally rather than becoming repeatable backup mo
   expect(s.a.hand.some(c=>c.uid===card.uid)).toBe(false);
   expect(s.a.discard.some(c=>c.uid===card.uid)).toBe(true);
 });
+
+it('a trusted companion offers innate cards independent of training focus, once per duel',async()=>{
+  const { signalChoices }=await import('./signal');
+  let s=createDuel({seed:5,sideA:{...setup,medal:'Oso'},sideB:setup});
+  s.signal={focus:'aim',level:1};
+  const card=signalChoices(s).find(c=>c.sourceModelId==='medal')!;
+  expect(card).toBeTruthy();
+  const energy=s.a.energy;
+  s=applyInput(s,{kind:'signal',side:'a',uid:card.uid});
+  expect(s.a.energy).toBe(energy);
+  expect(s.a.hand).toContainEqual(card);
+  expect(signalChoices(s)).toEqual([]);
+});
