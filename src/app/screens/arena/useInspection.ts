@@ -41,6 +41,13 @@ export function useInspection(cards: CardInstance[], enlarge: (c: CardInstance |
     window.clearTimeout(timer.current);
     finger.current = null;
   }
+  function read(node: Element) {
+    const card = cards.find(c => c.uid === identify(node));
+    if (!card) return;
+    reset();
+    consumed.current = true;
+    enlarge(card);
+  }
   function down(e: PointerEvent) {
     reset();
     consumed.current = false;
@@ -69,5 +76,5 @@ export function useInspection(cards: CardInstance[], enlarge: (c: CardInstance |
       aim(start.uid, document.elementFromPoint(e.clientX,e.clientY));
     }
   }
-  return {rack,down,move,end,reset,consumed};
+  return {rack,down,move,end,reset,read,consumed};
 }

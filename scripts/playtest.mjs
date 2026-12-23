@@ -95,7 +95,7 @@ async function test(seed, lose) {
   await click('Pulso básico');
   await p.locator('.socket[aria-pressed=true]').waitFor();
   await shot('accion');
-  await click('Cancelar');
+  await click('Pulso básico');
   for (const width of [320, 390, 768]) {
     await p.setViewportSize({ width, height: 844 });
     await shot('arena' + width);

@@ -193,19 +193,19 @@ try {
     if(width===390) await p.screenshot({path:"scripts/shots/riesgo.png"});
     await fits('.ring .fighter');
     assert.ok(await p.locator('.aim .riko [data-accent=legal]').count());
-    await fits('.read-card');
-    assert.ok((await p.locator('.read-card').boundingBox()).width>=40);
-    await click('Ampliar carta');
+    assert.equal(await p.locator('.compact-actions button').count(),1);
+    assert.match(await p.locator('.compact-actions').innerText(),/Pasar turno/i);
+    await p.locator('.socket[aria-pressed=true]').click({button:'right'});
     await p.locator('dialog.lens:modal').waitFor();
     assert.equal(await p.locator('.lens button').count(),1);
     await click('Cerrar carta');
-    await click('Cancelar');
+    await click('Pulso básico');
     const head = p.locator('.enemy .part[data-slot=head] .hp');
     assert.equal(await head.innerText(), '52/52');
     await click('Pulso básico');
     const hp = (await head.innerText()).split('→')[1];
     assert.ok(hp);
-    await click('Cancelar');
+    await click('Pulso básico');
     if (width > 900)
       await p.locator('.backups button').first().dragTo(p.locator('.enemy .part').first());
     else if (width === 390) await dragPulse(p);

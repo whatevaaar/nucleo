@@ -41,7 +41,7 @@ try {
     await p.locator('.binder .deck-tools button').first().click();
     await click('Chatarra');
     await click('Pulso básico');
-    await click('Ampliar carta');
+    await p.locator('.socket[aria-pressed=true]').press('i');
     assert.deepEqual(await get(),model);
     await verify();
     assert.equal(await p.locator('.lens button').count(),1);

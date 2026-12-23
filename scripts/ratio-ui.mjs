@@ -49,7 +49,7 @@ try {
     await p.locator('.drawn [data-uid]:enabled').first().click();
     assert.equal(await p.getByRole('button',{name:/Cambiar [12]/}).count(),0);
     await p.screenshot({path:'scripts/shots/ratio/selection-'+viewport.width+'.png'});
-    await click('Cancelar');
+    await p.locator('.socket[aria-pressed=true]').click();
     assert.deepEqual(await hand(),original);
     await p.locator('main[data-saving=false]').waitFor();
     await p.reload();

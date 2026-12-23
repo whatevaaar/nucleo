@@ -84,6 +84,24 @@ async function verifyDuel(page, context, state, shot) {
   await shot(state);
 }
 
+async function verifyCommands(page, expected, context) {
+  const buttons = page.locator('.compact-actions button');
+  check(await buttons.count() === 1,'redundant selection controls',context);
+  check(expected.test(await buttons.first().innerText()),'incorrect primary command',context);
+  check(await page.locator('.compact-actions').evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'), 'command strip has a background',context);
+  return buttons.first().boundingBox();
+}
+
+async function verifyChoices(page, selector, context) {
+  const group = page.locator(selector);
+  check(await group.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'choices require sideways scrolling',context);
+  const bounds=await group.boundingBox();
+  for (const button of await group.locator('button').all()) {
+    check(fitsX(await button.boundingBox(),bounds),'choice clipped: '+await button.innerText(),context);
+    check(await button.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'choice text clipped',context);
+  }
+}
+
 async function playScenario(page, context, mobile) {
   const tap = name => {
     const button = page.getByRole('button',{name}).first();
@@ -98,21 +116,51 @@ async function playScenario(page, context, mobile) {
     await verifyMenu(page,context,shot);
     await tap('Puño de hierro');
     await verify('duel-r1');
+    const idleCommand=await verifyCommands(page,/Pasar turno/i,context+' idle');
     await tap('Pulso básico');
     await verify('duel-selected');
+    const selectedCommand=await verifyCommands(page,/Pasar turno/i,context+' target');
+    check(Math.abs(idleCommand.x-selectedCommand.x)<1 && Math.abs(idleCommand.y-selectedCommand.y)<1 && Math.abs(idleCommand.width-selectedCommand.width)<1,'turn command moves when targeting',context);
     await tap('Apuntar a Cabeza');
     await tap('Pasar turno');
-    if(await page.getByRole('button',{name:'Dejar pasar'}).isVisible()) await tap('Dejar pasar');
+    if(await page.getByRole('button',{name:'Dejar pasar'}).isVisible()) {
+      await verifyChoices(page,'.reaction-cards',context+' reaction');
+      await shot('reaction');
+      await tap('Dejar pasar');
+    }
+    await page.locator('.keep-cards').waitFor();
+    await verifyChoices(page,'.keep-cards',context+' keep');
+    await shot('keep');
+    const keep=page.locator('.keep-cards button').first();
+    if(await keep.count()) {
+      await (mobile ? keep.tap() : keep.click());
+      check(await keep.getAttribute('aria-pressed')==='true','keep choice not selected',context);
+      await (mobile ? keep.tap() : keep.click());
+    }
     await tap('Cerrar ronda');
     assert.match(await page.locator('.rail').innerText(),/R2/);
     await verify('duel-r2');
     await tap('Enfriar');
     await verify('duel-r2-cool');
-    await tap('Cancelar');
+    await verifyCommands(page,/Jugar ·/i,context+' cooling');
+    await tap('Enfriar');
+    await verifyCommands(page,/Pasar turno/i,context+' deselected');
+    check(await page.locator('.socket[aria-pressed=true]').count()===0,'card stays selected',context);
     await tap('Salir'); await tap('Abandonar'); await tap('Arena'); await tap('Tutorial de combate');
     await verify('tutorial');
     await tap('Pulso básico');
     await verify('tutorial-aim');
+    await verifyCommands(page,/Pasar turno/i,context+' tutorial target');
+    await tap('Apuntar a Cabeza');
+    await tap('Pasar turno');
+    await page.locator('.reaction-cards').waitFor();
+    await verifyChoices(page,'.reaction-cards',context+' tutorial reaction');
+    await shot('tutorial-reaction');
+    // Pass through every reaction window; the tutorial teaches the end-of-round decision separately.
+    for(let step=0; step<4 && await page.locator('.reaction-cards').isVisible(); step++) await tap('Dejar pasar');
+    await page.locator('.keep-cards').waitFor();
+    await verifyChoices(page,'.keep-cards',context+' tutorial keep');
+    await shot('tutorial-keep');
     console.log(context+' · menú, duelo R1/R2, selección y tutorial');
   } catch (err) {
     errors.push(context+': '+err.message);

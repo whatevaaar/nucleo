@@ -134,7 +134,7 @@ export function ArenaScreen() {
   const choose = (uid: string, target: Slot | null = null) => {
     setBoost(false);
     if (target) {
-      const kind = canPlayCard(duel, uid).ok ? 'play' : 'overclock';
+      const kind = (uid === selectedUid && boost) || !canPlayCard(duel, uid).ok ? 'overclock' : 'play';
       dispatch({kind,side:'a',uid,target});
       return;
     }
@@ -203,7 +203,7 @@ export function ArenaScreen() {
             {duel.a.exile?.length ?? 0} ▾
           </summary>
           <Volume />
-          Pulsa I sobre una carta enfocada para inspeccionarla. ↓ indica el daño si pasas sin reaccionar. ! indica rotura. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
+          Mantén pulsada una carta, haz clic derecho o pulsa I con teclado para ampliarla. ↓ indica el daño si pasas sin reaccionar. ! indica rotura. El cementerio se baraja al faltar cartas. El exilio dura hasta el final del duelo.
           {[
             ['Robo (sin orden)', duel.a.deck],
             ['Cementerio', duel.a.discard],
@@ -262,6 +262,7 @@ export function ArenaScreen() {
               projections={side === 'b' ? predictions : {}}
               cancels={side === 'b' ? cancels : {}}
               guard={side === 'b' ? guard : undefined}
+              fusionRisk={side === 'a' && !!fusionRisk}
               drop={drop}
               targetable={(side === 'a') === selfTarget ? legal : []}
               onTarget={aimTarget}
@@ -348,16 +349,12 @@ export function ArenaScreen() {
           );})}
           </div>
           {myTurn && <div className="arena-controls compact-actions" aria-label="Acciones de turno">
-            {selectedCard ? <>
-              <button className="read-card" aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>{training ? 'Ver carta' : '+'}</button>
-              <button aria-label="Cancelar" title="Deseleccionar" onClick={()=>choose(selectedCard.uid)}>{training ? 'Cancelar' : '×'}</button>
-              {fusionRisk && <span role="alert" className="fusion-risk">⚠ Apagado</span>}
-              {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && <button className="boost"
-                disabled={!canPlayCard(duel,selectedCard.uid).ok} aria-pressed={boost || previewInput?.kind === 'overclock'}
-                onClick={()=>setBoost(!boost)}>Overclock +15</button>}
-              {preview && <button className="play-card" onClick={confirmPlay}>{reaction ? 'Preparar' : 'Jugar'} · {previewInput?.kind === 'overclock' ? 0 : effectiveCost(duel.a,selectedCard.cardId)} ϟ</button>}
-            </> : <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
+            {preview && selectedCard ? <button className="btn btn--primary play-card" onClick={confirmPlay}>
+              {reaction ? 'Preparar' : 'Jugar'} · {previewInput?.kind === 'overclock' ? 0 : effectiveCost(duel.a,selectedCard.cardId)} ϟ
+            </button> : <button type="button" className={hasMove ? 'btn pass-quiet' : 'btn btn--primary'}
               onClick={()=>dispatch({kind:'pass',side:'a'})}>Pasar turno ▸</button>}
+            {selectedCard && !reaction && canPlayCard(duel,selectedCard.uid).ok && canPlayCard(duel,selectedCard.uid,true).ok &&
+              <button className="btn boost" aria-pressed={boost} onClick={()=>setBoost(!boost)}>Overclock +15</button>}
           </div>}
         </div>
       </div>

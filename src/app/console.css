@@ -1968,14 +1968,13 @@
 .console .part[data-cancels=true] { outline:2px solid #7df8cb; outline-offset:-2px; }
 .console .part .cancel-mark {color:#7df8cb;font-weight:bold;font-size:inherit;}
 
-/* Commands live on the arena floor, not in a duplicate card-selection banner. */
+/* One stable turn command, with an optional real Overclock decision. */
 .barrio .console .compact-actions button {
   min-height:44px; min-width:44px; padding:4px 9px; border:1px solid #a6a4cd;
   background:#1c1935ed; color:var(--paper); font:13px var(--display);
 }
 .barrio .console .compact-actions .play-card,.barrio .console .compact-actions .btn--primary,
 .barrio .console .compact-actions [aria-pressed=true] { background:var(--gold);color:var(--night); }
-.console .compact-actions .fusion-risk { background:#992c46;color:white;padding:4px;font:12px var(--display); }
 @media (max-height:559px) and (min-width:560px) {
   .barrio .console .compact-actions button {min-height:36px;font-size:12px;padding-inline:5px;}
 }
@@ -2131,13 +2130,15 @@
   justify-content: center;
   padding: 3px 4px;
   min-height: 50px;
-  background: #19172de0;
+  background: transparent;
 }
 .barrio .console .ring .compact-actions .btn {
   flex: 0 1 260px;
   width: auto;
   margin: 0;
 }
+.barrio .console .ring .compact-actions .boost { flex: 0 1 auto; }
+.barrio .console .ring .compact-actions:has(.boost) .btn:not(.boost) { flex: 1 1 120px; max-width: 260px; }
 @media (max-height: 559px) {
   .barrio .console .ring .compact-actions { min-height: 36px; padding: 1px 3px; }
 }
@@ -2149,4 +2150,39 @@
    translate/scale over the hand or over each other. */
 .barrio .console .rack .backups .socket:is(:hover, :focus-visible, [aria-pressed=true]) {
   transform: none;
+}
+
+/* End-of-round and reaction choices are lists, not horizontally clipped carousels. */
+.barrio .console :is(.keep-cards, .reaction-cards) {
+  flex-wrap: wrap;
+  justify-content: center;
+  overflow-x: visible;
+  min-width: 0;
+}
+.barrio .console .keep-cards button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.barrio .console .reaction-cards > button:last-child { position: static; }
+@media (max-width: 640px), (max-height: 559px) {
+  .barrio .console .keep-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .barrio .console .keep-cards button {
+    padding: 4px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  .barrio .console .keep-cards .px-card { width: 32px; flex: none; }
+  .barrio .console .reaction-cards .btn--react { max-width: 100%; }
+}
+
+/* The hand owns the right column in landscape, instead of leaving the former
+   selection/inspection dock as empty space above it. */
+@media (max-height: 559px) and (min-width: 560px) {
+  .barrio .console:not(.practice-mode) .rack { grid-row: 2/5; }
 }
