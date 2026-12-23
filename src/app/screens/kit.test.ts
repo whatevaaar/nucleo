@@ -30,3 +30,11 @@ it('admite una curva sin costes altos al comparar',()=>{
   const light={...base,curve:[3,12]};
   expect(tradeoffs(light,light)).toEqual([]);
 });
+
+import { comboDelta } from './kit';
+it('explains new and lost mounted synergies without promising absent ones',()=>{
+  const old = profile(STARTER_PLAYER,[],skill);
+  const next = profile({...STARTER_PLAYER,rightArm:pieceModel('martillo-hidraulico')},[],skill);
+  expect(comboDelta(old,next).join()).toMatch(/Pierdes:.*Corte/);
+  expect(comboDelta(old,old)).toEqual([]);
+});

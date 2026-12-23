@@ -3,7 +3,7 @@ import { catalog, families } from '../duelo/programs';
 import type { PieceModel } from '../duelo';
 import type { MountedPiece } from '../duelo/setup';
 
-function synergy(id:string, cards:string[], pieces:MountedPiece[]) {
+export function synergy(id:string, cards:string[], pieces:MountedPiece[]) {
   const ids = new Set([...pieces.flatMap(p=>p.cards), ...cards]);
   const passive = (name:PieceModel['passive']) => pieces.find(p=>p.passive===name)?.name;
   if (id==='despiece' && passive('shell-salvage')) return passive('shell-salvage')+' · +12 escudo';

@@ -15,7 +15,7 @@ import { differentKit, lockedKit, playerLoadout } from './gameState';
 import { cardDef } from '../duelo';
 import { mountedEquipment, slotTrimmed, omittable, DUEL_SLOTS } from '../duelo/setup';
 import './decks.css';
-import { CardButton, Strategy } from './ProgramInfo';
+import { CardButton, Strategy, synergy } from './ProgramInfo';
 export function Decks() {
   const { state } = useGameStore();
   const actions = useGameActions();
@@ -176,7 +176,7 @@ export function Decks() {
                         if (draft.cards.length === LIMIT - 1) showMine(true);
                       }}
                     >
-                      {limit ? 'En mazo' : full ? 'Mazo lleno' : '+ Añadir'} · {used}/{owned}
+                      {limit ? 'En mazo' : full ? 'Mazo lleno' : '+ Añadir'} · {used}/{Math.min(2, owned)}
                     </button>
                     <CardButton
                       className="inspect"
@@ -185,7 +185,7 @@ export function Decks() {
                     >
                       <Cartridge id={p.id} />
                     </CardButton>
-                    <span>{p.text}</span>
+                    {synergy(p.id,draft.cards,equipment) && <small className="card-synergy">{synergy(p.id,draft.cards,equipment)}</small>}
                   </article>
                 );
               })}
@@ -202,7 +202,7 @@ export function Decks() {
             {switching && <button type="button" onClick={() => set({...draft,loadout:save?.loadout})}>
               Conservar equipo actual
             </button>}
-            <p>Máximo 2 copias por carta.</p>
+            <p>{draft.cards.length<MIN_PROGRAMS ? "Faltan "+(MIN_PROGRAMS-draft.cards.length)+" programas para guardar." : "Máximo 2 copias por carta."}</p>
             {draft.cards.map((id, i) => (
               <div className="program-row" key={id+'-'+i}>
                 <CardButton className="remove" aria-label={'Ver '+catalog[id].name}

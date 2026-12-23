@@ -1,6 +1,6 @@
 import { playTones } from '../synth';
 import { KitReport } from './KitReport';
-import { profile, tradeoffs } from './kit';
+import { profile, tradeoffs, comboDelta } from './kit';
 import { CORE_CARDS } from '../../duelo';
 import { mountedCards } from '../../duelo/setup';
 import './workshop.css';
@@ -21,10 +21,10 @@ import { useGameActions, useGameStore } from '../GameStore';
 import { ownedModels, playerLoadout, primaryNucleo } from '../gameState';
 
 const STYLE = {
-  Felino:'Esquiva y encadena cortes',
-  Tanque:'Protege la cabeza y dispara',
-  Mantis:'Marca y roba al atacar',
-  Escarabajo:'Convierte roturas en escudo',
+  Felino:'Replegarse → +4 daño; encadena cortes',
+  Tanque:'Escudo en cabeza → Obús +5 daño',
+  Mantis:'Consume una marca → roba 1 carta',
+  Escarabajo:'Perder un brazo → 12 escudo en cabeza',
 };
 
 const SLOTS: readonly Slot[] = ['head', 'torso', 'leftArm', 'rightArm', 'legs'];
@@ -155,6 +155,7 @@ export function TallerScreen() {
     }))
     .filter((d) => d.delta);
   const summary = tradeoffs(before,after);
+  const combo = comboDelta(before,after);
   function switchView(value:boolean) {
     setChassis(value);
     showReport(false);
@@ -220,7 +221,7 @@ export function TallerScreen() {
           ) : chassis ? (
             <section className="chassis-shelf">
               <h3>Probar chasis completo</h3>
-              <p>Cambia las cinco piezas. Conservas tus programas.</p>
+              <p>Prueba las cinco piezas sin guardar. Conservas tus programas.</p>
               <div className="frames" role="group" aria-label="Probar chasis">
                 {frames.map(frame => {
                   const kit = assemble(frame);
@@ -233,6 +234,7 @@ export function TallerScreen() {
                 })}
               </div>
               {summary.length > 0 && <div className="trade" role="status">{summary.join(' · ')}</div>}
+              {!!combo.length && <p className="chassis-combos">{combo.join(' · ')}</p>}
             </section>
           ) : <>
           <div className="slot-block">
