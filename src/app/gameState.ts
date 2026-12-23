@@ -313,6 +313,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           nucleoId: nucleo.id,
           name: nucleo.name,
           models: playerLoadout(save),
+          medal: nucleo.medal,
           programs: activeDeck(library(save.library)).cards,
           hardwareOmit: activeDeck(library(save.library)).hardwareOmit,
         },

@@ -9,12 +9,14 @@
 //   melee:     Corte, Aplastar, Emboscar, Embestir, Sujetar
 //   mobility:  Esquivar, Replegarse, Embestir
 
+import { medalCards } from './medalCards';
 import { catalog } from './programs';
 import type { CardDef } from './types';
 
 /** Diccionario completo, indexado por id. */
 export const CARDS: Readonly<Record<string, CardDef>> = {
   ...catalog,
+  ...Object.fromEntries(medalCards.map(c=>[c.id,c])),
   // --- Cabeza: marca y precisión ---
   marcar: {
     id: 'marcar',

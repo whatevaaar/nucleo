@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CARDS } from '../duelo';
 import { Cartridge, category, stats, expression } from './Cartridge';
 import { animals } from './medals';
+import { ownerOfMedalCard } from '../duelo/medalCards';
 import { programs } from '../duelo/programs';
 it('muestra coste, arte y acción para todo el catálogo, incluso los programas especiales', () => {
   for (const d of Object.values(CARDS)) {
@@ -41,7 +42,7 @@ it('las tres medallas reaccionan de forma distinta al peligro y a la selección'
     expect(new Set(animals.map((a) => expression(a, mood))).size).toBe(3);
 });
 it('cada carta ocupa una celda propia dentro del atlas de 9 × 6', () => {
-  const cells = Object.keys(CARDS).map((id) => {
+  const cells = Object.keys(CARDS).filter(id=>!ownerOfMedalCard(id)).map((id) => {
     const html = renderToStaticMarkup(<Cartridge id={id} />);
     expect(html).toContain('data-action="' + id + '"');
     const position = /background-position:([\d.]+)% ([\d.]+)%/.exec(html);

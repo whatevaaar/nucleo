@@ -361,6 +361,7 @@ export interface DuelConfig {
 
 /** Datos para montar un combatiente (pieza-modelo por slot + identidad). */
 export interface FighterSetup {
+  medal?: NonNullable<import('../shared').Nucleo['medal']>;
   programs?: string[];
   hardwareOmit?: Partial<Record<Slot,number>>;
   botId: string;

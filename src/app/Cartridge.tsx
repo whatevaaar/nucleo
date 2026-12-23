@@ -1,9 +1,13 @@
+import { medalCards, ownerOfMedalCard } from '../duelo/medalCards';
 import { expandedFace } from './cardFace';
 import { cardDef } from '../duelo';
 import { catalog, RETALES } from '../duelo/programs';
 import { medals, type Medal } from './medals';
 
 const special: Record<string, string[]> = {
+  'gato-reflejo': ['Esquiva','Preparar'],
+  'gato-acecho': ['Daño 8/16','Movilidad'],
+  'abeja-rastro': ['Marca','Roba 1'],
   latido: ['60% calor', 'Fusión'],
   fusible: ['Antifusión', '→ 40 calor'],
   fortin: ['Escudo 8', 'Cada pieza'],
@@ -80,14 +84,15 @@ const scenes = new Map(
   ),
 );
 export function ActionArt({ id }: { id: string }) {
-  const position = scenes.get(id);
+  const owner=ownerOfMedalCard(id);
+  const position = scenes.get(id) ?? scenes.get(medalCards.find(c=>c.id===id)?.art ?? '');
   if (!position) throw new Error('Sin ilustración para ' + id);
   return (
     <span
       aria-hidden="true"
       className="px-card scene-art"
       data-action={id}
-      style={{ backgroundPosition: position }}
+      style={{ backgroundPosition: position, ...(owner ? { boxShadow: 'inset 0 0 0 2px '+medals[owner].color } : {}) }}
     />
   );
 }
@@ -151,7 +156,7 @@ export function Cartridge({
         {p?.rare ? '★ ' : ''}
         {p
           ? { Overclock: 'ϟ ', Fortaleza: '◆ ', Chatarrero: '⚙ ' }[p.family] + p.family
-          : source || category(id)}
+          : ownerOfMedalCard(id) ?? source ?? category(id)}
       </small>
       {reason && <span className="lock">{reason}</span>}
     </span>

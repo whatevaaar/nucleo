@@ -1,3 +1,4 @@
+import { medalKits } from '../../duelo/medalCards';
 import { MemoryButton } from '../Memory';
 import { useState } from 'react';
 import { needsNaming, sanitizeName, suggestName } from '../../nucleo';
@@ -55,7 +56,7 @@ export function IncubatorScreen() {
       <header>
         <MemoryButton />
         <h1>{n.medal ? 'Te está mirando' : 'Tres medallas'}</h1>
-        {n.medal ? 'Medalla ' + n.medal : 'Las tres tuvieron una vida antes de llegar aquí.'}
+        {n.medal ? 'Medalla ' + n.medal : 'Elige un compañero, combate con cartas y gana juntos la Liga del Barrio.'}
       </header>
       {n.medal ? (
         <div className={'awakening ' + n.medal}>
@@ -66,7 +67,7 @@ export function IncubatorScreen() {
           {animals.map((m) => (
             <button
               key={m}
-              aria-pressed={picked === m}
+              aria-label={m} aria-pressed={picked === m}
               onClick={() => {
                 pick(m);
                 reveal(false);
@@ -75,6 +76,7 @@ export function IncubatorScreen() {
             >
               <Coin animal={m} />
               {m}
+              <small>{medalKits[m].style}</small>
             </button>
           ))}
         </div>
@@ -97,6 +99,10 @@ export function IncubatorScreen() {
             </>
           )}
         </div>
+        {!n.medal && picked && <div className="medal-kit"><strong>Cartas de {picked}</strong>
+          {medalKits[picked].cards.map(c=><p key={c.id}><b>{c.cost}ϟ · {c.name}</b> — {c.text}</p>)}
+          <small>Siempre en tu mazo, con cualquier equipo.</small>
+        </div>}
         {n.medal ? (
           <form
             onSubmit={(e) => {

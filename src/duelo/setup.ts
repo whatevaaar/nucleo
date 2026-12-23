@@ -4,6 +4,7 @@
 // respaldo (Pulso básico / Enfriar) NO van en el mazo: son acciones siempre
 // disponibles (ver engine).
 
+import { cardsOfMedal } from './medalCards';
 import { cardDef } from './cards';
 import type { Slot } from '../shared';
 import type { CardInstance, DuelPiece, Fighter, FighterSetup, PieceModel, Side } from './types';
@@ -91,6 +92,9 @@ export function buildFighter(setup: FighterSetup, side: Side): Fighter {
 
   setup.programs?.forEach((cardId, i) =>
     deck.push({ uid: side + '-program-' + i, cardId, source: 'core', sourceModelId: 'program' }),
+  );
+  cardsOfMedal(setup.medal).forEach((card, i) =>
+    deck.push({ uid: side + '-medal-' + i, cardId: card.id, source:'core', sourceModelId:'medal' }),
   );
   return {
     exile: [],

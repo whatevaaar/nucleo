@@ -8,7 +8,14 @@ const metric = (value: string | number, label: string, tone: Tone = 'neutral'): 
 
 // Rules describe conditions and targets; ordinary numeric effects come from the engine.
 const rules: Record<string,string> = {
-  marcar:'Marca una pieza hasta el fin de la próxima ronda. Próximo impacto: cobertura al 25%.',
+  'oso-instinto':'Una pieza propia.',
+  'oso-abrazo':'Escudo a cabeza.',
+  'abeja-rastro':'Marca: cobertura del torso al 25% en el próximo impacto.',
+  'abeja-aguijon':'Guiado. Ignora armadura.',
+  'gato-salto':'Movilidad. Escudo a cabeza.',
+  'gato-acecho':'Daño máximo tras movilidad esta ronda.',
+  'gato-reflejo':'Cancela el próximo ataque esquivable esta ronda.',
+  marcar:'Hasta el fin de la próxima ronda. Próximo impacto: cobertura al 25%; Óptica Scout suma 4 daño.',
   perforante:'Guiado. Ignora armadura.',
   rafaga:'A distancia. Esquivable.',
   corte:'Cuerpo a cuerpo.',
