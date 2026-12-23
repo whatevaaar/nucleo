@@ -14,3 +14,5 @@
 - El menú de Arena no admite scroll lateral ni recorta sus botones, y el cierre permanece accesible tras hacer scroll vertical.
 
 CI ejecuta los dos motores y adjunta capturas en `scripts/shots/arena-layout`, tanto si pasa como si falla. Las aserciones de geometría son obligatorias; no se actualiza una captura de referencia para aceptar estos defectos. WebKit con perfil táctil simula el navegador móvil, no sustituye una prueba en un iPhone físico.
+
+Sonar clasifica los recorridos Playwright y su orquestador como tests (no como código de producción); conserva análisis estático sobre ellos. `ArenaLayout.test.tsx` renderiza los componentes reales con una partida inicializada para cubrir la estructura compartida, tutorial, calibración y guardia. La cobertura de código nuevo de producción sigue exigiendo el 80% del Quality Gate.
