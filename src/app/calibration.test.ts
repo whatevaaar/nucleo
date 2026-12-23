@@ -40,3 +40,19 @@ it('safe repair clears any unfinished diagnosis and no advantage',()=>{
  s=gameReducer(s,{type:'mend',now:4});
  expect(s.save?.damage).toEqual([]);expect(s.save?.repairSession).toBeUndefined();expect(s.save?.nextCalibration).toBeUndefined();
 });
+it('a failed diagnostic stores +12 heat and neither a second check nor tutorial duplicates it',()=>{
+ let s=gameReducer(INITIAL_STATE,{type:'hydrate',save:bootstrapNewGame(21,1)});
+ s=gameReducer(s,{type:'insertMedal',medal:'Oso',now:2});
+ s=gameReducer(s,{type:'rename',name:'Riko',now:3});
+ s={...s,save:{...s.save!,damage:['legs']}};
+ s=gameReducer(s,{type:'repairCheck',now:4});
+ const persisted=JSON.parse(JSON.stringify(s.save));
+ expect(persisted.repairSession.faults).toBe(1);
+ s=gameReducer(INITIAL_STATE,{type:'hydrate',save:persisted});
+ s=gameReducer(s,{type:'repairCheck',now:5});
+ expect(s.save?.nextCalibration).toBe('unstable');
+ expect(s.save?.damage).toEqual([]);
+ s=gameReducer(s,{type:'start',rival:'chatarra-novata',now:6});
+ expect(s.save?.arena?.a.heat).toBe(12);
+ expect(s.save?.nextCalibration).toBeUndefined();
+});

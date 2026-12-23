@@ -17,6 +17,7 @@ function paint(canvas:HTMLCanvasElement) {
   rect(0,0,100,100,'#3b354d');
   rect(0,0,100,52,'#55445a');
   rect(0,2,100,4,'#332b43');
+  for(let y=11;y<42;y+=7)for(let x=(y%2)*3;x<100;x+=8)rect(x,y,.8,.7,'#655065');
   rect(0,42,100,10,'#42354b');
   for(let x=0;x<100;x+=12)rect(x,43,.8,8,'#332c42');
   rect(0,50,100,4,'#9b665a');
@@ -33,6 +34,7 @@ function paint(canvas:HTMLCanvasElement) {
     for(let j=1;j<height-1;j+=4)rect(dx+.8,37-j,ww/18,1.2,'#e7ac6b');
   }
   rect(wx+ww*.49,7,2,30,'#322c43');rect(wx,20,ww,1.6,'#322c43');rect(wx-3,37,ww+6,3,'#b57a61');
+  rect(wx+2,11,1,7,'#d094a0');rect(wx+3,11,1,4,'#d094a0');
   rect(wx,7,ww,2,'#d39d82');rect(wx,9,ww,1,'#765369');
   // Photo shelf: three distinct prints and a book.
   const sx=5,sy=mobile?32:26,sw=mobile?22:19;
@@ -43,8 +45,10 @@ function paint(canvas:HTMLCanvasElement) {
   }
   // Lamp, cubby, blanket and a pillow where the robot can idle.
   const bx=mobile?74:76,by=mobile?37:29,bw=mobile?23:20;
+  rect(bx+1,by+24,2,3,'#282438');rect(bx+bw-3,by+24,2,3,'#282438');
   rect(bx-1,by+13,bw+2,13,'#393047');rect(bx,by+11,bw,13,'#aa7568');
   rect(bx+1,by+12,bw-2,4,'#e7c7a1');rect(bx+2,by+16,bw-4,6,'#738d9d');rect(bx+2,by+19,bw-4,2,'#9ac0bd');
+  for(let x=bx+3;x<bx+bw-2;x+=3)rect(x,by+16,1,2,'#aec5bc');
   rect(bx+3,by+8,bw*.5,5,'#f1e1b6');rect(bx+4,by+8,bw*.3,1,'#fff1cd');
   rect(bx+10,by-12,1,18,'#30293c');rect(bx+7,by+5,8,1.5,'#30293c');
   rect(bx+5,by-16,11,7,'#c99a6f');rect(bx+4,by-11,13,2,'#ffe4a0');
@@ -56,7 +60,9 @@ function paint(canvas:HTMLCanvasElement) {
   rect(3,73,24,19,'#32293e');rect(4,73,22,3,'#ce9574');
   rect(5,77,20,13,'#76566a');
   for(let y=79;y<91;y+=4){rect(6,y,18,3,'#ae766d');rect(13,y+1,4,1,'#e5c5a0')}
-  rect(6,66,11,7,'#242a42');rect(7,67,9,4,'#7ca9a4');rect(19,69,5,4,'#ddba75');
+  rect(6,66,11,7,'#242a42');rect(7,67,9,4,'#7ca9a4');rect(19,69,5,4,'#ddba75');rect(20,68,3,1,'#eed8a4');
+  rect(18,67,2,2,'#30293c');rect(21,66,3,2,'#30293c');
+  for(let y=78;y<89;y+=4)rect(7,y,2,1,'#c49b82');
   // Arena terminal on its own crate (not another modal on the floor).
   rect(77,74,20,18,'#30283f');rect(79,75,16,14,'#705b79');
   rect(80,65,14,11,'#22283c');rect(81,66,12,8,'#527e83');rect(83,68,8,1,'#b2e2c2');rect(83,70,6,1,'#e7d08b');

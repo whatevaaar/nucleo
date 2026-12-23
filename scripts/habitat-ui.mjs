@@ -16,6 +16,8 @@ try{
  const boxes=await p.locator('.scene .hot').evaluateAll(items=>items.map(i=>{const r=i.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}));
  for(const [l,t,r,b] of boxes)assert.ok(l>=0&&t>=0&&r<=width&&b<=height+1,'hotspot visible');
  await p.screenshot({path:'scripts/shots/habitat/home-'+width+'.png'});
+ await p.getByRole('button',{name:'Descansar juntos'}).click();
+ await p.locator('.pet.nap').waitFor();
  await click('Recuerdos');await p.locator('.photo-grid').waitFor();await click('Volver al banco');
  await click('Arena');await p.getByRole('button',{name:'Tutorial de combate'}).waitFor();await click('Volver al banco');
  await p.locator('.meet').click();await p.locator('.notes').waitFor();

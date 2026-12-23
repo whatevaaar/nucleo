@@ -340,7 +340,7 @@ export function ArenaScreen() {
           );})}
           {myTurn && <div className="arena-controls compact-actions" aria-label="Acciones de turno">
             {selectedCard ? <>
-              <button aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>+</button>
+              <button className="read-card" aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>+</button>
               <button aria-label="Cancelar" title="Deseleccionar" onClick={()=>choose(selectedCard.uid)}>×</button>
               {fusionRisk && <span role="alert" className="fusion-risk">⚠ Apagado</span>}
               {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && <button className="boost"

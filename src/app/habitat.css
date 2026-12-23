@@ -46,3 +46,10 @@
  .barrio .home .habitat .agency-invite{top:17%;font-size:10px}
  .barrio .home .habitat .musicBox{width:38px;height:36px}
 }
+.barrio .home .habitat .rest-place{position:absolute;z-index:3;right:6%;top:48%;width:auto;min-height:36px;padding:5px 8px;background:#30283f;color:#f3e1c7;border:2px solid #bc9b87;box-shadow:0 3px #342b40;font:clamp(11px,1.2vw,17px) var(--display)}
+.barrio .home:not([data-activity=play]) .habitat .pet.nap{left:84%!important;bottom:41%;width:20%;z-index:2}
+.home[data-activity=play] .habitat .rest-place{display:none}
+@media(max-width:680px) and (orientation:portrait){
+ .barrio .home .habitat .rest-place{top:43%;right:3%;font-size:11px;padding:4px}
+ .barrio .home:not([data-activity=play]) .habitat .pet.nap{left:83%!important;bottom:40%;width:29%}
+}

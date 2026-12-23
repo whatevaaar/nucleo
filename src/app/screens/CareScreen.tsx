@@ -150,6 +150,11 @@ export function CareScreen() {
           <span>{n.name} · quiere hablar</span><small>{request.line}</small>
         </button>}
         <Companion n={n} sprite={sprite} paused={!!panel} play={ball} />
+        <button className="rest-place" aria-label="Descansar juntos" onClick={()=>{
+          if((n.life?.spaceUntil??0)>Date.now())return;
+          a.dispatch({type:'experience',event:{kind:'nap'},now:Date.now()});
+          if(n.medal)chirp(n.medal,0);
+        }}>Descansar</button>
         <button
           className="musicBox"
           aria-label="Cajita de música y cuidados"

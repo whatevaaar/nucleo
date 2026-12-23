@@ -19,5 +19,6 @@ it('captures first meeting, retains 30, and rejects malformed photos on import',
   let save=s.save!;
   for(let i=0;i<35;i++)save=photograph(save,String(i),'home','Foto',4+i);
   expect(save.photos).toHaveLength(30);
+  expect(save.photos?.some(p=>p.id==='first')).toBe(true);
   expect(readable({...save,photos:[{...save.photos![0],parts:{}}]})).toBe(false);
 });

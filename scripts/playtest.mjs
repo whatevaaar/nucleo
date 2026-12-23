@@ -160,7 +160,7 @@ async function test(seed, lose) {
   assert.ok((await p.locator('.tray').innerText()).includes(outcome + ' ante Chatarra Novata'));
   await click('Volver al banco');
   await p.locator('.warning').click();
-  await p.locator('.tray').getByText('Reparar gratis').click();
+  await p.locator('.tray').getByRole('button',{name:'Reparar gratis',exact:true}).click();
   await click('Arena');
   if (!lose) {
     await click('Mazos ·');
