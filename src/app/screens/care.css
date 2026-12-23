@@ -64,3 +64,45 @@
 .home[data-activity=play] .notes{display:flex;justify-content:center;gap:10px;padding:8px;background:#15132c;border:2px solid #514568}
 .notes span{display:grid;place-items:center;width:40px;min-height:40px;background:#282442;box-shadow:0 3px #0e0d1b}
 .notes span[data-sounding=true]{background:#fff0c7;color:#201e39!important;box-shadow:0 0 12px #fbdc75}
+
+/* Arena has a fixed heading and a single, vertical scroll region. Full-width
+   tickets must not inherit the tray's lateral button margins. */
+.barrio .home .tray[data-panel=league] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  overflow: clip;
+}
+.barrio .tray[data-panel=league] > h2 {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  text-align: left;
+  margin: 0;
+}
+.barrio .tray[data-panel=league] > .exit {
+  position: static;
+  float: none;
+  grid-column: 2;
+  grid-row: 1;
+  width: 44px;
+  margin: 0;
+}
+.tray[data-panel=league] .tray-scroll {
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 0 3px 4px;
+}
+.barrio .tray[data-panel=league] .tray-scroll > button {
+  max-width: 100%;
+  min-width: 0;
+  margin: 6px 0;
+}
+.barrio .tray[data-panel=league] .tray-scroll > :is(.practice-ticket, .league-ticket, .rival) {
+  width: 100%;
+}
+.barrio .tray[data-panel=league] .league-ticket { gap: 6px; flex-wrap: wrap; }

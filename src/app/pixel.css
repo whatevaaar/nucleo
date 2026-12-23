@@ -833,13 +833,6 @@ button, input, select, textarea, option, code, pre, kbd {
   }
 }
 @media (max-width: 640px) {
-  .barrio .arena:not(:has(.chosen)) .arena-controls {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
-    background: var(--bg);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
   .barrio .guard-tip {
     margin-top: 0;
     font-size: 11px;

@@ -270,15 +270,16 @@ export function ArenaScreen() {
           ))}
         </div>
         <div data-venue={league ? duel.b.botId : undefined} className={alert ? 'ring danger' : 'ring'}>
-          <IntentionBanner duel={forecast ?? duel} threat={threat} />
-          {!training && duel.round===1 && duel.calibration && <div className="calibration-badge" title={calibrationLabel(duel.calibration)}>{duel.calibration==='boost'?'ϟ +6 escudo':'⚠ +12 calor'}</div>}
-
-
-          {guard && (
-            <span className="guard-tip">
-              Guardia · {SLOT_LABEL[guard]} · −{GUARD_REDUCTION}
-            </span>
-          )}
+          <div className="ring-forecast">
+            <IntentionBanner duel={forecast ?? duel} threat={threat} />
+            {!training && duel.round===1 && duel.calibration && <div className="calibration-badge" title={calibrationLabel(duel.calibration)}>{duel.calibration==='boost'?'ϟ +6 escudo':'⚠ +12 calor'}</div>}
+            {guard && (
+              <span className="guard-tip">
+                Guardia · {SLOT_LABEL[guard]} · −{GUARD_REDUCTION}
+              </span>
+            )}
+          </div>
+          <div className="ring-stage">
           {cue && <Effects key={motion.n} cue={cue}/>}
           {[duel.a, duel.b].map((f, i) => {
             const beat = fighterBeat(cue, f.side);
@@ -345,6 +346,7 @@ export function ArenaScreen() {
                 ))}
             </div>
           );})}
+          </div>
           {myTurn && <div className="arena-controls compact-actions" aria-label="Acciones de turno">
             {selectedCard ? <>
               <button className="read-card" aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>{training ? 'Ver carta' : '+'}</button>
