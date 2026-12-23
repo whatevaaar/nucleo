@@ -20,6 +20,12 @@ try {
     const invite=p.locator('.agency-invite');
     await invite.waitFor();
     assert.match(await invite.innerText(),/quiere hablar/);
+    const inviteBox=await invite.boundingBox();
+    for(const control of await p.locator('.scene .hot,.scene .rest-place,.scene .musicBox').all()){
+      const b=await control.boundingBox();
+      assert.ok(inviteBox.x+inviteBox.width<=b.x || b.x+b.width<=inviteBox.x ||
+        inviteBox.y+inviteBox.height<=b.y || b.y+b.height<=inviteBox.y,'dialogue must not cover a room interaction');
+    }
     await p.screenshot({path:'scripts/shots/agency/invite-'+width+'.png'});
     await invite.click();
     await p.locator('.agency-dialogue').waitFor();
