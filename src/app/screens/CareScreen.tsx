@@ -1,3 +1,4 @@
+import { Habitat } from '../Habitat';
 import { phrase } from '../rhythm';
 import { Album } from '../Album';
 import { firstDuel } from '../firstSession';
@@ -128,7 +129,8 @@ export function CareScreen() {
   }
   return (
     <section className="home" data-activity={panel} data-priority={priority}>
-      <div className={'scene ' + n.temperament} inert={!!panel}>
+      <div className={'scene habitat ' + n.temperament} inert={!!panel}>
+        <Habitat />
         {!!save.league?.titles && !panel && <div className="cup-shelf"><Cup /></div>}
         {!panel && <MemoryButton />}
         <div className="badge">

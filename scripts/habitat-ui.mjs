@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+mkdirSync('scripts/shots/habitat',{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+try{
+ for(const [width,height] of [[390,844],[1280,820],[844,390],[320,568]]){
+ const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+ await p.goto(process.env.URL);
+ const click=name=>p.getByRole('button',{name}).first().click();
+ for(const label of ['Gato','Escuchar su recuerdo','Elegir a Gato',/^Es /])await click(label);
+ const art=p.locator('.habitat-art');await art.waitFor();
+ assert.ok(await art.evaluate(c=>c.width>=82&&c.height===132));
+ const colors=await p.locator('.hot.terminal').evaluate(el=>[getComputedStyle(el).color,getComputedStyle(el).backgroundColor]);
+ assert.deepEqual(colors,['rgb(255, 240, 200)','rgb(47, 41, 69)']);
+ const boxes=await p.locator('.scene .hot').evaluateAll(items=>items.map(i=>{const r=i.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}));
+ for(const [l,t,r,b] of boxes)assert.ok(l>=0&&t>=0&&r<=width&&b<=height+1,'hotspot visible');
+ await p.screenshot({path:'scripts/shots/habitat/home-'+width+'.png'});
+ await click('Recuerdos');await p.locator('.photo-grid').waitFor();await click('Volver al banco');
+ await click('Arena');await p.getByRole('button',{name:'Tutorial de combate'}).waitFor();await click('Volver al banco');
+ await p.locator('.meet').click();await p.locator('.notes').waitFor();
+ await p.screenshot({path:'scripts/shots/habitat/play-'+width+'.png'});
+ await click('Volver al banco');await click('Jugar a la pelota');await p.locator('.court').waitFor();
+ await p.screenshot({path:'scripts/shots/habitat/court-'+width+'.png'});await click('Volver');
+ assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
+ await p.close();console.log('Hábitat y cuatro interacciones, sin scroll horizontal',width,height);
+ }
+}finally{await browser.close()}
