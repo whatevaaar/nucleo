@@ -1,3 +1,4 @@
+import { firstDuel } from '../firstSession';
 import { MemoryButton } from '../Memory';
 import { CupRitual, rituals } from '../CupRitual';
 import { energyPercent } from '../energyPercent';
@@ -203,6 +204,8 @@ export function CareScreen() {
                 broken={broken}
                 finish={() => {
                   a.dispatch({ type: 'mend', now: Date.now() });
+                  smile(true);
+                  say(n.name + ' prueba las piezas. ' + (friend?.smile ?? '(^.^)'));
                   open(undefined);
                 }}
               />
@@ -211,6 +214,7 @@ export function CareScreen() {
                 onClick={() => {
                   a.dispatch({ type: 'mend', now: Date.now() });
                   smile(true);
+                  say(n.name + ' prueba las piezas. ' + (friend?.smile ?? '(^.^)'));
                   open(undefined);
                 }}
               >
@@ -241,7 +245,7 @@ export function CareScreen() {
                   onChange={(e) => setAlias(e.target.value)}
                 />
               </label>
-              <button disabled={!sanitizeName(alias)}>Díselo a {n.name}</button>
+              <button type="submit" disabled={!sanitizeName(alias)}>Díselo a {n.name}</button>
             </form>
           )}
           {panel === 'play' && !asking && (
@@ -357,6 +361,7 @@ export function CareScreen() {
           {panel === 'league' && (
             <>
               <h2>Arena</h2>
+              {firstDuel(save) && <p className="first-duel">Tu primera meta: ganar un duelo junto a {n.name}. La liga tiene tres rivales; también puedes practicar aquí sin perder tu lugar.</p>}
               <button className="league-ticket" onClick={() => a.navigate('liga')}>
                 Liga del Barrio
                 <small>{save.league?.wins === 3 ? 'Ver copa' : (save.league?.wins ?? 0) + '/3 victorias'} ▸</small>

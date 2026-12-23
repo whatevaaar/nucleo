@@ -212,3 +212,5 @@
   .barrio .taller-preview .part-map { width:40svh; }
   .barrio .taller-slots :is(button,summary) {scroll-margin-top:8px}
 }
+
+.chassis-shelf .chassis-combos {color:var(--ice);border-left:2px solid;padding-left:7px;}

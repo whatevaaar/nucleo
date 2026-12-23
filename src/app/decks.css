@@ -103,3 +103,10 @@
 .binder .strategy .deck-trade { color:#ffd9a8; flex-basis:100%; }
 .binder .hardware-choice { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-items:center; padding:4px; border-bottom:1px solid var(--line); font:13px var(--display); }
 .binder .hardware-choice select { min-width:0; max-width:100%; }
+
+/* Native click target behind the reader; keyboard users have the close button. */
+.barrio .binder .gallery-backdrop {position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;box-shadow:none;cursor:default;}
+.barrio .binder .gallery .magnify {position:relative;pointer-events:none;}
+.barrio .binder .gallery .reader-face {pointer-events:auto;}
+
+.binder .card-synergy {color:var(--ice);font-size:12px;line-height:1.35;}

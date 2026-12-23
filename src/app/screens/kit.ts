@@ -40,3 +40,11 @@ export function tradeoffs(before:ReturnType<typeof profile>, after:ReturnType<ty
   if (heat) lines.push(heat>0 ? 'Más calor al jugar (+'+heat+' en el mazo)' : 'Menos calor al jugar (−'+Math.abs(heat)+' en el mazo)');
   return lines;
 }
+
+/** Compare actual mounted combinations, not the potential of unmounted cards. */
+export function comboDelta(before:ReturnType<typeof profile>, after:ReturnType<typeof profile>) {
+  return [
+    ...after.combos.filter(c=>!before.combos.includes(c)).map(c=>'Ganas: '+c),
+    ...before.combos.filter(c=>!after.combos.includes(c)).map(c=>'Pierdes: '+c),
+  ];
+}

@@ -138,6 +138,9 @@ async function test(seed, lose) {
     const families=await p.locator('.reward-btn').evaluateAll(nodes=>nodes.map(n=>n.dataset.family));
     assert.equal(families[0],'Overclock');
     assert.equal(new Set(families).size,3);
+    assert.equal(await p.locator('.reward-btn').first().getAttribute('data-new'),'true');
+    await p.getByText('¡Primera victoria!',{exact:true}).waitFor();
+    assert.match(await p.locator('.reward-btn').first().innerText(),/★/);
     const skip = await p.locator('.skip-reward').boundingBox();
     assert.ok(skip.height >= 44 && skip.width >= 44);
     if (!mobile) {
@@ -332,7 +335,7 @@ async function tournament() {
   await p.getByText('¡Campeones invictos!').waitFor();
   await checkTypography(p);
   const cup = await p.screenshot({ path: directory + '/copa.png' });
-  await compareScene(p, 'copa360', cup, 80, 144);
+  if (mobile) await compareScene(p, 'copa360', cup, 80, 144);
   await click(/armar/i);
   await p.locator('.blueprints summary').click();
   const plans = await p.locator('.blueprints').innerText();
@@ -373,7 +376,7 @@ try {
     await test(1800000000005, true);
     await test(1800000000002, false);
   }
-  if (mobile) await tournament();
+  if (mobile || process.env.ONLY_TOURNAMENT) await tournament();
 } finally {
   await browser.close();
 }

@@ -11,13 +11,15 @@ export type BattleStory = {
   assist?: string;
 };
 export type Ritual =
-  | { kind: 'nap' | 'mended' | 'charge' | 'greeting' }
+  | { kind: 'nap' | 'charge' | 'greeting' }
+  | { kind: 'mended'; pieces?: string[]; rival?: string }
   | { kind: 'tune'; notes: number[] }
   | { kind: 'battle'; battle: BattleStory };
 export interface Keepsakes {
   tune?: number[];
   greetings?: number;
   battle?: BattleStory;
+  repair?: { pieces: string[]; rival?: string };
   battles?: import('./battleMemory').BattleMemory;
   recent?: { kind: Ritual['kind']; at: number };
 }

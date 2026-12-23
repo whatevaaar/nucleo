@@ -120,7 +120,7 @@ function drawHead(variant: number): Tone[][] {
 
   // Contorno superior oscuro para dar volumen (fila de "casco").
   for (let c = 0; c < cols; c++) {
-    const topRow = fam === 2 ? 2 : fam === 0 ? 0 : 0;
+    const topRow = fam === 2 ? 2 : 0;
     if (g[topRow]?.[c] === 2) g[topRow][c] = 3; // highlight superior.
   }
 

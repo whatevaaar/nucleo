@@ -293,7 +293,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ...save,
           ...(action.type === 'leagueStart' ? { league: enterLeague(league, arena) } : {}),
           matches,
-          arena: { ...arena, signal: signalFor(nucleo) },
+          arena: { ...arena, signal: signalFor(nucleo), rewardDiscovery: !Object.values(historyOf(nucleo)?.rivals ?? {}).some(r=>r.wins>0) },
           reward: undefined,
           bonusPart: undefined,
           blueprint: undefined,
@@ -427,7 +427,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         save: {
           ...save,
           nucleos: nucleo
-            ? [experience(nucleo, { kind: 'mended' }, action.now), ...save.nucleos.slice(1)]
+            ? [experience(nucleo, { kind: 'mended', pieces: save.damage.map(slot => PIECE_BY_ID[(save.loadout ?? DEFAULT_LOADOUT)[slot]].name), rival: nucleo.life?.keepsakes?.battle?.rival }, action.now), ...save.nucleos.slice(1)]
             : save.nucleos,
           damage: [],
           savedAt: action.now,
@@ -700,6 +700,7 @@ export function prizes(save: SaveState) {
     PIECE_MODELS.filter(m => !owned.includes(m.id) && m.id !== plan && m.id !== 'lanzador-barrio').map((m) => m.id),
     library(save.library).collection,
     save.arena?.rewardPrograms,
+    save.arena?.rewardDiscovery,
   );
   return {...drop,plan};
 }

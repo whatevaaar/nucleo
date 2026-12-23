@@ -12,7 +12,7 @@ export const lessons = [
 export function signalFor(n: Nucleo): {focus: AttackType; level:number; favorite?:string} {
   const focus =
     n.practice ??
-    disciplines.reduce((best, k) => (n.affinities[k] > n.affinities[best] ? k : best));
+    disciplines.reduce((best, k) => (n.affinities[k] > n.affinities[best] ? k : best), disciplines[0]);
   const level = n.bond >= 34 ? 3 : n.bond >= 26 ? 2 : n.bond >= 18 ? 1 : 0;
   return { focus, level, favorite: n.life?.keepsakes?.battles?.favoriteCard };
 }

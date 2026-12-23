@@ -1982,3 +1982,6 @@
   .barrio { --reader-face:min(310px,82vw,calc((94dvh - 14px)/1.8)); }
   .barrio :is(.lens,.gallery) .reader-close { top:0; right:-50px; }
 }
+
+.console .part[data-cancels=true] { outline:2px solid #7df8cb; outline-offset:-2px; }
+.console .part .cancel-mark {color:#7df8cb;font-weight:bold;font-size:inherit;}
