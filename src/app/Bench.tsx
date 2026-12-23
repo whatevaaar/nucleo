@@ -65,6 +65,11 @@ export function Radio({ n, close }: { n: Nucleo; close: () => void }) {
   );
 }
 
+export function repairGesture(n: Nucleo) {
+  const gestures = { Oso: "Te ofrece la mano y espera a que termines.", Abeja: "Te pasa el tornillo y prueba el ritmo de sus motores.", Gato: "Se aparta un poco. Luego acerca la pieza para que la mires." };
+  return gestures[n.medal ?? "Oso"];
+}
+
 export function Repair({
   n,
   parts,
@@ -81,6 +86,7 @@ export function Repair({
   if (!slot) return null;
   return (
     <div className="bench">
+      <p className="repair-gesture">{n.name}: {repairGesture(n)}</p>
       <Riko name={n.name} parts={parts} damage={broken.slice(index)} seed={n.seed} />
       <button
         onClick={() => {
@@ -113,6 +119,7 @@ export function Scrapbook({ n }: { n: Nucleo }) {
       {history?.comeback && <p>La revancha contra {history.comeback} · Esta vez ganamos. {n.name} pidió repetir el saludo del final.</p>}
       {history && Object.entries(history.rivals).map(([rival,r]) =>
         <small key={rival}>{rival} · {r.wins} {r.wins === 1 ? 'victoria' : 'victorias'} · {r.losses} {r.losses === 1 ? 'derrota' : 'derrotas'}<br/></small>)}
+      {k?.repair && <p>Banco de reparación{ k.repair.rival ? " · después de " + k.repair.rival : ""}: ajustaron {k.repair.pieces.join(" y ")} juntos.</p>}
       {k?.battle && (
         <p>
           Contra {k.battle.rival} · {k.battle.assist ?? k.battle.card ?? 'Último duelo'}{' '}

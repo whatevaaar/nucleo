@@ -427,7 +427,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         save: {
           ...save,
           nucleos: nucleo
-            ? [experience(nucleo, { kind: 'mended' }, action.now), ...save.nucleos.slice(1)]
+            ? [experience(nucleo, { kind: 'mended', pieces: save.damage.map(slot => PIECE_BY_ID[(save.loadout ?? DEFAULT_LOADOUT)[slot]].name), rival: nucleo.life?.keepsakes?.battle?.rival }, action.now), ...save.nucleos.slice(1)]
             : save.nucleos,
           damage: [],
           savedAt: action.now,

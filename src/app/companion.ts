@@ -155,7 +155,10 @@ function rememberRitual(
     if (now < l.spaceUntil) return n;
     k.greetings = (k.greetings ?? 0) + 1;
     remember('greeting');
-  } else if (e.kind === 'nap' || e.kind === 'mended') remember(e.kind);
+  } else if (e.kind === 'mended') {
+    if (e.pieces?.length) k.repair = { pieces: [...e.pieces], rival: e.rival };
+    remember(e.kind);
+  } else if (e.kind === 'nap') remember(e.kind);
   l.keepsakes = k;
   if (e.kind === 'nap') return { ...n, energy: Math.min(100, n.energy + 5), life: l };
   return { ...n, life: l };

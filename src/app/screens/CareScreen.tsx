@@ -204,6 +204,8 @@ export function CareScreen() {
                 broken={broken}
                 finish={() => {
                   a.dispatch({ type: 'mend', now: Date.now() });
+                  smile(true);
+                  say(n.name + ' prueba las piezas. ' + (friend?.smile ?? '(^.^)'));
                   open(undefined);
                 }}
               />
@@ -212,6 +214,7 @@ export function CareScreen() {
                 onClick={() => {
                   a.dispatch({ type: 'mend', now: Date.now() });
                   smile(true);
+                  say(n.name + ' prueba las piezas. ' + (friend?.smile ?? '(^.^)'));
                   open(undefined);
                 }}
               >
