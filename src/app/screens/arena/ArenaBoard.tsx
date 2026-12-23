@@ -48,6 +48,7 @@ export function AimLine() {
 }
 
 export function FighterPanel({
+  training = false,
   fighter: f,
   rival,
   side,
@@ -61,6 +62,7 @@ export function FighterPanel({
   guard,
   drop,
 }: {
+  training?: boolean;
   fighter: Fighter;
   rival: Fighter;
   side: string;
@@ -139,10 +141,10 @@ export function FighterPanel({
         return (
           <button
             key={k}
-            data-slot={k} data-side={side} data-threat={!!incoming[k]}
+            data-slot={k} data-side={side} data-threat={!!incoming[k]} data-quiet={training && quiet}
             data-critical={!!incoming[k] && (incoming[k] ?? 0) >= (next ?? p).hp}
             data-cancels={legal && !!cancels[k]}
-            title={legal && cancels[k] ? 'Cancela ' + cancels[k] + ' ataque(s)' : undefined}
+            title={legal && cancels[k] ? 'Cancela ' + cancels[k] + ' ataque(s)' : training ? SLOT_LABEL[k] : undefined}
             aria-disabled={!legal}
             tabIndex={legal ? 0 : -1}
             onDragOver={(e) => e.preventDefault()}
@@ -155,7 +157,7 @@ export function FighterPanel({
             onClick={() => legal && onTarget(k)}
           >
             <span>
-              {SLOT_LABEL[k]}
+              {training && k === 'leftArm' ? 'B. izq.' : training && k === 'rightArm' ? 'B. der.' : SLOT_LABEL[k]}
               {p.marked ? ' ⊙' : ''}
               {p.disabledTtl ? ' ⌁' : ''}
               {p.shield ? ' +' + p.shield : ''}

@@ -1,5 +1,5 @@
 import { calibrationLabel } from '../calibration';
-import { practiceHint } from '../practice';
+import { practiceLesson } from '../practice';
 import { MemoryButton } from '../Memory';
 import { RewardPick } from './arena/RewardPick';
 import { CardMotion, captureHand } from './arena/CardMotion';
@@ -100,6 +100,7 @@ export function ArenaScreen() {
   }
   if (!duel) return <p className="screen-note">Preparando el duelo…</p>;
 
+  const lesson = training ? practiceLesson(duel,selectedCard) : undefined;
   const guard = guardSource(duel);
   const finished = duel.phase === 'finished';
   const myTurn = duel.phase === 'playerAction';
@@ -184,7 +185,7 @@ export function ArenaScreen() {
     dragged.current = '';
   };
   return (
-    <section className={'screen arena console' + (fast ? ' fast' : '')}>
+    <section className={'screen arena console' + (fast ? ' fast' : '') + (training ? ' practice-mode' : '')} data-lesson={lesson?.focus}>
       {cue && motion.previous && <CardMotion cue={cue} previous={motion.previous} fast={!!motion.fast}/>}
       <div className="rail">
         <button
@@ -195,6 +196,7 @@ export function ArenaScreen() {
         >
           {fast ? '2×' : '1×'}
         </button>
+        {training && <strong className="training-label">Práctica de combate</strong>}
         <details className="piles">
           <summary>
             <span className="draw-pile">Robo {duel.a.deck.length}</span> · <span className="grave">Cementerio {duel.a.discard.length}</span> · Exilio{' '}
@@ -242,11 +244,16 @@ export function ArenaScreen() {
           <MemoryButton />
         </dialog>
       )}
+      {lesson && !finished && <div className="practice-hint" role="status">
+        <span className="practice-step">{lesson.step}/5</span>
+        <div><strong>{lesson.title}</strong><p>{lesson.detail}</p></div>
+      </div>}
       <div className={'match' + (guard ? ' guarded' : '')}>
         <div className="hud">
           {(['a', 'b'] as const).map((side) => (
             <FighterPanel
               key={side}
+              training={training}
               fighter={duel[side]}
               rival={duel[side==='a'?'b':'a']}
               side={side === 'a' ? 'player' : 'enemy'}
@@ -265,7 +272,7 @@ export function ArenaScreen() {
         <div data-venue={league ? duel.b.botId : undefined} className={alert ? 'ring danger' : 'ring'}>
           <IntentionBanner duel={forecast ?? duel} threat={threat} />
           {!training && duel.round===1 && duel.calibration && <div className="calibration-badge" title={calibrationLabel(duel.calibration)}>{duel.calibration==='boost'?'ϟ +6 escudo':'⚠ +12 calor'}</div>}
-          {training && !finished && <div className="practice-hint" role="status"><b>Práctica</b> · {practiceHint(duel,selectedCard)}</div>}
+
 
           {guard && (
             <span className="guard-tip">
@@ -299,8 +306,8 @@ export function ArenaScreen() {
                 {duel.a.prepared.map(c=><span key={c.uid} title={cardDef(c.cardId).name}><ActionArt id={c.cardId}/></span>)}
               </span>}
               {f.heat >= 90 && <span className="steam" aria-hidden="true"><i/><i/><i/></span>}
-              {!i && line && <span className="face remark" role="status">{line}</span>}
-              {!i && !line && mood && !finished && (
+              {!training && !i && line && <span className="face remark" role="status">{line}</span>}
+              {!training && !i && !line && mood && !finished && (
                 <span className="face" key={mood + selectedUid}>
                   {expression(nucleo.medal, mood)}
                 </span>
@@ -334,14 +341,14 @@ export function ArenaScreen() {
                     aria-label={'Apuntar a ' + SLOT_LABEL[k]}
                     aria-pressed={k === selectedTarget}
                     onClick={() => aimTarget(k)}
-                  />
+                  >{training && k==='head' && <span className="coach-target">Cabeza</span>}</button>
                 ))}
             </div>
           );})}
           {myTurn && <div className="arena-controls compact-actions" aria-label="Acciones de turno">
             {selectedCard ? <>
-              <button className="read-card" aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>+</button>
-              <button aria-label="Cancelar" title="Deseleccionar" onClick={()=>choose(selectedCard.uid)}>×</button>
+              <button className="read-card" aria-label="Ampliar carta" title="Ampliar carta" onClick={()=>enlarge(selectedCard)}>{training ? 'Ver carta' : '+'}</button>
+              <button aria-label="Cancelar" title="Deseleccionar" onClick={()=>choose(selectedCard.uid)}>{training ? 'Cancelar' : '×'}</button>
               {fusionRisk && <span role="alert" className="fusion-risk">⚠ Apagado</span>}
               {!reaction && canPlayCard(duel,selectedCard.uid,true).ok && <button className="boost"
                 disabled={!canPlayCard(duel,selectedCard.uid).ok} aria-pressed={boost || previewInput?.kind === 'overclock'}
